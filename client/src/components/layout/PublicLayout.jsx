@@ -1,0 +1,44 @@
+import React, { useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'motion/react';
+import { Navbar } from './Navbar';
+import { Footer } from './Footer';
+import { PageTransition } from '../ui/MotionPrimitives';
+
+export function PublicLayout() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname, hash]);
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-white text-[#293638]">
+      <a
+        href="#main-content"
+        className="visually-hidden z-50 rounded-lg bg-[#123B45] px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to main content
+      </a>
+
+      <Navbar />
+
+      <main id="main-content" className="flex-1">
+        <AnimatePresence mode="wait">
+          <PageTransition key={pathname}>
+            <Outlet />
+          </PageTransition>
+        </AnimatePresence>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

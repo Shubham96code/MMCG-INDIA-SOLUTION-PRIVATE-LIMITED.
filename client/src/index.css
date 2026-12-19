@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-mmcg-white: #ffffff;
+  --color-mmcg-surface: #f7fafc;
+  --color-mmcg-border: #e8edf2;
+  --color-mmcg-blue: #eaf3ff;
+  --color-mmcg-blue-ink: #1e40af;
+  --color-mmcg-pink: #fce7f3;
+  --color-mmcg-pink-ink: #9d174d;
+  --color-mmcg-emerald: #19a987;
+  --color-mmcg-emerald-soft: #e6f7f2;
+  --color-mmcg-emerald-ink: #0f766e;
+  --color-mmcg-teal: #123b45;
+  --color-mmcg-teal-hover: #0e2f38;
+  --color-mmcg-text: #293638;
+  --color-mmcg-muted: #718096;
+
+  --shadow-card: 0 1px 2px rgba(18, 59, 69, 0.04), 0 8px 24px rgba(18, 59, 69, 0.04);
+  --shadow-card-hover: 0 2px 6px rgba(18, 59, 69, 0.05), 0 14px 32px rgba(18, 59, 69, 0.08);
+  --shadow-modal: 0 24px 64px rgba(18, 59, 69, 0.16);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #293638;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    line-height: 1.55;
+    text-align: start;
+    overflow-x: clip;
+    background-color: #ffffff;
+    color: #293638;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    color: #123b45;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* High-contrast visible focus indicators */
+  :focus-visible {
+    outline: 2px solid #123b45;
+    outline-offset: 2px;
+  }
+
+  /* Form controls follow Modern Web Guidance */
+  input,
+  select,
+  textarea {
+    font: inherit;
+    font-size: max(1rem, 1em);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #123b45;
+  }
+
+  /* Interactive error state deferred until user interaction */
+  :is(input, select, textarea):is(:user-invalid, [aria-invalid="true"]) {
+    border-color: #b91c1c;
+    background-color: #fef2f2;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}
+
+/* Fluid typography caps stay <= 2.5x min for WCAG 200% zoom */
+.text-hero {
+  font-size: clamp(2.15rem, 1.45rem + 2.4vw, 3.75rem);
+  line-height: 1.07;
+  letter-spacing: -0.03em;
+}
+
+.text-section {
+  font-size: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.text-page-title {
+  font-size: clamp(1.95rem, 1.35rem + 2vw, 3.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+}
+
+/* Subtle architectural dot/grid texture for light hero panels */
+.bg-subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(18, 59, 69, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 59, 69, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Canonical visually-hidden utility */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Smooth reduced-motion-safe skeleton shimmer */
+@keyframes mmcg-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f1f5f9 25%, #f8fafc 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-shimmer {
+    animation: mmcg-shimmer 1.6s ease-in-out infinite;
+  }
+}
