@@ -31,19 +31,23 @@ export function PortalLayout({
   };
 
   return (
-    <div className="min-h-dvh bg-[#F7FAFC] text-[#293638]">
-      {/* Light Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-[#E8EDF2] bg-white">
+    <div className="mmcg-dark-scope min-h-dvh bg-[#101321] text-[#F5F4EF]">
+      {/* Dark Frosted Top Navigation */}
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#101321]/88 backdrop-blur-xl">
         <Container>
           <div className="flex h-[70px] items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
-              <Link to="/" className="shrink-0" aria-label="MMCG Home">
+              <Link
+                to="/"
+                className="mmcg-logo-pill shrink-0 rounded-full px-2.5 py-1"
+                aria-label="MMCG Home"
+              >
                 <img
                   src={BRAND.logoHorizontal}
                   alt="MMCG India Solution"
                   width="1497"
                   height="331"
-                  className="h-7 w-auto object-contain sm:h-8 aspect-[1497/331]"
+                  className="h-6 w-auto object-contain sm:h-7 aspect-[1497/331]"
                 />
               </Link>
               <span className="hidden sm:inline-flex">
@@ -55,19 +59,19 @@ export function PortalLayout({
               {headerExtra}
               <Link
                 to="/"
-                className="hidden items-center gap-1.5 rounded-[9px] border border-[#E8EDF2] bg-white px-3 py-1.5 text-[0.8rem] font-medium text-[#718096] hover:text-[#123B45] sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-[0.8rem] font-medium text-[#CBD5E1] transition-colors hover:border-[#9DE8C8]/40 hover:text-[#F5F4EF] sm:inline-flex"
               >
                 <Home className="h-3.5 w-3.5" aria-hidden="true" />
                 Website
               </Link>
               <div className="hidden text-right md:block">
-                <p className="text-[0.82rem] font-semibold text-[#123B45]">{user?.fullName}</p>
-                <p className="text-[0.7rem] text-[#718096]">{user?.organizationName || user?.email}</p>
+                <p className="text-[0.82rem] font-semibold text-[#F5F4EF]">{user?.fullName}</p>
+                <p className="text-[0.7rem] text-[#98A6B8]">{user?.organizationName || user?.email}</p>
               </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] border border-[#E8EDF2] bg-white px-3 py-1.5 text-[0.8rem] font-semibold text-[#293638] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-[0.8rem] font-semibold text-[#F5F4EF] transition-colors hover:border-[#f87171]/50 hover:bg-[#3f1515]/40 hover:text-[#FCA5A5]"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Sign Out</span>
@@ -83,8 +87,8 @@ export function PortalLayout({
             <div className="mb-2 inline-flex sm:hidden">
               <Badge tone={meta.tone}>{meta.label}</Badge>
             </div>
-            <h1 className="font-display text-[1.7rem] font-semibold text-[#123B45]">{title}</h1>
-            <p className="mt-1 text-[0.92rem] text-[#718096]">{subtitle}</p>
+            <h1 className="font-display text-[1.75rem] font-semibold text-[#F5F4EF]">{title}</h1>
+            <p className="mt-1 text-[0.92rem] text-[#98A6B8]">{subtitle}</p>
           </div>
         </div>
 
@@ -93,7 +97,7 @@ export function PortalLayout({
           <div
             role="tablist"
             aria-label={`${meta.label} sections`}
-            className="mt-6 flex flex-wrap gap-2 border-b border-[#E8EDF2] pb-3"
+            className="mt-6 flex flex-wrap gap-2 border-b border-white/[0.08] pb-3"
           >
             {tabs.map((t) => {
               const Icon = t.icon;
@@ -105,10 +109,10 @@ export function PortalLayout({
                   role="tab"
                   aria-selected={active}
                   onClick={() => onTabChange(t.key)}
-                  className={`inline-flex min-h-[42px] items-center gap-2 rounded-[10px] border px-4 py-2 text-[0.85rem] font-semibold transition-colors ${
+                  className={`inline-flex min-h-[42px] items-center gap-2 rounded-full border px-4 py-2 text-[0.84rem] font-semibold transition-all ${
                     active
-                      ? 'border-[#123B45] bg-[#123B45] text-white'
-                      : 'border-[#E8EDF2] bg-white text-[#718096] hover:text-[#123B45]'
+                      ? 'border-[#19A987] bg-[#19A987] text-[#091916] shadow-[0_0_20px_rgba(25,169,135,0.24)]'
+                      : 'border-white/10 bg-[#151B2E] text-[#A8B4C4] hover:border-[#9DE8C8]/40 hover:text-[#F5F4EF]'
                   }`}
                 >
                   {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
@@ -116,7 +120,7 @@ export function PortalLayout({
                   {t.badge > 0 && (
                     <span
                       className={`tabular-nums rounded-full px-1.5 py-0.5 text-[0.68rem] font-bold leading-none ${
-                        active ? 'bg-white/20 text-white' : 'bg-[#EAF3FF] text-[#123B45]'
+                        active ? 'bg-[#091916]/20 text-[#091916]' : 'bg-[#A99BFF]/20 text-[#E5E0FF]'
                       }`}
                     >
                       {t.badge}

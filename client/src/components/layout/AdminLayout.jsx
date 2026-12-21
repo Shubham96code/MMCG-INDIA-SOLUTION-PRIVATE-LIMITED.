@@ -186,19 +186,23 @@ export function AdminLayout() {
           aria-label="MMCG CRM Dashboard"
         >
           {collapsed && !isMobile ? (
-            <img
-              src={BRAND.logoMonogram}
-              alt="MMCG"
-              className="h-7 w-auto object-contain"
-            />
+            <span className="mmcg-logo-pill inline-flex rounded-lg p-1">
+              <img
+                src={BRAND.logoMonogram}
+                alt="MMCG"
+                className="h-6 w-auto object-contain"
+              />
+            </span>
           ) : (
             <>
-              <img
-                src={BRAND.logoHorizontal}
-                alt="MMCG India Solution"
-                className="h-7 w-auto max-w-[146px] object-contain aspect-[1497/331]"
-              />
-              <span className="rounded-md bg-[#E6F7F2] px-1.5 py-0.5 text-[0.62rem] font-bold tracking-wider text-[#0F766E]">
+              <span className="mmcg-logo-pill inline-flex rounded-full px-2.5 py-1">
+                <img
+                  src={BRAND.logoHorizontal}
+                  alt="MMCG India Solution"
+                  className="h-6 w-auto max-w-[132px] object-contain aspect-[1497/331]"
+                />
+              </span>
+              <span className="rounded-md bg-[#142D28] border border-[#19A987]/35 px-1.5 py-0.5 text-[0.62rem] font-bold tracking-wider text-[#9DE8C8]">
                 CRM
               </span>
             </>
@@ -348,7 +352,7 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-dvh bg-[#F7FAFC] text-[#293638]">
+    <div className="mmcg-dark-scope flex min-h-dvh bg-[#101321] text-[#F5F4EF]">
       {/* Desktop Collapsible Sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 76 : 244 }}

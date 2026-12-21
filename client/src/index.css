@@ -1,35 +1,45 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --color-mmcg-white: #ffffff;
-  --color-mmcg-surface: #f7faf9;
-  --color-mmcg-border: #e4ece9;
-  --color-mmcg-blue: #eaf3ff;
-  --color-mmcg-blue-ink: #1e40af;
-  --color-mmcg-pink: #fce7f3;
-  --color-mmcg-pink-ink: #9d174d;
+  /* Core Dark 3D Palette */
+  --color-mmcg-midnight: #101321;
+  --color-mmcg-elevated: #151b2e;
+  --color-mmcg-forest: #142d28;
   --color-mmcg-emerald: #19a987;
-  --color-mmcg-emerald-soft: #e6f7f2;
-  --color-mmcg-emerald-ink: #0f766e;
-  --color-mmcg-teal: #123b45;
-  --color-mmcg-teal-hover: #0e2f38;
-  --color-mmcg-text: #293638;
-  --color-mmcg-muted: #718096;
+  --color-mmcg-mint: #9de8c8;
+  --color-mmcg-lavender: #a99bff;
+  --color-mmcg-warm-white: #f5f4ef;
+  --color-mmcg-muted: #98a6b8;
+  --color-mmcg-border: rgba(245, 244, 239, 0.09);
 
-  --shadow-card: 0 1px 2px rgba(18, 59, 69, 0.04), 0 8px 24px rgba(18, 59, 69, 0.04);
-  --shadow-card-hover: 0 2px 6px rgba(18, 59, 69, 0.05), 0 14px 32px rgba(18, 59, 69, 0.08);
-  --shadow-modal: 0 24px 64px rgba(18, 59, 69, 0.16);
+  /* Compatibility aliases mapped to dark palette */
+  --color-mmcg-white: #151b2e;
+  --color-mmcg-surface: #101321;
+  --color-mmcg-blue: rgba(169, 155, 255, 0.14);
+  --color-mmcg-blue-ink: #e5e0ff;
+  --color-mmcg-pink: rgba(169, 155, 255, 0.16);
+  --color-mmcg-pink-ink: #d8d0ff;
+  --color-mmcg-emerald-soft: #142d28;
+  --color-mmcg-emerald-ink: #9de8c8;
+  --color-mmcg-teal: #19a987;
+  --color-mmcg-teal-hover: #22be99;
+  --color-mmcg-text: #f5f4ef;
+
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(245, 244, 239, 0.05);
+  --shadow-card-hover: 0 14px 40px rgba(0, 0, 0, 0.4), 0 0 28px rgba(25, 169, 135, 0.12);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.65);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #ffffff;
-    color: #293638;
+    background-color: #101321;
+    color: #f5f4ef;
     scroll-behavior: smooth;
+    color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -38,8 +48,8 @@
     line-height: 1.55;
     text-align: start;
     overflow-x: clip;
-    background-color: #ffffff;
-    color: #293638;
+    background-color: #101321;
+    color: #f5f4ef;
   }
 
   h1,
@@ -47,7 +57,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    color: #123b45;
+    color: #f5f4ef;
     letter-spacing: -0.025em;
     text-wrap: balance;
   }
@@ -58,7 +68,7 @@
 
   /* High-contrast visible focus indicators */
   :focus-visible {
-    outline: 2px solid #123b45;
+    outline: 2px solid #9de8c8;
     outline-offset: 2px;
   }
 
@@ -72,13 +82,18 @@
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: #123b45;
+    accent-color: #19a987;
+  }
+
+  option {
+    background-color: #101321;
+    color: #f5f4ef;
   }
 
   /* Interactive error state deferred until user interaction */
   :is(input, select, textarea):is(:user-invalid, [aria-invalid="true"]) {
-    border-color: #b91c1c;
-    background-color: #fef2f2;
+    border-color: #f87171;
+    background-color: rgba(127, 29, 29, 0.2);
   }
 }
 
@@ -96,29 +111,74 @@
 
 /* Fluid typography caps stay <= 2.5x min for WCAG 200% zoom */
 .text-hero {
-  font-size: clamp(2.15rem, 1.45rem + 2.4vw, 3.75rem);
-  line-height: 1.07;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.35rem, 1.5rem + 2.8vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
 }
 
 .text-section {
-  font-size: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-}
-
-.text-page-title {
-  font-size: clamp(1.95rem, 1.35rem + 2vw, 3.1rem);
-  line-height: 1.1;
+  font-size: clamp(1.85rem, 1.25rem + 1.6vw, 2.75rem);
+  line-height: 1.12;
   letter-spacing: -0.028em;
 }
 
-/* Subtle architectural dot/grid texture for light hero panels */
+.text-page-title {
+  font-size: clamp(2rem, 1.35rem + 2vw, 3.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+/* Core Dark Glass & Surface Utilities */
+.mmcg-glass {
+  background: rgba(16, 19, 33, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(245, 244, 239, 0.1);
+}
+
+.mmcg-panel {
+  background: rgba(21, 27, 46, 0.78);
+  border: 1px solid rgba(245, 244, 239, 0.09);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 244, 239, 0.05);
+}
+
+/* Keep the official unmodified MMCG logo crisp and unmodified on dark surfaces */
+.mmcg-logo-pill {
+  background-color: #f5f4ef;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+}
+
+/* Subtle architectural grid overlay for dark hero / tech panels */
 .bg-subtle-grid {
   background-image:
-    linear-gradient(to right, rgba(18, 59, 69, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(18, 59, 69, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(to right, rgba(157, 232, 200, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(157, 232, 200, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Smooth GPU kinetic marquee ribbon */
+@keyframes mmcg-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.mmcg-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mmcg-marquee-track {
+    animation: mmcg-marquee 30s linear infinite;
+  }
+  .mmcg-marquee-wrap:hover .mmcg-marquee-track {
+    animation-play-state: paused;
+  }
 }
 
 /* Canonical visually-hidden utility */
@@ -134,7 +194,7 @@
   white-space: nowrap !important;
 }
 
-/* Smooth reduced-motion-safe skeleton shimmer */
+/* Smooth reduced-motion-safe dark skeleton shimmer */
 @keyframes mmcg-shimmer {
   0% {
     background-position: 200% 0;
@@ -145,7 +205,7 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #f1f5f9 25%, #f8fafc 50%, #f1f5f9 75%);
+  background: linear-gradient(90deg, #151b2e 25%, #1e2742 50%, #151b2e 75%);
   background-size: 200% 100%;
 }
 
@@ -153,4 +213,144 @@
   .skeleton-shimmer {
     animation: mmcg-shimmer 1.6s ease-in-out infinite;
   }
+}
+
+/*
+ * Scoped dark-theme harmonization so ALL existing inner public pages,
+ * stakeholder portals, and admin CRUD views automatically inherit the
+ * Midnight #101321 / Deep Forest #142D28 / Mint #9DE8C8 / Lavender #A99BFF
+ * system with high contrast and zero white flashboxes.
+ * Elements inside .mmcg-logo-pill remain untouched so the official MMCG logo stays unmodified.
+ */
+.mmcg-dark-scope .bg-white:not(.mmcg-logo-pill):not(.mmcg-logo-pill *) {
+  background-color: #151b2e;
+}
+.mmcg-dark-scope .bg-white\/95:not(.mmcg-logo-pill),
+.mmcg-dark-scope .bg-white\/90:not(.mmcg-logo-pill),
+.mmcg-dark-scope .bg-white\/80:not(.mmcg-logo-pill) {
+  background-color: rgba(21, 27, 46, 0.88);
+}
+.mmcg-dark-scope .bg-\[\#F7FAFC\],
+.mmcg-dark-scope .bg-\[\#F7FAFC\]\/80,
+.mmcg-dark-scope .bg-\[\#F7FAFC\]\/70,
+.mmcg-dark-scope .bg-\[\#F7FAFC\]\/65,
+.mmcg-dark-scope .bg-\[\#F7FAFC\]\/60,
+.mmcg-dark-scope .bg-\[\#F7FAFC\]\/55,
+.mmcg-dark-scope .bg-\[\#F7FAFC\]\/45,
+.mmcg-dark-scope .bg-\[\#F7FAF9\],
+.mmcg-dark-scope .bg-\[\#F7FAF9\]\/75,
+.mmcg-dark-scope .bg-\[\#F7FAF9\]\/70,
+.mmcg-dark-scope .bg-\[\#F7FAF9\]\/60,
+.mmcg-dark-scope .bg-\[\#F7FAF9\]\/55,
+.mmcg-dark-scope .bg-\[\#F7FAF9\]\/50 {
+  background-color: #101321;
+}
+.mmcg-dark-scope .bg-\[\#EAF3FF\],
+.mmcg-dark-scope .bg-\[\#EAF3FF\]\/65,
+.mmcg-dark-scope .bg-\[\#EAF3FF\]\/60,
+.mmcg-dark-scope .bg-\[\#EAF3FF\]\/35 {
+  background-color: rgba(169, 155, 255, 0.12);
+}
+.mmcg-dark-scope .bg-\[\#E6F7F2\] {
+  background-color: #142d28;
+}
+.mmcg-dark-scope .bg-\[\#FCE7F3\],
+.mmcg-dark-scope .bg-\[\#FCE7F3\]\/55 {
+  background-color: rgba(169, 155, 255, 0.14);
+}
+.mmcg-dark-scope .bg-\[\#fef2f2\] {
+  background-color: rgba(127, 29, 29, 0.24);
+}
+.mmcg-dark-scope .bg-\[\#F1F5F9\] {
+  background-color: rgba(245, 244, 239, 0.08);
+}
+
+.mmcg-dark-scope .hover\:bg-\[\#F7FAFC\]:hover,
+.mmcg-dark-scope .hover\:bg-\[\#F7FAFC\]\/80:hover,
+.mmcg-dark-scope .hover\:bg-\[\#F7FAFC\]\/70:hover,
+.mmcg-dark-scope .hover\:bg-\[\#F7FAF9\]:hover,
+.mmcg-dark-scope .hover\:bg-\[\#F7FAF9\]\/70:hover,
+.mmcg-dark-scope .hover\:bg-white:hover {
+  background-color: rgba(245, 244, 239, 0.06);
+}
+.mmcg-dark-scope .hover\:bg-\[\#EAF3FF\]:hover {
+  background-color: rgba(169, 155, 255, 0.2);
+}
+
+/* Text contrast harmonization */
+.mmcg-dark-scope .text-\[\#123B45\],
+.mmcg-dark-scope .text-\[\#123B45\]\/80,
+.mmcg-dark-scope .text-\[\#123B45\]\/70,
+.mmcg-dark-scope .text-\[\#293638\],
+.mmcg-dark-scope .text-\[\#293638\]\/80 {
+  color: #f5f4ef;
+}
+.mmcg-dark-scope .text-\[\#718096\],
+.mmcg-dark-scope .text-\[\#64748b\],
+.mmcg-dark-scope .text-\[\#94a3b8\] {
+  color: #98a6b8;
+}
+.mmcg-dark-scope .text-\[\#0F766E\],
+.mmcg-dark-scope .text-\[\#0f766e\] {
+  color: #9de8c8;
+}
+.mmcg-dark-scope .text-\[\#9D174D\],
+.mmcg-dark-scope .text-\[\#db2777\] {
+  color: #c8beff;
+}
+.mmcg-dark-scope .text-\[\#b91c1c\] {
+  color: #fca5a5;
+}
+.mmcg-dark-scope .hover\:text-\[\#123B45\]:hover {
+  color: #9de8c8;
+}
+
+/* Borders & Dividers */
+.mmcg-dark-scope .border-\[\#E8EDF2\],
+.mmcg-dark-scope .border-\[\#E4ECE9\],
+.mmcg-dark-scope .border-\[\#F1F5F9\],
+.mmcg-dark-scope .border-\[\#cbd5e1\],
+.mmcg-dark-scope .divide-\[\#E8EDF2\] > :not(:first-child),
+.mmcg-dark-scope .divide-\[\#E4ECE9\] > :not(:first-child),
+.mmcg-dark-scope .divide-\[\#F1F5F9\] > :not(:first-child) {
+  border-color: rgba(245, 244, 239, 0.1);
+}
+.mmcg-dark-scope .border-\[\#d6e6ff\],
+.mmcg-dark-scope .border-\[\#f9d0e6\] {
+  border-color: rgba(169, 155, 255, 0.28);
+}
+.mmcg-dark-scope .border-\[\#c8eee2\] {
+  border-color: rgba(25, 169, 135, 0.35);
+}
+.mmcg-dark-scope .border-\[\#fecaca\] {
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+/* Solid deep buttons and active pills */
+.mmcg-dark-scope .bg-\[\#123B45\] {
+  background-color: #19a987;
+  color: #091916;
+}
+.mmcg-dark-scope .hover\:bg-\[\#0e2f38\]:hover {
+  background-color: #22be99;
+}
+.mmcg-dark-scope .border-\[\#123B45\] {
+  border-color: #19a987;
+}
+.mmcg-dark-scope .text-white.bg-\[\#123B45\],
+.mmcg-dark-scope button.bg-\[\#123B45\] {
+  color: #091916;
+}
+
+/* Ensure inline inputs/selects/textareas inside scoped views stay dark and readable */
+.mmcg-dark-scope input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
+.mmcg-dark-scope select,
+.mmcg-dark-scope textarea {
+  background-color: #0d111e;
+  border-color: rgba(245, 244, 239, 0.14);
+  color: #f5f4ef;
+}
+.mmcg-dark-scope input::placeholder,
+.mmcg-dark-scope textarea::placeholder {
+  color: #7d8ba1;
 }

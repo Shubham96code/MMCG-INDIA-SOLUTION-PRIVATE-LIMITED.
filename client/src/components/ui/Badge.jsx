@@ -1,12 +1,12 @@
 import React from 'react';
 
 const TONE_CLASSES = {
-  neutral: 'bg-[#F7FAFC] text-[#293638] border-[#E8EDF2]',
-  blue: 'bg-[#EAF3FF] text-[#123B45] border-[#d6e6ff]',
-  pink: 'bg-[#FCE7F3] text-[#9D174D] border-[#f9d0e6]',
-  emerald: 'bg-[#E6F7F2] text-[#0F766E] border-[#c8eee2]',
-  emeraldSolid: 'bg-[#19A987] text-white border-[#19A987]',
-  teal: 'bg-[#123B45] text-white border-[#123B45]',
+  neutral: 'bg-white/[0.06] text-[#D8E0EB] border-white/12',
+  blue: 'bg-[#A99BFF]/14 text-[#DDD6FF] border-[#A99BFF]/32',
+  pink: 'bg-[#A99BFF]/18 text-[#E5E0FF] border-[#A99BFF]/40',
+  emerald: 'bg-[#142D28] text-[#9DE8C8] border-[#19A987]/38',
+  emeraldSolid: 'bg-[#19A987] text-[#091916] font-bold border-[#19A987]',
+  teal: 'bg-[#142D28] text-[#F5F4EF] border-[#9DE8C8]/25',
 };
 
 export function Badge({ tone = 'neutral', className = '', children }) {
