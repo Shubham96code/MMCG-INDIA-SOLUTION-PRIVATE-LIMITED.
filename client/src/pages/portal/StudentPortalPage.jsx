@@ -456,7 +456,7 @@ export function StudentPortalPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.16 }}
-            className="absolute right-0 z-40 mt-2 w-[310px] rounded-[14px] border border-[#E8EDF2] bg-white p-3 shadow-[0_14px_36px_rgba(18,59,69,0.12)]"
+            className="fixed inset-x-4 top-[76px] z-40 rounded-[14px] border border-[#E8EDF2] bg-white p-3 shadow-[0_14px_36px_rgba(18,59,69,0.12)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[310px]"
           >
             <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-2">
               <p className="text-[0.82rem] font-semibold text-[#123B45]">Notifications</p>

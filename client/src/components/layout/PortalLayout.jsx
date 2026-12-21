@@ -43,15 +43,15 @@ export function PortalLayout({
                   alt="MMCG India Solution"
                   width="1497"
                   height="331"
-                  className="h-8 w-auto object-contain aspect-[1497/331]"
+                  className="h-7 w-auto object-contain sm:h-8 aspect-[1497/331]"
                 />
               </Link>
-              <Badge tone={meta.tone} className="hidden sm:inline-flex">
-                {meta.label}
-              </Badge>
+              <span className="hidden sm:inline-flex">
+                <Badge tone={meta.tone}>{meta.label}</Badge>
+              </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
               {headerExtra}
               <Link
                 to="/"
@@ -67,10 +67,10 @@ export function PortalLayout({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[9px] border border-[#E8EDF2] bg-white px-3 py-1.5 text-[0.8rem] font-semibold text-[#293638] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] border border-[#E8EDF2] bg-white px-3 py-1.5 text-[0.8rem] font-semibold text-[#293638] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Sign Out
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Sign Out</span>
               </button>
             </div>
           </div>
@@ -80,7 +80,9 @@ export function PortalLayout({
       <Container className="py-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <Badge tone={meta.tone} className="sm:hidden mb-2">{meta.label}</Badge>
+            <div className="mb-2 inline-flex sm:hidden">
+              <Badge tone={meta.tone}>{meta.label}</Badge>
+            </div>
             <h1 className="font-display text-[1.7rem] font-semibold text-[#123B45]">{title}</h1>
             <p className="mt-1 text-[0.92rem] text-[#718096]">{subtitle}</p>
           </div>
