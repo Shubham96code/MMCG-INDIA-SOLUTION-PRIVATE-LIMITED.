@@ -15,7 +15,7 @@ import {
 import { ArrowRight, Inbox, Sparkles, CheckCircle2, Clock } from 'lucide-react';
 import { getAnalyticsOverview } from '../../services/adminService';
 import { Badge } from '../../components/ui/Badge';
-import { SkeletonBlock } from '../../components/ui/MotionPrimitives';
+import { SkeletonBlock, AnimatedCounter } from '../../components/ui/MotionPrimitives';
 
 const STATUS_BADGE = {
   NEW: 'blue',
@@ -91,8 +91,8 @@ export function AdminDashboardPage() {
   const donutData = [
     { name: 'Converted', value: kpis.convertedLeads || 0 },
     { name: 'Interested', value: kpis.interestedLeads || 0 },
-    { name: 'Follow-up / Pending', value: kpis.pendingEnquiries || 0 },
-    { name: 'New / Contacted', value: (kpis.newEnquiries || 0) + (kpis.contactedLeads || 0) },
+    { name: 'Pending', value: kpis.pendingEnquiries || 0 },
+    { name: 'Open', value: (kpis.newEnquiries || 0) + (kpis.contactedLeads || 0) },
   ].filter((d) => d.value > 0);
 
   const rawTrend = data?.trend || [];
@@ -125,7 +125,7 @@ export function AdminDashboardPage() {
           </div>
           <div className="mt-4 flex items-end justify-between gap-2">
             <p className="tabular-nums font-display text-[2.1rem] font-bold leading-none text-[#123B45]">
-              {kpis.totalEnquiries ?? 0}
+              <AnimatedCounter value={kpis.totalEnquiries ?? 0} duration={450} />
             </p>
             <Badge tone="neutral" className="bg-white/90">
               {data?.isDemo ? 'Demo Preview' : 'Live DB'}
@@ -140,7 +140,7 @@ export function AdminDashboardPage() {
           </div>
           <div className="mt-4 flex items-end justify-between gap-2">
             <p className="tabular-nums font-display text-[2.1rem] font-bold leading-none text-[#123B45]">
-              {kpis.newEnquiries ?? 0}
+              <AnimatedCounter value={kpis.newEnquiries ?? 0} duration={450} />
             </p>
             <Badge tone="blue">Awaiting Triage</Badge>
           </div>
@@ -153,7 +153,7 @@ export function AdminDashboardPage() {
           </div>
           <div className="mt-4 flex items-end justify-between gap-2">
             <p className="tabular-nums font-display text-[2.1rem] font-bold leading-none text-[#123B45]">
-              {kpis.convertedLeads ?? 0}
+              <AnimatedCounter value={kpis.convertedLeads ?? 0} duration={450} />
             </p>
             <Badge tone="emerald">{convertedRate}% Rate</Badge>
           </div>
@@ -166,7 +166,7 @@ export function AdminDashboardPage() {
           </div>
           <div className="mt-4 flex items-end justify-between gap-2">
             <p className="tabular-nums font-display text-[2.1rem] font-bold leading-none text-[#123B45]">
-              {kpis.pendingEnquiries ?? 0}
+              <AnimatedCounter value={kpis.pendingEnquiries ?? 0} duration={450} />
             </p>
             <Badge tone="pink">Action Queue</Badge>
           </div>
@@ -202,7 +202,7 @@ export function AdminDashboardPage() {
                 Enquiries &amp; Conversions Over Time
               </h2>
               <p className="text-[0.8rem] text-[#718096]">
-                Real-time MongoDB weekly aggregation
+                {data?.isDemo ? 'Sample preview weekly trend' : 'Real-time MongoDB weekly aggregation'}
               </p>
             </div>
             <div className="flex items-center gap-4 text-[0.76rem] font-medium text-[#718096]">
@@ -239,8 +239,28 @@ export function AdminDashboardPage() {
                     color: '#123B45',
                   }}
                 />
-                <Area type="monotone" dataKey="total" name="Enquiries" stroke="#123B45" strokeWidth={2.2} fill="url(#mmcgTotalFill)" />
-                <Area type="monotone" dataKey="converted" name="Converted" stroke="#19A987" strokeWidth={2.2} fill="url(#mmcgConvFill)" />
+                <Area
+                  type="monotone"
+                  dataKey="total"
+                  name="Enquiries"
+                  stroke="#123B45"
+                  strokeWidth={2.2}
+                  fill="url(#mmcgTotalFill)"
+                  dot={{ r: 3, strokeWidth: 2, fill: '#FFFFFF' }}
+                  activeDot={{ r: 5 }}
+                  animationDuration={420}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="converted"
+                  name="Converted"
+                  stroke="#19A987"
+                  strokeWidth={2.2}
+                  fill="url(#mmcgConvFill)"
+                  dot={{ r: 3, strokeWidth: 2, fill: '#FFFFFF' }}
+                  activeDot={{ r: 5 }}
+                  animationDuration={420}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -270,6 +290,7 @@ export function AdminDashboardPage() {
                       outerRadius={82}
                       paddingAngle={2}
                       stroke="none"
+                      animationDuration={420}
                     >
                       {donutData.map((_, i) => (
                         <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />

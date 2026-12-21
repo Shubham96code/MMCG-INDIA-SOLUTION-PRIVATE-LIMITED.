@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus, Loader2, Search, ExternalLink } from 'lucide-react';
 import {
   listAdminJobs,
   createAdminJob,
@@ -22,6 +22,8 @@ export function AdminPlacementsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [candidateSearch, setCandidateSearch] = useState('');
+  const [stageFilter, setStageFilter] = useState('ALL');
   const [form, setForm] = useState({
     title: '',
     companyName: '',
@@ -71,6 +73,18 @@ export function AdminPlacementsPage() {
     const updated = await updateAdminApplicationStatus(appId, { status });
     setApplications((prev) => prev.map((a) => (a._id === appId ? { ...a, status: updated.status } : a)));
   };
+
+  const filteredApplications = applications.filter((a) => {
+    const matchesStage = stageFilter === 'ALL' || a.status === stageFilter;
+    const q = candidateSearch.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      (a.fullName || '').toLowerCase().includes(q) ||
+      (a.email || '').toLowerCase().includes(q) ||
+      (a.referenceId || '').toLowerCase().includes(q) ||
+      (a.job?.title || a.roleInterest || '').toLowerCase().includes(q);
+    return matchesStage && matchesQuery;
+  });
 
   return (
     <div className="space-y-5">
@@ -131,34 +145,95 @@ export function AdminPlacementsPage() {
             )}
           />
         ) : (
-          <DataTable
-            label="Job applications table"
-            loading={loading}
-            rows={applications}
-            rowKey={(a) => a._id}
-            emptyTitle="No applications submitted yet"
-            columns={[{ label: 'Ref / Candidate' }, { label: 'Role' }, { label: 'Type' }, { label: 'Stage' }]}
-            renderRow={(a) => (
-              <tr key={a._id} className="hover:bg-[#F7FAFC]/70">
-                <td className="px-4 py-3.5">
-                  <p className="tabular-nums font-semibold text-[#123B45]">{a.referenceId}</p>
-                  <p className="text-[0.78rem] text-[#718096]">{a.fullName} &middot; {a.email}</p>
-                </td>
-                <td className="px-4 py-3.5 text-[#293638]">{a.job?.title || a.roleInterest || 'General Profile'}</td>
-                <td className="px-4 py-3.5"><Badge tone="blue">{a.type}</Badge></td>
-                <td className="px-4 py-3.5">
-                  <select
-                    aria-label={`Stage for ${a.referenceId}`}
-                    value={a.status}
-                    onChange={(e) => handleStageChange(a._id, e.target.value)}
-                    className="rounded-lg border border-[#E8EDF2] bg-white px-2.5 py-1.5 text-[0.78rem] font-semibold text-[#123B45]"
-                  >
-                    {APP_STAGES.map((st) => <option key={st} value={st}>{st}</option>)}
-                  </select>
-                </td>
-              </tr>
-            )}
-          />
+          <div>
+            <div className="flex flex-col gap-3 border-b border-[#E8EDF2] bg-[#F7FAF9]/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative flex-1 max-w-md">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                <input
+                  type="search"
+                  value={candidateSearch}
+                  onChange={(e) => setCandidateSearch(e.target.value)}
+                  placeholder="Search candidates by name, email, ref, or role..."
+                  aria-label="Search candidates"
+                  className="h-9 w-full rounded-[9px] border border-[#E8EDF2] bg-white pl-9 pr-3 text-[0.84rem] text-[#293638] placeholder:text-[#94a3b8] focus:border-[#123B45] focus:outline-none"
+                />
+              </div>
+              <select
+                aria-label="Filter applications by stage"
+                value={stageFilter}
+                onChange={(e) => setStageFilter(e.target.value)}
+                className="h-9 rounded-[9px] border border-[#E8EDF2] bg-white px-3 text-[0.82rem] font-medium text-[#123B45]"
+              >
+                <option value="ALL">All Stages ({applications.length})</option>
+                {APP_STAGES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <DataTable
+              label="Job applications table"
+              loading={loading}
+              rows={filteredApplications}
+              rowKey={(a) => a._id}
+              emptyTitle="No matching applications found"
+              columns={[
+                { label: 'Ref / Candidate' },
+                { label: 'Role & Qualification' },
+                { label: 'Type / Resume' },
+                { label: 'Stage' },
+              ]}
+              renderRow={(a) => (
+                <tr key={a._id} className="hover:bg-[#F7FAFC]/70">
+                  <td className="px-4 py-3.5">
+                    <p className="tabular-nums font-semibold text-[#123B45]">{a.referenceId}</p>
+                    <p className="text-[0.78rem] text-[#718096]">
+                      {a.fullName} &middot; {a.email}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <p className="text-[#293638]">
+                      {a.job?.title || a.roleInterest || 'General Profile'}
+                    </p>
+                    {a.qualification && (
+                      <p className="text-[0.74rem] text-[#718096]">{a.qualification}</p>
+                    )}
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="blue">{a.type}</Badge>
+                      {a.resumeUrl && (
+                        <a
+                          href={a.resumeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[0.76rem] font-semibold text-[#0F766E] hover:text-[#123B45]"
+                        >
+                          Resume
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <select
+                      aria-label={`Stage for ${a.referenceId}`}
+                      value={a.status}
+                      onChange={(e) => handleStageChange(a._id, e.target.value)}
+                      className="rounded-lg border border-[#E8EDF2] bg-white px-2.5 py-1.5 text-[0.78rem] font-semibold text-[#123B45]"
+                    >
+                      {APP_STAGES.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              )}
+            />
+          </div>
         )}
       </div>
 

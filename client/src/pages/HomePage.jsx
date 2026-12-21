@@ -24,7 +24,13 @@ import {
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Container, SectionHeader } from '../components/ui/LayoutPrimitives';
-import { Reveal, StaggerGroup, StaggerItem, EASE_PREMIUM } from '../components/ui/MotionPrimitives';
+import {
+  Reveal,
+  StaggerGroup,
+  StaggerItem,
+  AnimatedCounter,
+  EASE_PREMIUM,
+} from '../components/ui/MotionPrimitives';
 
 const TRACK_ICONS = {
   training: BookOpen,
@@ -54,7 +60,7 @@ export function HomePage() {
       <section className="relative overflow-hidden border-b border-[#E8EDF2] bg-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-[38%] bg-[#F7FAFC]/75 lg:block"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-[38%] bg-[#F7FAF9]/85 lg:block"
         />
         <Container className="relative py-16 sm:py-20 lg:py-24">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
@@ -131,49 +137,68 @@ export function HomePage() {
                     const Icon = TRACK_ICONS[track.id];
                     const isSelected = activeTrack === track.id;
                     return (
-                      <button
+                      <div
                         key={track.id}
-                        type="button"
-                        onClick={() => setActiveTrack(track.id)}
-                        className={`w-full rounded-[12px] border p-3.5 text-left transition-all duration-200 ${
+                        className={`rounded-[12px] border transition-all duration-200 ${
                           isSelected
-                            ? 'border-[#cbd5e1] bg-[#F7FAFC] shadow-[0_2px_10px_rgba(18,59,69,0.05)]'
-                            : 'border-[#E8EDF2] bg-white hover:bg-[#F7FAFC]/70'
+                            ? 'border-[#cbd5e1] bg-[#F7FAF9] shadow-[0_2px_10px_rgba(18,59,69,0.05)]'
+                            : 'border-[#E4ECE9] bg-white hover:bg-[#F7FAF9]/70'
                         }`}
                       >
-                        <div className="flex items-start gap-3">
-                          <span
-                            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
-                              TONE_ICON_BG[track.tone]
-                            }`}
-                          >
-                            <Icon className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[0.92rem] font-semibold text-[#123B45]">
-                                {track.title}
-                              </span>
-                              <Badge tone={track.tone}>{track.audience}</Badge>
-                            </div>
-                            <p className="mt-1 text-[0.82rem] leading-relaxed text-[#718096]">
-                              {track.summary}
-                            </p>
-                            {isSelected && (
-                              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                                {track.deliverables.map((d) => (
-                                  <span
-                                    key={d}
-                                    className="rounded-md border border-[#E8EDF2] bg-white px-2 py-0.5 text-[0.72rem] font-medium text-[#293638]"
-                                  >
-                                    {d}
-                                  </span>
-                                ))}
+                        <button
+                          type="button"
+                          onClick={() => setActiveTrack(track.id)}
+                          aria-expanded={isSelected}
+                          className="w-full p-3.5 text-left"
+                        >
+                          <div className="flex items-start gap-3">
+                            <span
+                              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                                TONE_ICON_BG[track.tone]
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[0.92rem] font-semibold text-[#123B45]">
+                                  {track.title}
+                                </span>
+                                <Badge tone={track.tone}>{track.audience}</Badge>
                               </div>
-                            )}
+                              <p className="mt-1 text-[0.82rem] leading-relaxed text-[#718096]">
+                                {track.summary}
+                              </p>
+                              {isSelected && (
+                                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                  {track.deliverables.map((d) => (
+                                    <span
+                                      key={d}
+                                      className="rounded-md border border-[#E4ECE9] bg-white px-2 py-0.5 text-[0.72rem] font-medium text-[#293638]"
+                                    >
+                                      {d}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </button>
+                        </button>
+                        {isSelected && (
+                          <div className="border-t border-[#E4ECE9] px-3.5 py-2.5">
+                            <Link
+                              to={track.to}
+                              className="group inline-flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#123B45] transition-colors hover:text-[#19A987]"
+                            >
+                              Explore {track.title}
+                              <ArrowRight
+                                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -183,8 +208,50 @@ export function HomePage() {
         </Container>
       </section>
 
+      {/* PLATFORM ARCHITECTURE & CAPABILITIES STRIP (Factual Framework Metrics) */}
+      <section aria-label="Platform capabilities overview" className="border-b border-[#E4ECE9] bg-[#F7FAF9]">
+        <Container className="py-10">
+          <div className="grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-0 md:divide-x md:divide-[#E4ECE9]">
+            {[
+              {
+                value: 6,
+                suffix: '',
+                label: 'Core Business Mandates',
+                sub: 'Training, Placements, Internships & Connect',
+              },
+              {
+                value: 4,
+                suffix: '',
+                label: 'Dedicated Founder Tracks',
+                sub: 'Super Admin, Training, Placement & Ops',
+              },
+              {
+                value: 3,
+                suffix: '',
+                label: 'Stakeholder Portals',
+                sub: 'Student, College / TPO & Corporate HR',
+              },
+              {
+                value: 100,
+                suffix: '%',
+                label: 'Reference-Tracked Enquiries',
+                sub: 'Unique ID, Routing & Status Audit',
+              },
+            ].map((item, idx) => (
+              <Reveal key={item.label} delay={idx * 0.04} y={8} className={idx > 0 ? 'md:pl-8 md:pr-4' : 'md:pr-4'}>
+                <p className="font-display text-[2rem] font-bold leading-none tracking-tight text-[#123B45] sm:text-[2.25rem]">
+                  <AnimatedCounter value={item.value} suffix={item.suffix} />
+                </p>
+                <p className="mt-2 text-[0.88rem] font-semibold text-[#123B45]">{item.label}</p>
+                <p className="mt-0.5 text-[0.78rem] leading-snug text-[#718096]">{item.sub}</p>
+              </Reveal>
+            ))}
+          </div>
+        </Container>
+      </section>
+
       {/* 2. THREE-AUDIENCE ECOSYSTEM GATEWAY (from Concept 2) */}
-      <section className="border-b border-[#E8EDF2] bg-[#F7FAFC]/65 py-16 lg:py-20">
+      <section className="border-b border-[#E4ECE9] bg-white py-16 lg:py-20">
         <Container>
           <Reveal>
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -256,7 +323,7 @@ export function HomePage() {
       </section>
 
       {/* 3. CORE BUSINESS SERVICES — Numbered Editorial Directory (Concept 1) */}
-      <section id="services" className="border-b border-[#E8EDF2] bg-white py-20 lg:py-24">
+      <section id="services" className="scroll-mt-24 border-b border-[#E4ECE9] bg-[#F7FAF9]/55 py-20 lg:py-24">
         <Container>
           <Reveal>
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -304,7 +371,7 @@ export function HomePage() {
       </section>
 
       {/* 4. ABOUT MMCG — Split Narrative */}
-      <section className="border-b border-[#E8EDF2] bg-[#F7FAFC]/55 py-20 lg:py-24">
+      <section className="border-b border-[#E4ECE9] bg-white py-20 lg:py-24">
         <Container>
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
             <Reveal className="lg:col-span-5">
@@ -363,7 +430,7 @@ export function HomePage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Training Panel */}
             <Reveal>
-              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E8EDF2] bg-[#F7FAFC]/70 p-7 sm:p-9">
+              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E4ECE9] bg-[#F7FAF9]/75 p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)] sm:p-9">
                 <div>
                   <div className="flex items-center justify-between">
                     <Badge tone="blue">Training &amp; Skill Development</Badge>
@@ -402,7 +469,7 @@ export function HomePage() {
 
             {/* Placement Panel */}
             <Reveal delay={0.08}>
-              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E8EDF2] bg-[#F7FAFC]/70 p-7 sm:p-9">
+              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E4ECE9] bg-[#F7FAF9]/75 p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)] sm:p-9">
                 <div>
                   <div className="flex items-center justify-between">
                     <Badge tone="emerald">Placement &amp; Career Opportunities</Badge>
@@ -443,7 +510,7 @@ export function HomePage() {
       </section>
 
       {/* 6. INDUSTRY CONNECT — 4-Stage Workflow Bridge (Concept 2) */}
-      <section className="border-b border-[#E8EDF2] bg-[#F7FAFC] py-20 lg:py-24">
+      <section className="border-b border-[#E4ECE9] bg-[#F7FAF9] py-20 lg:py-24">
         <Container>
           <Reveal>
             <SectionHeader
@@ -457,7 +524,7 @@ export function HomePage() {
           <StaggerGroup className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             {INDUSTRY_WORKFLOW.map((item, idx) => (
               <StaggerItem key={item.stage} className="relative flex">
-                <div className="flex w-full flex-col rounded-[14px] border border-[#E8EDF2] bg-white p-6 shadow-[0_1px_2px_rgba(18,59,69,0.03)]">
+                <div className="flex w-full flex-col rounded-[14px] border border-[#E4ECE9] bg-white p-6 shadow-[0_1px_2px_rgba(18,59,69,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)]">
                   <div className="flex items-center justify-between">
                     <span className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-[#0F766E]">
                       {item.stage}
@@ -494,7 +561,7 @@ export function HomePage() {
 
           <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Reveal>
-              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E8EDF2] bg-white p-7 sm:p-8 shadow-[0_1px_2px_rgba(18,59,69,0.03)]">
+              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E4ECE9] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)] sm:p-8">
                 <div>
                   <Badge tone="emerald">College Partnerships</Badge>
                   <h3 className="mt-4 text-[1.45rem] font-semibold text-[#123B45]">
@@ -530,7 +597,7 @@ export function HomePage() {
             </Reveal>
 
             <Reveal delay={0.08}>
-              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E8EDF2] bg-white p-7 sm:p-8 shadow-[0_1px_2px_rgba(18,59,69,0.03)]">
+              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E4ECE9] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)] sm:p-8">
                 <div>
                   <Badge tone="pink">Corporate Partnerships</Badge>
                   <h3 className="mt-4 text-[1.45rem] font-semibold text-[#123B45]">
@@ -569,7 +636,7 @@ export function HomePage() {
       </section>
 
       {/* 8. WHY CHOOSE MMCG — Architectural Pillars */}
-      <section className="border-b border-[#E8EDF2] bg-[#F7FAFC]/60 py-20 lg:py-24">
+      <section className="border-b border-[#E4ECE9] bg-[#F7FAF9]/70 py-20 lg:py-24">
         <Container>
           <Reveal>
             <SectionHeader
@@ -617,7 +684,7 @@ export function HomePage() {
           <StaggerGroup className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {LEADERSHIP_ROLES.map((leader) => (
               <StaggerItem key={leader.initials}>
-                <div className="flex h-full flex-col rounded-[14px] border border-[#E8EDF2] bg-[#F7FAFC]/45 p-6">
+                <div className="flex h-full flex-col rounded-[14px] border border-[#E4ECE9] bg-[#F7FAF9]/55 p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)]">
                   <span
                     className={`flex h-11 w-11 items-center justify-center rounded-[10px] border text-[0.85rem] font-bold tracking-wide ${
                       TONE_ICON_BG[leader.tone]

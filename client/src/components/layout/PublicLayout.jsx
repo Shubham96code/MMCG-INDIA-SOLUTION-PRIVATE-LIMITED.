@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
-import { PageTransition } from '../ui/MotionPrimitives';
+import { PageTransition, ScrollProgressBar } from '../ui/MotionPrimitives';
 
 export function PublicLayout() {
   const { pathname, hash } = useLocation();
@@ -27,6 +27,8 @@ export function PublicLayout() {
       >
         Skip to main content
       </a>
+
+      <ScrollProgressBar />
 
       <Navbar />
 

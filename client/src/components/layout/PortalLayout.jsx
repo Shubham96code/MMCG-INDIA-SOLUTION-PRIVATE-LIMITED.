@@ -12,7 +12,15 @@ const PORTAL_META = {
   INDUSTRY: { label: 'Industry Portal', tone: 'pink' },
 };
 
-export function PortalLayout({ title, subtitle, tabs, activeTab, onTabChange, children }) {
+export function PortalLayout({
+  title,
+  subtitle,
+  tabs,
+  activeTab,
+  onTabChange,
+  headerExtra,
+  children,
+}) {
   const { user, logout } = usePortalAuth();
   const navigate = useNavigate();
   const meta = PORTAL_META[user?.role] || { label: 'Portal', tone: 'neutral' };
@@ -44,6 +52,7 @@ export function PortalLayout({ title, subtitle, tabs, activeTab, onTabChange, ch
             </div>
 
             <div className="flex items-center gap-2.5">
+              {headerExtra}
               <Link
                 to="/"
                 className="hidden items-center gap-1.5 rounded-[9px] border border-[#E8EDF2] bg-white px-3 py-1.5 text-[0.8rem] font-medium text-[#718096] hover:text-[#123B45] sm:inline-flex"
@@ -102,6 +111,15 @@ export function PortalLayout({ title, subtitle, tabs, activeTab, onTabChange, ch
                 >
                   {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
                   {t.label}
+                  {t.badge > 0 && (
+                    <span
+                      className={`tabular-nums rounded-full px-1.5 py-0.5 text-[0.68rem] font-bold leading-none ${
+                        active ? 'bg-white/20 text-white' : 'bg-[#EAF3FF] text-[#123B45]'
+                      }`}
+                    >
+                      {t.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}

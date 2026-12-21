@@ -386,6 +386,7 @@ function createSeedStore() {
       email: 'student@demo.mmcg',
       collegeName: 'Sample Engineering College (Demo)',
       status: 'ENROLLED',
+      completedModules: [0, 1],
       createdAt: new Date(now - 4 * day).toISOString(),
     },
   ];
@@ -402,6 +403,13 @@ function createSeedStore() {
       mobile: '+919800000001',
       qualification: 'B.Tech Computer Science',
       status: 'SHORTLISTED',
+      interviewSchedule: {
+        round: 'Technical & Aptitude Screening (Demo)',
+        scheduledAt: new Date(now + 3 * day).toISOString(),
+        mode: 'Online Video Interview',
+        locationOrLink: 'Scheduled via MMCG Placement Desk',
+        notes: 'Review core JavaScript, React fundamentals, and project walkthrough.',
+      },
       createdAt: new Date(now - 2 * day).toISOString(),
     },
   ];
@@ -441,7 +449,45 @@ function createSeedStore() {
 function readStore() {
   try {
     const raw = window.localStorage.getItem(STORE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      let mutated = false;
+
+      if (Array.isArray(parsed.registrations)) {
+        parsed.registrations.forEach((r) => {
+          if (!Array.isArray(r.completedModules)) {
+            r.completedModules = r._id === 'reg-demo-1' ? [0, 1] : [];
+            mutated = true;
+          }
+        });
+      }
+
+      if (Array.isArray(parsed.applications)) {
+        parsed.applications.forEach((a) => {
+          if (a._id === 'app-demo-1' && !a.interviewSchedule) {
+            a.interviewSchedule = {
+              round: 'Technical & Aptitude Screening (Demo)',
+              scheduledAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+              mode: 'Online Video Interview',
+              locationOrLink: 'Scheduled via MMCG Placement Desk',
+              notes: 'Review core JavaScript, React fundamentals, and project walkthrough.',
+            };
+            mutated = true;
+          }
+        });
+      }
+
+      if (Array.isArray(parsed.portalUsers)) {
+        const stu = parsed.portalUsers.find((u) => u._id === 'pu-student-demo');
+        if (stu && (!Array.isArray(stu.skills) || stu.skills.length === 0)) {
+          stu.skills = ['JavaScript', 'React', 'SQL'];
+          mutated = true;
+        }
+      }
+
+      if (mutated) writeStore(parsed);
+      return parsed;
+    }
   } catch {
     // ignore corrupt storage
   }
@@ -928,12 +974,26 @@ export const demoPortal = {
       email: user?.email,
       collegeName: user?.organizationName || '',
       status: 'REGISTERED',
+      completedModules: [],
       createdAt: new Date().toISOString(),
     };
     store.registrations.unshift(reg);
     logDemoActivity(store, 'COURSE_ENROLLED', user?.fullName || 'Student', 'STUDENT', `Enrolled in "${course?.title}"`);
     writeStore(store);
     return { ...reg, course };
+  },
+  toggleCourseModule(registrationId, moduleIndex) {
+    const store = readStore();
+    const reg = store.registrations.find((r) => r._id === registrationId);
+    if (!reg) return [];
+    const current = Array.isArray(reg.completedModules) ? [...reg.completedModules] : [];
+    const idx = current.indexOf(moduleIndex);
+    if (idx >= 0) current.splice(idx, 1);
+    else current.push(moduleIndex);
+    current.sort((a, b) => a - b);
+    reg.completedModules = current;
+    writeStore(store);
+    return current;
   },
   studentApplications() {
     const store = readStore();

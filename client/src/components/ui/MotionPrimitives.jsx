@@ -1,7 +1,67 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion, useScroll, useSpring } from 'motion/react';
 
 export const EASE_PREMIUM = [0.22, 1, 0.36, 1];
+
+export function ScrollProgressBar() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    restDelta: 0.001,
+  });
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      style={{ scaleX }}
+      className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2px] origin-left bg-[#19A987]"
+    />
+  );
+}
+
+export function AnimatedCounter({ value = 0, suffix = '', duration = 700, className = '' }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, amount: 0.4 });
+  const prefersReduced = useReducedMotion();
+  const numericValue = Number.isFinite(Number(value)) ? Number(value) : 0;
+  const [display, setDisplay] = useState(prefersReduced ? numericValue : 0);
+
+  useEffect(() => {
+    if (prefersReduced) {
+      setDisplay(numericValue);
+      return undefined;
+    }
+    if (!inView) return undefined;
+
+    let rafId = null;
+    const start = performance.now();
+
+    const tick = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      // Cubic ease-out for calm settling
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(eased * numericValue));
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setDisplay(numericValue);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [inView, numericValue, duration, prefersReduced]);
+
+  return (
+    <span ref={ref} className={`tabular-nums ${className}`}>
+      {display}
+      {suffix}
+    </span>
+  );
+}
 
 export function PageTransition({ children, className = '' }) {
   return (

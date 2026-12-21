@@ -85,6 +85,45 @@ export const getStudentRegistrations = async () =>
   (await withDemoFallback(() => portalApi.get('/portal/student/registrations'), () => ({ registrations: demoPortal.studentRegistrations() }))).registrations;
 export const enrollCourse = async (payload) =>
   (await withDemoFallback(() => portalApi.post('/portal/student/registrations', payload), () => ({ registration: demoPortal.enrollCourse(payload) }))).registration;
+
+const COURSE_PROGRESS_KEY = 'mmcg_student_course_progress_v1';
+
+export function getCourseProgressMap() {
+  try {
+    const raw = window.localStorage.getItem(COURSE_PROGRESS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function toggleStudentModuleProgress(registrationId, moduleIndex, currentList = []) {
+  if (isDemoSession()) {
+    const updated = demoPortal.toggleCourseModule(registrationId, moduleIndex);
+    const map = getCourseProgressMap();
+    map[registrationId] = updated;
+    try {
+      window.localStorage.setItem(COURSE_PROGRESS_KEY, JSON.stringify(map));
+    } catch {
+      // ignore quota errors
+    }
+    return updated;
+  }
+
+  const map = getCourseProgressMap();
+  const base = Array.isArray(map[registrationId]) ? [...map[registrationId]] : [...currentList];
+  const idx = base.indexOf(moduleIndex);
+  if (idx >= 0) base.splice(idx, 1);
+  else base.push(moduleIndex);
+  base.sort((a, b) => a - b);
+  map[registrationId] = base;
+  try {
+    window.localStorage.setItem(COURSE_PROGRESS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore quota errors
+  }
+  return base;
+}
 export const getStudentApplications = async () =>
   (await withDemoFallback(() => portalApi.get('/portal/student/applications'), () => ({ applications: demoPortal.studentApplications() }))).applications;
 export const applyToJob = async (payload) =>

@@ -50,11 +50,29 @@ export function AdminLayout() {
   const [searchText, setSearchText] = useState('');
   const [newCount, setNewCount] = useState(0);
   const [recentNotifs, setRecentNotifs] = useState([]);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
 
   useEffect(() => {
     setMobileOpen(false);
     setNotifOpen(false);
+    setCmdOpen(false);
+    setCmdQuery('');
   }, [location.pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((open) => !open);
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false);
+        setNotifOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -121,6 +139,42 @@ export function AdminLayout() {
     logout();
     navigate('/admin/login', { replace: true });
   };
+
+  const navCommands = [...overviewItems, ...mgmtItems].map((item) => ({
+    id: `nav-${item.to}`,
+    label: item.label,
+    hint: 'Navigate',
+    icon: item.icon,
+    run: () => navigate(item.to),
+  }));
+
+  const actionCommands = [
+    {
+      id: 'act-export-csv',
+      label: 'Export Enquiries CSV',
+      hint: 'Action',
+      icon: Download,
+      run: () => exportEnquiriesCsv().catch(() => {}),
+    },
+  ];
+
+  const trimmedCmd = cmdQuery.trim();
+  const filteredCommands = [
+    ...(trimmedCmd
+      ? [
+          {
+            id: 'act-search-enq',
+            label: `Search enquiries for "${trimmedCmd}"`,
+            hint: 'Enquiries',
+            icon: Search,
+            run: () => navigate(`/admin/enquiries?search=${encodeURIComponent(trimmedCmd)}`),
+          },
+        ]
+      : []),
+    ...[...navCommands, ...actionCommands].filter((cmd) =>
+      !trimmedCmd ? true : cmd.label.toLowerCase().includes(trimmedCmd.toLowerCase())
+    ),
+  ];
 
   const sidebarContent = (isMobile = false) => (
     <div className="flex h-full flex-col bg-white">
@@ -352,6 +406,19 @@ export function AdminLayout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              aria-label="Open quick command palette"
+              className="hidden h-9 items-center gap-2 rounded-[9px] border border-[#E8EDF2] bg-[#F7FAF9] px-3 text-[0.78rem] font-medium text-[#718096] transition-colors hover:border-[#cbd5e1] hover:text-[#123B45] sm:inline-flex"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Search / Jump...</span>
+              <kbd className="rounded border border-[#E4ECE9] bg-white px-1.5 py-0.5 text-[0.65rem] font-semibold text-[#64748b]">
+                ⌘K
+              </kbd>
+            </button>
+
             <Link
               to="/"
               target="_blank"
@@ -434,6 +501,93 @@ export function AdminLayout() {
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Quick Command Palette (Cmd+K / Ctrl+K) */}
+      <AnimatePresence>
+        {cmdOpen && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCmdOpen(false)}
+              className="absolute inset-0 bg-[#123B45]/20 backdrop-blur-[1px]"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Quick Command Palette"
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.98 }}
+              transition={{ duration: 0.16, ease: EASE_PREMIUM }}
+              className="relative z-10 w-full max-w-lg overflow-hidden rounded-[16px] border border-[#E8EDF2] bg-white shadow-[0_24px_64px_rgba(18,59,69,0.18)]"
+            >
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (filteredCommands.length > 0) {
+                    filteredCommands[0].run();
+                    setCmdOpen(false);
+                    setCmdQuery('');
+                  }
+                }}
+                className="flex items-center gap-2.5 border-b border-[#E8EDF2] px-4 py-3"
+              >
+                <Search className="h-4 w-4 shrink-0 text-[#94a3b8]" aria-hidden="true" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={cmdQuery}
+                  onChange={(e) => setCmdQuery(e.target.value)}
+                  placeholder="Jump to module, export CSV, or search enquiries..."
+                  aria-label="Command search"
+                  className="w-full bg-transparent text-[0.9rem] text-[#123B45] placeholder:text-[#94a3b8] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setCmdOpen(false)}
+                  aria-label="Close command palette"
+                  className="rounded border border-[#E8EDF2] px-1.5 py-0.5 text-[0.68rem] font-semibold text-[#718096] hover:text-[#123B45]"
+                >
+                  ESC
+                </button>
+              </form>
+              <div className="max-h-[300px] overflow-y-auto p-2">
+                {filteredCommands.length === 0 ? (
+                  <p className="px-3 py-6 text-center text-[0.82rem] text-[#718096]">
+                    No matching modules or actions.
+                  </p>
+                ) : (
+                  filteredCommands.map((cmd) => {
+                    const Icon = cmd.icon;
+                    return (
+                      <button
+                        key={cmd.id}
+                        type="button"
+                        onClick={() => {
+                          cmd.run();
+                          setCmdOpen(false);
+                          setCmdQuery('');
+                        }}
+                        className="flex w-full items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 text-left text-[0.86rem] font-medium text-[#123B45] transition-colors hover:bg-[#E6F7F2]"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                          <span>{cmd.label}</span>
+                        </span>
+                        <span className="text-[0.7rem] font-medium text-[#718096]">
+                          {cmd.hint}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
