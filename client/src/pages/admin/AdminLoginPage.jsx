@@ -120,6 +120,43 @@ export function AdminLoginPage() {
           </Button>
         </form>
 
+        {/* Quick Demo Access (only works when backend is in offline demo preview mode) */}
+        <div className="mt-5 rounded-[12px] border border-[#d6e6ff] bg-[#EAF3FF]/60 p-3.5">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.07em] text-[#123B45]">
+            Quick Demo Preview Access
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            {[
+              ['Super Admin', 'founder@mmcg.local'],
+              ['Training Lead', 'training@mmcg.local'],
+              ['Placement Lead', 'placement@mmcg.local'],
+              ['Operations Lead', 'operations@mmcg.local'],
+            ].map(([label, demoEmail]) => (
+              <button
+                key={demoEmail}
+                type="button"
+                onClick={async () => {
+                  setEmail(demoEmail);
+                  setPassword('FounderPass@123');
+                  setError('');
+                  setSubmitting(true);
+                  try {
+                    await login(demoEmail, 'FounderPass@123');
+                    navigate('/admin/dashboard', { replace: true });
+                  } catch (err) {
+                    setError(err?.response?.data?.message || 'Unable to sign in.');
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+                className="rounded-lg border border-white bg-white/90 px-2.5 py-1.5 text-[0.74rem] font-semibold text-[#123B45] transition-colors hover:bg-white hover:text-[#19A987]"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="mt-6 flex items-center justify-between border-t border-[#E8EDF2] pt-4 text-[0.82rem]">
           <Link
             to="/"

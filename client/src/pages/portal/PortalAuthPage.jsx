@@ -294,6 +294,44 @@ export function PortalAuthPage({ mode = 'login' }) {
           </Button>
         </form>
 
+        {!isRegister && (
+          <div className="mt-5 rounded-[12px] border border-[#E8EDF2] bg-[#F7FAFC] p-3.5">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.07em] text-[#123B45]">
+              One-Click Demo Preview
+            </p>
+            <div className="mt-2 grid grid-cols-3 gap-1.5">
+              {[
+                ['Student', 'student@demo.mmcg', 'STUDENT'],
+                ['College', 'college@demo.mmcg', 'COLLEGE'],
+                ['Industry', 'industry@demo.mmcg', 'INDUSTRY'],
+              ].map(([label, demoEmail, demoRole]) => (
+                <button
+                  key={demoEmail}
+                  type="button"
+                  onClick={async () => {
+                    setRole(demoRole);
+                    setEmail(demoEmail);
+                    setPassword('DemoPass@123');
+                    setError('');
+                    setSubmitting(true);
+                    try {
+                      const u = await login(demoEmail, 'DemoPass@123');
+                      navigate(homePathForRole(u.role), { replace: true });
+                    } catch (err) {
+                      setError(err?.response?.data?.message || 'Unable to sign in.');
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                  className="rounded-lg border border-[#E8EDF2] bg-white px-2.5 py-1.5 text-[0.75rem] font-semibold text-[#123B45] transition-colors hover:border-[#cbd5e1] hover:text-[#19A987]"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mt-6 flex items-center justify-between border-t border-[#E8EDF2] pt-4 text-[0.8rem]">
           <Link to="/" className="inline-flex items-center gap-1.5 font-medium text-[#718096] hover:text-[#123B45]">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />

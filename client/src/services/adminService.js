@@ -1,10 +1,11 @@
 import axios from 'axios';
+import { demoAdmin, isBackendUnavailableError, isInvalidHtmlResponse } from './demoStore';
 
 const ADMIN_TOKEN_KEY = 'mmcg_admin_token';
 
 export const adminApi = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
-  timeout: 15000,
+  timeout: 10000,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -16,6 +17,22 @@ adminApi.interceptors.request.use((config) => {
   return config;
 });
 
+function isDemoSession() {
+  return (window.localStorage.getItem(ADMIN_TOKEN_KEY) || '').startsWith('demo-admin:');
+}
+
+async function withDemoFallback(apiCall, demoCall) {
+  if (isDemoSession()) return demoCall();
+  try {
+    const res = await apiCall();
+    if (isInvalidHtmlResponse(res)) return demoCall();
+    return res.data;
+  } catch (err) {
+    if (isBackendUnavailableError(err)) return demoCall();
+    throw err;
+  }
+}
+
 export function getAdminToken() {
   return window.localStorage.getItem(ADMIN_TOKEN_KEY);
 }
@@ -26,68 +43,99 @@ export function setAdminToken(token) {
 }
 
 export const adminLogin = async (email, password) => {
-  const res = await adminApi.post('/admin/auth/login', { email, password });
-  return res.data;
+  try {
+    const res = await adminApi.post('/admin/auth/login', { email, password });
+    if (isInvalidHtmlResponse(res)) return demoAdmin.login(email, password);
+    return res.data;
+  } catch (err) {
+    if (isBackendUnavailableError(err)) return demoAdmin.login(email, password);
+    throw err;
+  }
 };
 
-export const getAdminMe = async () => (await adminApi.get('/admin/auth/me')).data.admin;
-export const getAnalyticsOverview = async () => (await adminApi.get('/admin/analytics/overview')).data;
-export const listFounders = async () => (await adminApi.get('/admin/founders')).data.founders;
+export const getAdminMe = async () => {
+  const data = await withDemoFallback(() => adminApi.get('/admin/auth/me'), () => ({ admin: demoAdmin.getMe() }));
+  return data.admin;
+};
+
+export const getAnalyticsOverview = async () =>
+  withDemoFallback(() => adminApi.get('/admin/analytics/overview'), () => demoAdmin.getAnalytics());
+
+export const listFounders = async () =>
+  (await withDemoFallback(() => adminApi.get('/admin/founders'), () => ({ founders: demoAdmin.listFounders() }))).founders;
 
 export const listEnquiries = async (params = {}) =>
-  (await adminApi.get('/admin/enquiries', { params })).data;
-export const getEnquiry = async (id) => (await adminApi.get(`/admin/enquiries/${id}`)).data.enquiry;
+  withDemoFallback(() => adminApi.get('/admin/enquiries', { params }), () => demoAdmin.listEnquiries(params));
+
+export const getEnquiry = async (id) =>
+  (await withDemoFallback(() => adminApi.get(`/admin/enquiries/${id}`), () => ({ enquiry: demoAdmin.getEnquiry(id) }))).enquiry;
+
 export const updateEnquiryStatus = async (id, payload) =>
-  (await adminApi.patch(`/admin/enquiries/${id}/status`, payload)).data.enquiry;
+  (await withDemoFallback(() => adminApi.patch(`/admin/enquiries/${id}/status`, payload), () => ({ enquiry: demoAdmin.updateEnquiryStatus(id, payload) }))).enquiry;
+
 export const assignEnquiry = async (id, payload) =>
-  (await adminApi.patch(`/admin/enquiries/${id}/assign`, payload)).data.enquiry;
+  (await withDemoFallback(() => adminApi.patch(`/admin/enquiries/${id}/assign`, payload), () => ({ enquiry: demoAdmin.assignEnquiry(id, payload) }))).enquiry;
+
 export const addEnquiryNote = async (id, content) =>
-  (await adminApi.post(`/admin/enquiries/${id}/notes`, { content })).data.enquiry;
+  (await withDemoFallback(() => adminApi.post(`/admin/enquiries/${id}/notes`, { content }), () => ({ enquiry: demoAdmin.addNote(id, content) }))).enquiry;
 
 export const exportEnquiriesCsv = async (params = {}) => {
-  const res = await adminApi.get('/admin/enquiries/export/csv', {
-    params,
-    responseType: 'blob',
-  });
-  const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `mmcg-enquiries-${new Date().toISOString().slice(0, 10)}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
+  if (isDemoSession()) {
+    demoAdmin.exportCsv(params);
+    return;
+  }
+  try {
+    const res = await adminApi.get('/admin/enquiries/export/csv', { params, responseType: 'blob' });
+    const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `mmcg-enquiries-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    if (isBackendUnavailableError(err)) {
+      demoAdmin.exportCsv(params);
+      return;
+    }
+    throw err;
+  }
 };
 
-export const listAdminCourses = async () => (await adminApi.get('/admin/courses')).data.courses;
+export const listAdminCourses = async () =>
+  (await withDemoFallback(() => adminApi.get('/admin/courses'), () => ({ courses: demoAdmin.listCourses() }))).courses;
 export const createAdminCourse = async (payload) =>
-  (await adminApi.post('/admin/courses', payload)).data.course;
+  (await withDemoFallback(() => adminApi.post('/admin/courses', payload), () => ({ course: demoAdmin.createCourse(payload) }))).course;
 export const updateAdminCourse = async (id, payload) =>
   (await adminApi.patch(`/admin/courses/${id}`, payload)).data.course;
 export const listRegistrations = async () =>
-  (await adminApi.get('/admin/registrations')).data.registrations;
+  (await withDemoFallback(() => adminApi.get('/admin/registrations'), () => ({ registrations: demoAdmin.listRegistrations() }))).registrations;
 
-export const listAdminJobs = async () => (await adminApi.get('/admin/jobs')).data.jobs;
-export const createAdminJob = async (payload) => (await adminApi.post('/admin/jobs', payload)).data.job;
+export const listAdminJobs = async () =>
+  (await withDemoFallback(() => adminApi.get('/admin/jobs'), () => ({ jobs: demoAdmin.listJobs() }))).jobs;
+export const createAdminJob = async (payload) =>
+  (await withDemoFallback(() => adminApi.post('/admin/jobs', payload), () => ({ job: demoAdmin.createJob(payload) }))).job;
 export const updateAdminJob = async (id, payload) =>
   (await adminApi.patch(`/admin/jobs/${id}`, payload)).data.job;
 export const listAdminApplications = async () =>
-  (await adminApi.get('/admin/applications')).data.applications;
+  (await withDemoFallback(() => adminApi.get('/admin/applications'), () => ({ applications: demoAdmin.listApplications() }))).applications;
 export const updateAdminApplicationStatus = async (id, payload) =>
-  (await adminApi.patch(`/admin/applications/${id}/status`, payload)).data.application;
+  (await withDemoFallback(() => adminApi.patch(`/admin/applications/${id}/status`, payload), () => ({ application: demoAdmin.updateApplicationStatus(id, payload) }))).application;
 
 export const listPartnerships = async () =>
-  (await adminApi.get('/admin/partnerships')).data.partnerships;
+  (await withDemoFallback(() => adminApi.get('/admin/partnerships'), () => ({ partnerships: demoAdmin.listPartnerships() }))).partnerships;
 export const createPartnership = async (payload) =>
-  (await adminApi.post('/admin/partnerships', payload)).data.partnership;
+  (await withDemoFallback(() => adminApi.post('/admin/partnerships', payload), () => ({ partnership: demoAdmin.createPartnership(payload) }))).partnership;
 export const updatePartnership = async (id, payload) =>
-  (await adminApi.patch(`/admin/partnerships/${id}`, payload)).data.partnership;
+  (await withDemoFallback(() => adminApi.patch(`/admin/partnerships/${id}`, payload), () => ({ partnership: demoAdmin.updatePartnership(id, payload) }))).partnership;
 
-export const listUsers = async () => (await adminApi.get('/admin/users')).data;
+export const listUsers = async () =>
+  withDemoFallback(() => adminApi.get('/admin/users'), () => demoAdmin.listUsers());
 export const createAdminUser = async (payload) =>
   (await adminApi.post('/admin/users/admins', payload)).data.admin;
 export const updatePortalUserStatus = async (id, accountStatus) =>
-  (await adminApi.patch(`/admin/users/portal/${id}/status`, { accountStatus })).data.user;
+  (await withDemoFallback(() => adminApi.patch(`/admin/users/portal/${id}/status`, { accountStatus }), () => ({ user: demoAdmin.updatePortalUserStatus(id, accountStatus) }))).user;
 
 export const listActivityLogs = async (params = {}) =>
-  (await adminApi.get('/admin/activity-logs', { params })).data;
+  withDemoFallback(() => adminApi.get('/admin/activity-logs', { params }), () => demoAdmin.listActivityLogs());

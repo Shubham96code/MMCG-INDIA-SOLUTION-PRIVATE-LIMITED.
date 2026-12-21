@@ -127,7 +127,9 @@ export function AdminDashboardPage() {
             <p className="tabular-nums font-display text-[2.1rem] font-bold leading-none text-[#123B45]">
               {kpis.totalEnquiries ?? 0}
             </p>
-            <Badge tone="neutral" className="bg-white/90">Live DB</Badge>
+            <Badge tone="neutral" className="bg-white/90">
+              {data?.isDemo ? 'Demo Preview' : 'Live DB'}
+            </Badge>
           </div>
         </div>
 
