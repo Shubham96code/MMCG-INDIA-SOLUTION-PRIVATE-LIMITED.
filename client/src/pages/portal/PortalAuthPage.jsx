@@ -17,9 +17,9 @@ import { InputField } from '../../components/ui/FormFields';
 import { EASE_PREMIUM } from '../../components/ui/MotionPrimitives';
 
 const ROLES = [
-  { key: 'STUDENT', label: 'Student', icon: GraduationCap, activeBg: 'bg-[#F7F5EF] border-[#C6A96B] text-[#183B35]' },
-  { key: 'COLLEGE', label: 'College / TPO', icon: Building2, activeBg: 'bg-[#EEF2EF] border-[#183B35] text-[#183B35]' },
-  { key: 'INDUSTRY', label: 'Industry / HR', icon: Briefcase, activeBg: 'bg-[#F4EFE4] border-[#C6A96B] text-[#8A6F36]' },
+  { key: 'STUDENT', label: 'Student', icon: GraduationCap, activeBg: 'bg-[#EAF3FF] border-[#3b82f6] text-[#123B45]' },
+  { key: 'COLLEGE', label: 'College / TPO', icon: Building2, activeBg: 'bg-[#E6F7F2] border-[#19A987] text-[#0F766E]' },
+  { key: 'INDUSTRY', label: 'Industry / HR', icon: Briefcase, activeBg: 'bg-[#FCE7F3] border-[#db2777] text-[#9D174D]' },
 ];
 
 function homePathForRole(role) {
@@ -97,12 +97,12 @@ export function PortalAuthPage({ mode = 'login' }) {
   };
 
   return (
-    <div className="mmcg-luxury-scope flex min-h-dvh items-center justify-center bg-[#FAF8F2] px-5 py-12">
+    <div className="flex min-h-dvh items-center justify-center bg-[#F7FAFC] px-5 py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: EASE_PREMIUM }}
-        className="w-full max-w-[500px] rounded-[4px] border border-[#EAE8E2] border-t-2 border-t-[#C6A96B] bg-white p-7 shadow-[0_12px_36px_rgba(41,43,41,0.05)] sm:p-9"
+        className="w-full max-w-[500px] rounded-[18px] border border-[#E8EDF2] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.04),0_16px_40px_rgba(18,59,69,0.06)] sm:p-9"
       >
         <div className="text-center">
           <Link to="/" className="inline-flex justify-center" aria-label="Return to MMCG Home">

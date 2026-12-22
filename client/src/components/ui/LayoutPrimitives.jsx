@@ -1,7 +1,7 @@
 import React from 'react';
 
 export function Container({ children, className = '' }) {
-  return <div className={`mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10 ${className}`}>{children}</div>;
+  return <div className={`mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-10 ${className}`}>{children}</div>;
 }
 
 export function SectionHeader({
@@ -10,38 +10,27 @@ export function SectionHeader({
   description,
   align = 'left',
   className = '',
-  indexLabel,
-  tone = 'light',
+  accent = 'emerald',
 }) {
   const isCentered = align === 'center';
-  const isDark = tone === 'dark';
+  const dotColor =
+    accent === 'blue' ? 'bg-[#3b82f6]' : accent === 'pink' ? 'bg-[#db2777]' : 'bg-[#19A987]';
 
   return (
     <div className={`${isCentered ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'} ${className}`}>
       {eyebrow && (
         <p
-          className={`font-mono-spec mb-3.5 inline-flex items-center gap-2.5 ${
-            isDark ? 'text-[#DFCAA0]' : 'text-[#8A6F36]'
-          } ${isCentered ? 'justify-center' : ''}`}
+          className={`mb-3 inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#0f766e] ${
+            isCentered ? 'justify-center' : ''
+          }`}
         >
-          {indexLabel && <span className="text-[#C6A96B]">[{indexLabel}]</span>}
-          <span className="h-[1px] w-6 bg-[#C6A96B]" aria-hidden="true" />
-          <span>{eyebrow}</span>
+          <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+          {eyebrow}
         </p>
       )}
-      <h2
-        className={`text-section font-medium ${
-          isDark ? 'text-[#F7F5EF]' : 'text-[#252925]'
-        } text-balance`}
-      >
-        {title}
-      </h2>
+      <h2 className="text-section font-semibold text-[#123B45] text-balance">{title}</h2>
       {description && (
-        <p
-          className={`mt-4 text-[0.96rem] leading-[1.68] text-pretty ${
-            isDark ? 'text-[#D6D3CB]' : 'text-[#636762]'
-          } ${isCentered ? 'mx-auto max-w-[58ch]' : 'max-w-[58ch]'}`}
-        >
+        <p className={`mt-4 text-[1rem] leading-[1.65] text-[#718096] text-pretty ${isCentered ? 'mx-auto max-w-[60ch]' : 'max-w-[62ch]'}`}>
           {description}
         </p>
       )}

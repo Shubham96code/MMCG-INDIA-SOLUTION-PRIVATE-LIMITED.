@@ -348,7 +348,7 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="mmcg-luxury-scope flex min-h-dvh bg-[#FAF8F2] text-[#292B29]">
+    <div className="flex min-h-dvh bg-[#F7FAFC] text-[#293638]">
       {/* Desktop Collapsible Sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 76 : 244 }}

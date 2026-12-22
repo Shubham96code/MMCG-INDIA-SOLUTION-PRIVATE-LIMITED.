@@ -2,12 +2,12 @@ import React from 'react';
 import { AlertCircle } from 'lucide-react';
 
 const baseControlClasses =
-  'w-full min-h-[48px] rounded-[3px] border border-[#DDD9CE] bg-white px-3.5 py-2.5 text-[#252925] placeholder:text-[#8E8B82] transition-colors duration-150 hover:border-[#C6A96B] focus:border-[#183B35] focus:outline-none focus:ring-1 focus:ring-[#183B35]/20';
+  'w-full min-h-[48px] rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 py-2.5 text-[#293638] placeholder:text-[#94a3b8] transition-colors duration-150 hover:border-[#94a3b8] focus:border-[#123B45] focus:outline-none focus:ring-2 focus:ring-[#123B45]/12';
 
 function FieldError({ id, message }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-[0.82rem] font-medium text-[#9e3535]">
+    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-[0.82rem] font-medium text-[#b91c1c]">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>{message}</span>
     </p>
@@ -31,16 +31,16 @@ export function InputField({
 
   return (
     <div className={`flex flex-col ${className}`}>
-      <label htmlFor={id} className="mb-1.5 text-[0.82rem] font-semibold uppercase tracking-[0.04em] text-[#263F35]">
+      <label htmlFor={id} className="mb-1.5 text-[0.875rem] font-medium text-[#123B45]">
         {label}
         {required && (
-          <span className="ml-1 text-[#9e3535]" aria-hidden="true">
+          <span className="ml-1 text-[#b91c1c]" aria-hidden="true">
             *
           </span>
         )}
       </label>
       {hint && (
-        <span id={hintId} className="mb-1.5 text-[0.78rem] text-[#666661]">
+        <span id={hintId} className="mb-1.5 text-[0.78rem] text-[#718096]">
           {hint}
         </span>
       )}
@@ -50,7 +50,7 @@ export function InputField({
         required={required}
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={describedBy}
-        className={`${baseControlClasses} ${error ? '!border-[#9e3535] !bg-[#fdf6f6]' : ''} ${inputClassName}`}
+        className={`${baseControlClasses} ${error ? '!border-[#b91c1c] !bg-[#fef2f2]' : ''} ${inputClassName}`}
         {...props}
       />
       <FieldError id={errorId} message={error} />
@@ -76,16 +76,16 @@ export function SelectField({
 
   return (
     <div className={`flex flex-col ${className}`}>
-      <label htmlFor={id} className="mb-1.5 text-[0.82rem] font-semibold uppercase tracking-[0.04em] text-[#263F35]">
+      <label htmlFor={id} className="mb-1.5 text-[0.875rem] font-medium text-[#123B45]">
         {label}
         {required && (
-          <span className="ml-1 text-[#9e3535]" aria-hidden="true">
+          <span className="ml-1 text-[#b91c1c]" aria-hidden="true">
             *
           </span>
         )}
       </label>
       {hint && (
-        <span id={hintId} className="mb-1.5 text-[0.78rem] text-[#666661]">
+        <span id={hintId} className="mb-1.5 text-[0.78rem] text-[#718096]">
           {hint}
         </span>
       )}
@@ -95,7 +95,7 @@ export function SelectField({
         required={required}
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={describedBy}
-        className={`${baseControlClasses} ${error ? '!border-[#9e3535] !bg-[#fdf6f6]' : ''}`}
+        className={`${baseControlClasses} ${error ? '!border-[#b91c1c] !bg-[#fef2f2]' : ''}`}
         {...props}
       >
         <option value="">{placeholder}</option>
@@ -131,16 +131,16 @@ export function TextareaField({
 
   return (
     <div className={`flex flex-col ${className}`}>
-      <label htmlFor={id} className="mb-1.5 text-[0.82rem] font-semibold uppercase tracking-[0.04em] text-[#263F35]">
+      <label htmlFor={id} className="mb-1.5 text-[0.875rem] font-medium text-[#123B45]">
         {label}
         {required && (
-          <span className="ml-1 text-[#9e3535]" aria-hidden="true">
+          <span className="ml-1 text-[#b91c1c]" aria-hidden="true">
             *
           </span>
         )}
       </label>
       {hint && (
-        <span id={hintId} className="mb-1.5 text-[0.78rem] text-[#666661]">
+        <span id={hintId} className="mb-1.5 text-[0.78rem] text-[#718096]">
           {hint}
         </span>
       )}
@@ -151,7 +151,7 @@ export function TextareaField({
         rows={rows}
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={describedBy}
-        className={`${baseControlClasses} resize-y min-h-[112px] ${error ? '!border-[#9e3535] !bg-[#fdf6f6]' : ''}`}
+        className={`${baseControlClasses} resize-y min-h-[112px] ${error ? '!border-[#b91c1c] !bg-[#fef2f2]' : ''}`}
         {...props}
       />
       <FieldError id={errorId} message={error} />
@@ -174,12 +174,12 @@ export function CheckboxField({ id, name, label, required, error, checked, onCha
           onBlur={onBlur}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={error ? errorId : undefined}
-          className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded-[2px] border-[#DDD9CE]"
+          className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded border-[#cbd5e1]"
         />
-        <label htmlFor={id} className="cursor-pointer text-[0.86rem] leading-relaxed text-[#292B29]">
+        <label htmlFor={id} className="cursor-pointer text-[0.86rem] leading-relaxed text-[#293638]">
           {label}
           {required && (
-            <span className="ml-1 text-[#9e3535]" aria-hidden="true">
+            <span className="ml-1 text-[#b91c1c]" aria-hidden="true">
               *
             </span>
           )}
