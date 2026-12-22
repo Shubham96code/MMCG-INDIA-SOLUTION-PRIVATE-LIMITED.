@@ -102,6 +102,14 @@ router.post(
       if (!course) {
         return res.status(404).json({ message: 'Selected training program was not found.' });
       }
+      // Enforce verified payment for fee-based training programs (never bypass checkout)
+      if (course.feeAmount && course.feeAmount > 0) {
+        return res.status(402).json({
+          message: `This program requires a verified Razorpay payment of INR ${course.feeAmount} before enrollment.`,
+          requiresPayment: true,
+          feeAmount: course.feeAmount,
+        });
+      }
       const existing = await TrainingRegistration.findOne({
         course: course._id,
         portalUser: req.portalUser._id,

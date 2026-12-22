@@ -31,6 +31,7 @@ const AdminTrainingPage = lazy(() => import('./pages/admin/AdminTrainingPage'));
 const AdminPlacementsPage = lazy(() => import('./pages/admin/AdminPlacementsPage'));
 const AdminPartnershipsPage = lazy(() => import('./pages/admin/AdminPartnershipsPage'));
 const AdminFinancePage = lazy(() => import('./pages/admin/AdminFinancePage'));
+const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
 const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
 const AdminActivityPage = lazy(() => import('./pages/admin/AdminActivityPage'));
@@ -105,6 +106,7 @@ export function AppRoutes() {
           <Route path="placements" element={<AdminPlacementsPage />} />
           <Route path="partnerships" element={<AdminPartnershipsPage />} />
           <Route path="finance" element={<AdminFinancePage />} />
+          <Route path="payments" element={<AdminPaymentsPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="activity" element={<AdminActivityPage />} />

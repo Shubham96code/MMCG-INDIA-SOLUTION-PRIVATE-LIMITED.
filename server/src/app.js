@@ -11,6 +11,7 @@ import portalAuthRoutes from './routes/portalAuthRoutes.js';
 import portalRoutes from './routes/portalRoutes.js';
 import adminAuthRoutes from './routes/adminAuthRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
 
 export function createApp() {
   const app = express();
@@ -30,8 +31,15 @@ export function createApp() {
     })
   );
 
-  // Body parsing with strict size limits
-  app.use(express.json({ limit: '1mb' }));
+  // Body parsing with strict size limits + rawBody capture for Razorpay webhook HMAC verification
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        req.rawBody = buf;
+      },
+    })
+  );
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
   // Global API rate limit
@@ -43,6 +51,7 @@ export function createApp() {
   app.use('/api/v1/portal', portalRoutes);
   app.use('/api/v1/admin/auth', adminAuthRoutes);
   app.use('/api/v1/admin', adminRoutes);
+  app.use('/api/v1/payments', paymentRoutes);
 
   // Optional single-host static serving of built Vite frontend (set SERVE_CLIENT=true)
   if (process.env.SERVE_CLIENT === 'true') {

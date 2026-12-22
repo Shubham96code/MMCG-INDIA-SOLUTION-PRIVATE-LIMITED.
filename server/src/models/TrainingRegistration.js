@@ -22,6 +22,17 @@ const trainingRegistrationSchema = new mongoose.Schema(
       default: 'REGISTERED',
       index: true,
     },
+    paymentStatus: {
+      type: String,
+      enum: ['FREE', 'PENDING_PAYMENT', 'PAID', 'REFUNDED'],
+      default: 'FREE',
+      index: true,
+    },
+    paymentOrder: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'PaymentOrder',
+      default: null,
+    },
   },
   { timestamps: true }
 );

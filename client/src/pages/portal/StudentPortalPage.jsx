@@ -22,8 +22,19 @@ import {
   CheckCheck,
   Award,
   Printer,
+  CreditCard,
 } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
+import { PortalPaymentsPanel } from '../../components/payments/PortalPaymentsPanel';
+import { RazorpayCheckoutModal } from '../../components/payments/RazorpayCheckoutModal';
+import { PaymentReceiptModal } from '../../components/payments/PaymentReceiptModal';
+import {
+  createPaymentOrder,
+  verifyPaymentOrder,
+  markPaymentCancelled,
+  markPaymentFailed,
+  loadRazorpayScript,
+} from '../../services/paymentService';
 import { usePortalAuth } from '../../context/PortalAuthContext';
 import {
   getStudentOverview,
@@ -127,6 +138,8 @@ export function StudentPortalPage() {
     },
   });
   const [selectedCert, setSelectedCert] = useState(null);
+  const [checkoutOrder, setCheckoutOrder] = useState(null);
+  const [receiptModal, setReceiptModal] = useState(null);
   const [skills, setSkills] = useState(() => (Array.isArray(user?.skills) ? user.skills : []));
   const [skillDraft, setSkillDraft] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -185,7 +198,65 @@ export function StudentPortalPage() {
     }
   }, [user]);
 
-  const handleEnroll = async (courseId) => {
+  const handleEnroll = async (course) => {
+    const courseId = typeof course === 'string' ? course : course._id;
+    const fee = typeof course === 'object' ? Number(course.feeAmount || 0) : 0;
+
+    if (fee > 0) {
+      setBusyId(courseId);
+      setError('');
+      try {
+        const res = await createPaymentOrder({
+          purpose: 'COURSE',
+          courseId,
+          idempotencyKey: `course-${courseId}-${user?._id || 'stu'}-${Date.now()}`,
+        });
+        if (res.razorpay?.configured && res.razorpay?.keyId) {
+          const loaded = await loadRazorpayScript();
+          if (loaded && window.Razorpay) {
+            const rzp = new window.Razorpay({
+              key: res.razorpay.keyId,
+              amount: res.order.amountPaise,
+              currency: 'INR',
+              name: 'MMCG India Solution Private Limited',
+              description: res.order.itemTitle,
+              order_id: res.order.razorpayOrderId,
+              prefill: { name: res.order.payerName, email: res.order.payerEmail },
+              handler: async (resp) => {
+                const verified = await verifyPaymentOrder({
+                  razorpayOrderId: resp.razorpay_order_id,
+                  razorpayPaymentId: resp.razorpay_payment_id,
+                  razorpaySignature: resp.razorpay_signature,
+                });
+                setReceiptModal(verified.order);
+                notify('Payment verified! You are automatically enrolled.');
+                await loadAll();
+              },
+              modal: {
+                ondismiss: async () => {
+                  await markPaymentCancelled(res.order._id);
+                  notify('Checkout cancelled. You were not enrolled.');
+                },
+              },
+              theme: { color: '#183B35' },
+            });
+            rzp.on('payment.failed', async (resp) => {
+              await markPaymentFailed(res.order._id, resp?.error?.description || 'Payment failed');
+              setError(resp?.error?.description || 'Payment failed. Not enrolled.');
+            });
+            rzp.open();
+            return;
+          }
+        }
+        setCheckoutOrder(res.order);
+      } catch (err) {
+        setError(err?.response?.data?.message || err.message || 'Unable to start payment.');
+      } finally {
+        setBusyId('');
+      }
+      return;
+    }
+
     setBusyId(courseId);
     setError('');
     try {
@@ -467,6 +538,7 @@ export function StudentPortalPage() {
   const tabs = [
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
     { key: 'courses', label: 'Training & Progress', icon: BookOpen },
+    { key: 'payments', label: 'Payments & Receipts', icon: CreditCard },
     { key: 'certificates', label: 'Certificates', icon: Award, badge: earnedCertificates.length },
     { key: 'jobs', label: 'Jobs & Applications', icon: Briefcase },
     { key: 'interviews', label: 'Interviews', icon: CalendarClock, badge: interviews.length },
@@ -900,17 +972,27 @@ export function StudentPortalPage() {
                         </div>
                       )}
                     </div>
-                    <div className="mt-5 flex items-center justify-between border-t border-[#F1F5F9] pt-4">
+                    <div className="mt-5 flex items-center justify-between border-t border-[#E5E1D8] pt-4">
+                      <div>
+                        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.05em] text-[#7C6330]">
+                          {c.programType ? c.programType.replace(/_/g, ' ') : 'Training Fee'}
+                        </p>
+                        <p className="tabular-nums font-display text-[1.15rem] font-bold text-[#183B35]">
+                          {c.feeAmount > 0 ? `₹${Number(c.feeAmount).toLocaleString('en-IN')}` : 'Free'}
+                        </p>
+                      </div>
                       {isEnrolled ? (
                         <Badge tone="emeraldSolid">Enrolled</Badge>
                       ) : (
                         <Button
                           size="sm"
-                          onClick={() => handleEnroll(c._id)}
+                          onClick={() => handleEnroll(c)}
                           disabled={busyId === c._id}
                         >
                           {busyId === c._id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                          Enroll Now
+                          {c.feeAmount > 0
+                            ? `Pay Now (₹${Number(c.feeAmount).toLocaleString('en-IN')})`
+                            : 'Enroll Free'}
                         </Button>
                       )}
                     </div>
@@ -925,6 +1007,13 @@ export function StudentPortalPage() {
       {/* 3. JOBS & APPLICATIONS TAB */}
       {tab === 'jobs' && (
         <div className="space-y-6">
+          <div className="flex items-center gap-2 rounded-xl border border-[#C6E2DA] bg-[#E6F4F0]/60 px-4 py-2.5 text-[0.83rem] font-medium text-[#183B35]">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#183B35]" aria-hidden="true" />
+            <span>
+              <strong>100% Free to Apply:</strong> Candidates are never charged to apply for jobs or
+              internships. Training fees are kept strictly separate from placement services.
+            </span>
+          </div>
           <div className="flex flex-col gap-3 rounded-[14px] border border-[#E8EDF2] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1 max-w-md">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
@@ -1572,6 +1661,11 @@ export function StudentPortalPage() {
         </div>
       )}
 
+      {/* PAYMENTS & RECEIPTS TAB */}
+      {tab === 'payments' && (
+        <PortalPaymentsPanel mode="STUDENT" onPaymentVerified={loadAll} />
+      )}
+
       {/* CERTIFICATES TAB */}
       {tab === 'certificates' && (
         <div className="space-y-5">
@@ -1680,6 +1774,30 @@ export function StudentPortalPage() {
           </div>
         )}
       </Modal>
+      <RazorpayCheckoutModal
+        open={Boolean(checkoutOrder)}
+        order={checkoutOrder}
+        onSuccess={async (verifiedOrder) => {
+          setCheckoutOrder(null);
+          setReceiptModal(verifiedOrder);
+          notify('Payment verified! You have been automatically enrolled.');
+          await loadAll();
+        }}
+        onFailure={(msg) => {
+          setCheckoutOrder(null);
+          setError(msg || 'Payment failed. You were not enrolled.');
+        }}
+        onCancel={() => {
+          setCheckoutOrder(null);
+          notify('Checkout cancelled. No charge was recorded and no enrollment occurred.');
+        }}
+      />
+
+      <PaymentReceiptModal
+        open={Boolean(receiptModal)}
+        onClose={() => setReceiptModal(null)}
+        receipt={receiptModal}
+      />
     </PortalLayout>
   );
 }

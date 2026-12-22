@@ -158,6 +158,8 @@ export const createCourseSchema = z.object({
   skills: z.array(z.string().trim().max(80)).optional(),
   modules: z.array(z.string().trim().max(180)).optional(),
   duration: z.string().trim().max(80).optional(),
+  feeAmount: z.coerce.number().min(0).optional(),
+  programType: z.enum(['TRAINING_PROGRAM', 'COURSE_ENROLLMENT', 'WORKSHOP', 'CERTIFICATION']).optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -320,4 +322,57 @@ export const updateTransactionSchema = z.object({
 export const issueCertificateSchema = z.object({
   title: z.string().trim().min(3).max(180),
   courseId: z.string().trim().optional().nullable(),
+});
+
+export const createPaymentOrderSchema = z.object({
+  purpose: z.enum(['COURSE', 'INVOICE']),
+  courseId: z.string().trim().optional(),
+  invoiceId: z.string().trim().optional(),
+  amount: z.coerce.number().positive().optional(),
+  idempotencyKey: z.string().trim().max(120).optional(),
+});
+
+export const verifyPaymentSchema = z.object({
+  razorpayOrderId: z.string().trim().min(4),
+  razorpayPaymentId: z.string().trim().min(4),
+  razorpaySignature: z.string().trim().min(8),
+});
+
+export const failPaymentSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const createInvoiceSchema = z.object({
+  payerType: z.enum(['STUDENT', 'COLLEGE', 'CORPORATE']),
+  category: z.enum([
+    'STUDENT_TRAINING',
+    'COURSE_ENROLLMENT',
+    'WORKSHOP',
+    'CERTIFICATION',
+    'COLLEGE_TRAINING_CONTRACT',
+    'COLLEGE_WORKSHOP',
+    'COLLEGE_INSTITUTIONAL_INVOICE',
+    'CORPORATE_RECRUITMENT',
+    'CORPORATE_TRAINING',
+    'CORPORATE_PARTNERSHIP',
+  ]),
+  payerUser: z.string().trim().optional().nullable(),
+  payerName: z.string().trim().min(2).max(160),
+  payerEmail: emailSchema,
+  organizationName: z.string().trim().max(180).optional(),
+  title: z.string().trim().min(3).max(200),
+  description: z.string().trim().max(1500).optional(),
+  totalAmount: z.coerce.number().positive('Invoice amount must be greater than zero.'),
+  allowPartialPayment: z.boolean().optional(),
+  dueDate: z.string().nullable().optional(),
+});
+
+export const refundRequestSchema = z.object({
+  amount: z.coerce.number().positive().optional(),
+  reason: z.string().trim().min(5, 'Please provide a brief reason for the refund request.').max(600),
+});
+
+export const adminRefundSchema = z.object({
+  amount: z.coerce.number().positive().optional(),
+  reason: z.string().trim().min(3).max(600),
 });

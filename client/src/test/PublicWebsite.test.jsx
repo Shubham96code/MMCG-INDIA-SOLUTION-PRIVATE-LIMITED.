@@ -125,6 +125,21 @@ describe('MMCG Public Website', () => {
     expect(user).toBeTruthy();
   });
 
+  it('renders Razorpay Payments & Refunds dashboard with honest zero collected revenue for Founder 3', async () => {
+    window.localStorage.setItem('mmcg_admin_token', 'demo-admin:adm-founder-3');
+    renderAt('/admin/payments');
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: /Razorpay Payments, Invoices & Refunds/i },
+        { timeout: 10000 }
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(/TEST MODE/i)).toBeInTheDocument();
+    expect(screen.getAllByText('₹0').length).toBeGreaterThanOrEqual(1);
+    window.localStorage.removeItem('mmcg_admin_token');
+  });
+
   it('renders dedicated College Partnerships, Corporate Partnerships, and Training Enquiry pages', async () => {
     const { unmount } = renderAt('/college-partnerships');
     expect(

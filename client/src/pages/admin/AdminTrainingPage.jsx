@@ -21,6 +21,8 @@ export function AdminTrainingPage() {
   const [form, setForm] = useState({
     title: '',
     category: 'Technical',
+    programType: 'TRAINING_PROGRAM',
+    feeAmount: '0',
     format: 'Campus / Cohort-Based',
     eligibility: '',
     summary: '',
@@ -55,13 +57,15 @@ export function AdminTrainingPage() {
       await createAdminCourse({
         title: form.title.trim(),
         category: form.category,
+        programType: form.programType,
+        feeAmount: Number(form.feeAmount) || 0,
         format: form.format.trim(),
         eligibility: form.eligibility.trim(),
         summary: form.summary.trim(),
         skills: form.skillsText.split(',').map((s) => s.trim()).filter(Boolean),
       });
       setModalOpen(false);
-      setForm({ title: '', category: 'Technical', format: 'Campus / Cohort-Based', eligibility: '', summary: '', skillsText: '' });
+      setForm({ title: '', category: 'Technical', programType: 'TRAINING_PROGRAM', feeAmount: '0', format: 'Campus / Cohort-Based', eligibility: '', summary: '', skillsText: '' });
       await load();
     } catch (err) {
       setError(err?.response?.data?.message || 'Unable to create course.');
@@ -115,15 +119,22 @@ export function AdminTrainingPage() {
             rows={courses}
             rowKey={(c) => c._id}
             emptyTitle="No training courses yet"
-            columns={[{ label: 'Course' }, { label: 'Category' }, { label: 'Format' }, { label: 'Status' }]}
+            columns={[{ label: 'Course' }, { label: 'Category / Type' }, { label: 'Fee (INR)' }, { label: 'Status' }]}
             renderRow={(c) => (
-              <tr key={c._id} className="hover:bg-[#F7FAFC]/70">
+              <tr key={c._id} className="hover:bg-[#F7F5EF]/70">
                 <td className="px-4 py-3.5">
-                  <p className="font-semibold text-[#123B45]">{c.title}</p>
-                  <p className="line-clamp-1 text-[0.78rem] text-[#718096]">{c.summary}</p>
+                  <p className="font-semibold text-[#183B35]">{c.title}</p>
+                  <p className="line-clamp-1 text-[0.78rem] text-[#5D645F]">{c.summary}</p>
                 </td>
-                <td className="px-4 py-3.5"><Badge tone="blue">{c.category}</Badge></td>
-                <td className="px-4 py-3.5 text-[#293638]">{c.format}</td>
+                <td className="px-4 py-3.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge tone="gold">{c.category}</Badge>
+                    {c.programType && <Badge tone="ivory">{c.programType.replace(/_/g, ' ')}</Badge>}
+                  </div>
+                </td>
+                <td className="px-4 py-3.5 tabular-nums font-semibold text-[#183B35]">
+                  {c.feeAmount > 0 ? `₹${Number(c.feeAmount).toLocaleString('en-IN')}` : 'Free'}
+                </td>
                 <td className="px-4 py-3.5">
                   <Badge tone={c.isActive ? 'emerald' : 'neutral'}>
                     {c.isActive ? 'Active' : 'Archived'}
@@ -161,6 +172,10 @@ export function AdminTrainingPage() {
           <InputField id="c-title" label="Course Title" required value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SelectField id="c-cat" label="Category" required options={['Technical', 'Aptitude', 'Communication', 'Custom']} value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))} />
+            <SelectField id="c-type" label="Program Type" options={['TRAINING_PROGRAM', 'COURSE_ENROLLMENT', 'WORKSHOP', 'CERTIFICATION']} value={form.programType} onChange={(e) => setForm((p) => ({ ...p, programType: e.target.value }))} />
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <InputField id="c-fee" label="Fee Amount (INR, 0 = Free)" type="number" value={form.feeAmount} onChange={(e) => setForm((p) => ({ ...p, feeAmount: e.target.value }))} />
             <InputField id="c-fmt" label="Format" value={form.format} onChange={(e) => setForm((p) => ({ ...p, format: e.target.value }))} />
           </div>
           <InputField id="c-elig" label="Eligibility" value={form.eligibility} onChange={(e) => setForm((p) => ({ ...p, eligibility: e.target.value }))} />

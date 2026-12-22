@@ -172,3 +172,46 @@ export async function sendEnquiryEmails(enquiry) {
   await enquiry.save();
   return delivery;
 }
+
+/**
+ * Resilient payment receipt & 4-founder alert email dispatch.
+ * Never throws so verified payment records are never rolled back by SMTP downtime.
+ */
+export async function sendPaymentEmails(paymentOrder) {
+  const transporter = getTransporter();
+  if (!transporter) return { foundersNotified: false, receiptSent: false };
+
+  const recipients = getFounderEmails();
+  let foundersNotified = false;
+  let receiptSent = false;
+
+  if (recipients.length > 0) {
+    try {
+      await transporter.sendMail({
+        from: env.smtp.from,
+        to: recipients.join(', '),
+        subject: `[MMCG Payment Verified] ${paymentOrder.receiptNumber} — INR ${paymentOrder.amount}`,
+        text: `Verified Razorpay payment (${paymentOrder.gatewayMode}) received.\nReceipt: ${paymentOrder.receiptNumber}\nPayer: ${paymentOrder.payerName} (${paymentOrder.payerType})\nItem: ${paymentOrder.itemTitle}\nAmount: INR ${paymentOrder.amount}\nRazorpay Payment ID: ${paymentOrder.razorpayPaymentId}`,
+      });
+      foundersNotified = true;
+    } catch {
+      // Safe no-op
+    }
+  }
+
+  if (paymentOrder.payerEmail) {
+    try {
+      await transporter.sendMail({
+        from: env.smtp.from,
+        to: paymentOrder.payerEmail,
+        subject: `Payment Receipt ${paymentOrder.receiptNumber} | MMCG India Solution`,
+        text: `Dear ${paymentOrder.payerName},\n\nThank you. Your Razorpay payment of INR ${paymentOrder.amount} for "${paymentOrder.itemTitle}" has been verified.\nReceipt Number: ${paymentOrder.receiptNumber}\nTransaction ID: ${paymentOrder.razorpayPaymentId}\nMode: ${paymentOrder.gatewayMode}\n\nRegards,\nMMCG India Solution Private Limited`,
+      });
+      receiptSent = true;
+    } catch {
+      // Safe no-op
+    }
+  }
+
+  return { foundersNotified, receiptSent };
+}

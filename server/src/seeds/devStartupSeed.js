@@ -16,6 +16,9 @@ const DEV_COURSES = [
     slug: 'fullstack-web-development-readiness',
     title: 'Full-Stack Web Development Readiness',
     category: 'Technical',
+    programType: 'TRAINING_PROGRAM',
+    feeAmount: 4999,
+    currency: 'INR',
     format: 'Campus / Cohort-Based',
     eligibility: 'Pre-final & final-year engineering, CS, IT, or BCA/MCA students',
     summary:
@@ -32,6 +35,9 @@ const DEV_COURSES = [
     slug: 'data-analytics-sql-foundations',
     title: 'Data Analytics & SQL Foundations',
     category: 'Technical',
+    programType: 'CERTIFICATION',
+    feeAmount: 3999,
+    currency: 'INR',
     format: 'Campus / Cohort-Based',
     eligibility: 'Graduates & students from engineering, commerce, science, or management',
     summary:
@@ -48,6 +54,9 @@ const DEV_COURSES = [
     slug: 'quantitative-aptitude-logical-reasoning',
     title: 'Quantitative Aptitude & Logical Reasoning',
     category: 'Aptitude',
+    programType: 'COURSE_ENROLLMENT',
+    feeAmount: 1999,
+    currency: 'INR',
     format: 'Campus / Assessment-Led',
     eligibility: 'Open to all undergraduate & postgraduate placement-bound cohorts',
     summary:
@@ -64,6 +73,9 @@ const DEV_COURSES = [
     slug: 'workplace-communication-interview-readiness',
     title: 'Workplace Communication & Interview Readiness',
     category: 'Communication',
+    programType: 'WORKSHOP',
+    feeAmount: 1499,
+    currency: 'INR',
     format: 'Interactive Workshop',
     eligibility: 'All students preparing for internships, campus drives, or lateral entry',
     summary:

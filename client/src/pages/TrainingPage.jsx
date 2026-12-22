@@ -126,7 +126,13 @@ export function TrainingPage() {
                         <div className="max-w-2xl">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge tone={program.tone}>{program.category}</Badge>
+                            {program.programType && <Badge tone="ivory">{program.programType}</Badge>}
                             <Badge tone="neutral">{program.format}</Badge>
+                            {program.feeAmount > 0 && (
+                              <Badge tone="emerald">
+                                ₹{Number(program.feeAmount).toLocaleString('en-IN')} Fee
+                              </Badge>
+                            )}
                           </div>
                           <h3 className="mt-3 text-[1.32rem] font-semibold text-[#123B45]">
                             {program.title}
@@ -141,12 +147,22 @@ export function TrainingPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+                          {program.feeAmount > 0 && (
+                            <Button
+                              as={Link}
+                              to="/portal/login?role=STUDENT"
+                              variant="primary"
+                              size="md"
+                            >
+                              Enroll &amp; Pay ₹{Number(program.feeAmount).toLocaleString('en-IN')}
+                            </Button>
+                          )}
                           <Button
-                            variant="primary"
+                            variant={program.feeAmount > 0 ? 'secondary' : 'primary'}
                             size="md"
                             onClick={() => openRegistration(program)}
                           >
-                            Register / Enquire
+                            Enquire Free
                           </Button>
                           <button
                             type="button"

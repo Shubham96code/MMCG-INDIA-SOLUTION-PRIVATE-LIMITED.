@@ -9,7 +9,9 @@ import {
   Plus,
   CheckCircle2,
   Loader2,
+  CreditCard,
 } from 'lucide-react';
+import { PortalPaymentsPanel } from '../../components/payments/PortalPaymentsPanel';
 import { usePortalAuth } from '../../context/PortalAuthContext';
 import {
   getIndustryOverview,
@@ -35,6 +37,7 @@ const TABS = [
   { key: 'jobs', label: 'Job Mandates', icon: Briefcase },
   { key: 'applicants', label: 'Shortlisting & Interviews', icon: Users },
   { key: 'training', label: 'Corporate Training', icon: GraduationCap },
+  { key: 'payments', label: 'Invoices & Payments', icon: CreditCard },
   { key: 'enquiries', label: 'Partnership & Profile', icon: Building2 },
 ];
 
@@ -366,6 +369,8 @@ export function IndustryPortalPage() {
           </div>
         </div>
       )}
+
+      {tab === 'payments' && <PortalPaymentsPanel mode="CORPORATE" onPaymentVerified={loadAll} />}
 
       {tab === 'enquiries' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

@@ -36,6 +36,12 @@ export const env = {
     placement: process.env.FOUNDER_EMAIL_PLACEMENT || '',
     operations: process.env.FOUNDER_EMAIL_OPERATIONS || '',
   },
+  razorpay: {
+    mode: (process.env.RAZORPAY_MODE || 'test').toLowerCase() === 'live' ? 'live' : 'test',
+    keyId: process.env.RAZORPAY_KEY_ID || '',
+    keySecret: process.env.RAZORPAY_KEY_SECRET || '',
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
+  },
 };
 
 export function getFounderEmails() {

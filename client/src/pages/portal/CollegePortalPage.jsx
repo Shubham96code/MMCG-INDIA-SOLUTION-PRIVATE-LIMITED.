@@ -10,7 +10,9 @@ import {
   MessageSquare,
   CheckCircle2,
   Plus,
+  CreditCard,
 } from 'lucide-react';
+import { PortalPaymentsPanel } from '../../components/payments/PortalPaymentsPanel';
 import { usePortalAuth } from '../../context/PortalAuthContext';
 import {
   getCollegeOverview,
@@ -36,6 +38,7 @@ const TABS = [
   { key: 'agreements', label: 'Agreements & Docs', icon: FileText },
   { key: 'partnerships', label: 'Partnerships', icon: Handshake },
   { key: 'programs', label: 'Catalog & Drives', icon: BookOpen },
+  { key: 'payments', label: 'Invoices & Payments', icon: CreditCard },
   { key: 'enquiries', label: 'Requests & Profile', icon: MessageSquare },
 ];
 
@@ -495,6 +498,8 @@ export function CollegePortalPage() {
           </div>
         </div>
       )}
+
+      {tab === 'payments' && <PortalPaymentsPanel mode="COLLEGE" onPaymentVerified={loadAll} />}
 
       {tab === 'enquiries' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

@@ -10,6 +10,7 @@ import {
   Briefcase,
   GraduationCap,
   Handshake,
+  CreditCard,
   IndianRupee,
   FileBarChart2,
   Users,
@@ -95,6 +96,7 @@ export function AdminLayout() {
   ];
 
   const govItems = [
+    { label: 'Payments & Refunds', to: '/admin/payments', icon: CreditCard },
     { label: 'Revenue & Finance', to: '/admin/finance', icon: IndianRupee },
     { label: 'Reports & Exports', to: '/admin/reports', icon: FileBarChart2 },
     { label: 'Founders & Users', to: '/admin/users', icon: Users },

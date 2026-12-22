@@ -1,6 +1,7 @@
 import React from 'react';
-import { Download, FileSpreadsheet, GitBranch, IndianRupee, Users } from 'lucide-react';
+import { Download, FileSpreadsheet, GitBranch, IndianRupee, Users, CreditCard } from 'lucide-react';
 import { exportEnquiriesCsv, exportReportCsv } from '../../services/adminService';
+import { exportPaymentsCsv } from '../../services/paymentService';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 
@@ -28,6 +29,14 @@ const REPORTS = [
     icon: IndianRupee,
     description: 'Invoice numbers, verified revenue and expense transactions, paid amounts, statuses, dates, and founder attribution.',
     action: () => exportReportCsv('finance'),
+  },
+  {
+    key: 'payments',
+    title: 'Razorpay Payments & Refunds Report',
+    badge: 'Gateway Audit',
+    icon: CreditCard,
+    description: 'All verified Razorpay transactions, receipt numbers, order/payment IDs, failed/cancelled attempts, and processed refunds.',
+    action: () => exportPaymentsCsv(),
   },
   {
     key: 'candidates',

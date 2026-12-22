@@ -6,7 +6,7 @@
  * Never overrides real backend 400/401/403/409 validation or auth errors.
  */
 
-const STORE_KEY = 'mmcg_interactive_demo_store_v2';
+const STORE_KEY = 'mmcg_interactive_demo_store_v3';
 const DEMO_TOKEN_ADMIN_PREFIX = 'demo-admin:';
 const DEMO_TOKEN_PORTAL_PREFIX = 'demo-portal:';
 
@@ -181,6 +181,9 @@ function createSeedStore() {
       slug: 'fullstack-web-development-readiness',
       title: 'Full-Stack Web Development Readiness',
       category: 'Technical',
+      programType: 'TRAINING_PROGRAM',
+      feeAmount: 4999,
+      currency: 'INR',
       format: 'Campus / Cohort-Based',
       eligibility: 'Pre-final & final-year engineering, CS, IT, or BCA/MCA students',
       summary:
@@ -200,6 +203,9 @@ function createSeedStore() {
       slug: 'data-analytics-sql-foundations',
       title: 'Data Analytics & SQL Foundations',
       category: 'Technical',
+      programType: 'CERTIFICATION',
+      feeAmount: 3999,
+      currency: 'INR',
       format: 'Campus / Cohort-Based',
       eligibility: 'Graduates & students from engineering, commerce, science, or management',
       summary:
@@ -219,6 +225,9 @@ function createSeedStore() {
       slug: 'quantitative-aptitude-logical-reasoning',
       title: 'Quantitative Aptitude & Logical Reasoning',
       category: 'Aptitude',
+      programType: 'COURSE_ENROLLMENT',
+      feeAmount: 1999,
+      currency: 'INR',
       format: 'Campus / Assessment-Led',
       eligibility: 'Open to all undergraduate & postgraduate placement-bound cohorts',
       summary:
@@ -238,6 +247,9 @@ function createSeedStore() {
       slug: 'workplace-communication-interview-readiness',
       title: 'Workplace Communication & Interview Readiness',
       category: 'Communication',
+      programType: 'WORKSHOP',
+      feeAmount: 1499,
+      currency: 'INR',
       format: 'Interactive Workshop',
       eligibility: 'All students preparing for internships, campus drives, or lateral entry',
       summary:
@@ -467,6 +479,53 @@ function createSeedStore() {
   // Honest zero-state ledger — founders explicitly record verified transactions only!
   const transactions = [];
 
+  // Sample PENDING institutional invoices (paidAmount = 0 — ZERO fake revenue!)
+  const invoices = [
+    {
+      _id: 'inv-demo-col-1',
+      invoiceNumber: 'MMCG-INV-COL-0001',
+      payerType: 'COLLEGE',
+      category: 'COLLEGE_TRAINING_CONTRACT',
+      payerUser: 'pu-college-demo',
+      payerName: 'Demo TPO Coordinator',
+      payerEmail: 'college@demo.mmcg',
+      organizationName: 'Sample Institute of Technology (Demo)',
+      title: 'Semester-7 Placement Readiness Training Contract (Demo)',
+      description: 'Sample pending institutional invoice supporting partial and full Razorpay Test Mode payments.',
+      totalAmount: 100000,
+      paidAmount: 0,
+      currency: 'INR',
+      allowPartialPayment: true,
+      status: 'PENDING',
+      dueDate: new Date(now + 15 * day).toISOString(),
+      createdByName: 'Founder 1',
+      createdAt: new Date(now - 2 * day).toISOString(),
+    },
+    {
+      _id: 'inv-demo-corp-1',
+      invoiceNumber: 'MMCG-INV-CORP-0001',
+      payerType: 'CORPORATE',
+      category: 'CORPORATE_RECRUITMENT',
+      payerUser: 'pu-industry-demo',
+      payerName: 'Demo HR Lead',
+      payerEmail: 'industry@demo.mmcg',
+      organizationName: 'Sample Corp Technologies (Demo)',
+      title: 'Graduate Hiring Coordination Retainer (Demo)',
+      description: 'Sample pending corporate invoice supporting partial and full Razorpay Test Mode payments.',
+      totalAmount: 75000,
+      paidAmount: 0,
+      currency: 'INR',
+      allowPartialPayment: true,
+      status: 'PENDING',
+      dueDate: new Date(now + 20 * day).toISOString(),
+      createdByName: 'Founder 3',
+      createdAt: new Date(now - 1 * day).toISOString(),
+    },
+  ];
+
+  // Zero fake transactions — starts honestly empty until verified checkout occurs
+  const paymentOrders = [];
+
   const registrations = [
     {
       _id: 'reg-demo-1',
@@ -533,6 +592,8 @@ function createSeedStore() {
     partnerships,
     deals,
     transactions,
+    invoices,
+    paymentOrders,
     registrations,
     applications,
     activities,
@@ -580,6 +641,8 @@ function readStore() {
 
       if (!Array.isArray(parsed.deals)) { parsed.deals = []; mutated = true; }
       if (!Array.isArray(parsed.transactions)) { parsed.transactions = []; mutated = true; }
+      if (!Array.isArray(parsed.invoices)) { parsed.invoices = []; mutated = true; }
+      if (!Array.isArray(parsed.paymentOrders)) { parsed.paymentOrders = []; mutated = true; }
       if (mutated) writeStore(parsed);
       return parsed;
     }
@@ -1595,5 +1658,340 @@ export const demoPortal = {
     const store = readStore();
     const user = getDemoPortalUserFromToken(store);
     return store.partnerships.filter((p) => p.portalUser === user?._id && p.type === 'CORPORATE');
+  },
+};
+
+/* ========================
+   RAZORPAY PAYMENTS DEMO (TEST MODE ONLY)
+   ======================== */
+export const demoPayments = {
+  getConfig() {
+    return { gateway: 'RAZORPAY', mode: 'TEST', configured: false, keyId: null };
+  },
+  createOrder({ purpose, courseId, invoiceId, amount, idempotencyKey }) {
+    const store = readStore();
+    const user = getDemoPortalUserFromToken(store);
+    if (!user) throw new Error('Please sign in to proceed with payment.');
+    if (!Array.isArray(store.paymentOrders)) store.paymentOrders = [];
+    if (!Array.isArray(store.invoices)) store.invoices = [];
+
+    if (idempotencyKey) {
+      const existing = store.paymentOrders.find((o) => o.idempotencyKey === idempotencyKey && o.payerUser === user._id);
+      if (existing) return { order: existing, razorpay: demoPayments.getConfig(), idempotent: true };
+    }
+
+    let finalAmount = 0;
+    let itemTitle = '';
+    let paymentCategory = '';
+    let isPartialPayment = false;
+
+    if (purpose === 'COURSE') {
+      const course = store.courses.find((c) => c._id === courseId);
+      if (!course) throw new Error('Training program not found.');
+      const already = store.registrations.find(
+        (r) => r.course === courseId && r.portalUser === user._id && r.paymentStatus === 'PAID'
+      );
+      if (already) {
+        const err = new Error('You have already paid and enrolled in this program.');
+        err.response = { status: 409, data: { message: err.message } };
+        throw err;
+      }
+      finalAmount = Number(course.feeAmount) || 0;
+      itemTitle = course.title;
+      paymentCategory = course.programType || 'TRAINING_PROGRAM';
+    } else {
+      const inv = store.invoices.find((i) => i._id === invoiceId);
+      if (!inv) throw new Error('Invoice not found.');
+      const remaining = Math.max(0, Number(inv.totalAmount) - Number(inv.paidAmount || 0));
+      if (remaining <= 0) throw new Error('Invoice is already paid.');
+      finalAmount = amount ? Math.min(remaining, Math.max(1, Number(amount))) : remaining;
+      isPartialPayment = finalAmount < remaining;
+      itemTitle = `${inv.invoiceNumber} — ${inv.title}`;
+      paymentCategory = inv.category;
+    }
+
+    const order = {
+      _id: genId('ord'),
+      receiptNumber: genRef('RCP'),
+      idempotencyKey: idempotencyKey || null,
+      gateway: 'RAZORPAY',
+      gatewayMode: 'TEST',
+      razorpayOrderId: `order_test_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      razorpayPaymentId: null,
+      razorpaySignatureVerified: false,
+      webhookVerified: false,
+      payerType: user.role === 'INDUSTRY' ? 'CORPORATE' : user.role,
+      payerUser: user._id,
+      payerName: user.fullName,
+      payerEmail: user.email,
+      payerPhone: user.phone || '',
+      organizationName: user.organizationName || '',
+      paymentCategory,
+      itemTitle,
+      course: purpose === 'COURSE' ? courseId : null,
+      invoice: purpose === 'INVOICE' ? invoiceId : null,
+      amount: finalAmount,
+      amountPaise: Math.round(finalAmount * 100),
+      currency: 'INR',
+      isPartialPayment,
+      status: 'CREATED',
+      refundedAmount: 0,
+      refunds: [],
+      auditLog: [{ event: 'ORDER_CREATED', actor: user.fullName, details: `Created Test Order INR ${finalAmount}`, at: new Date().toISOString() }],
+      createdAt: new Date().toISOString(),
+    };
+    store.paymentOrders.unshift(order);
+    writeStore(store);
+    return { order, razorpay: demoPayments.getConfig() };
+  },
+  verifyOrder({ razorpayOrderId, razorpayPaymentId }) {
+    const store = readStore();
+    const order = (store.paymentOrders || []).find((o) => o.razorpayOrderId === razorpayOrderId);
+    if (!order) throw new Error('Payment order not found.');
+    if (order.status === 'CAPTURED' && order.razorpayPaymentId === razorpayPaymentId) {
+      return { verified: true, alreadyProcessed: true, order };
+    }
+    order.razorpayPaymentId = razorpayPaymentId;
+    order.razorpaySignatureVerified = true;
+    order.status = 'CAPTURED';
+    order.paidAt = new Date().toISOString();
+    order.auditLog.push({ event: 'PAYMENT_SIGNATURE_VERIFIED', actor: order.payerName, details: `Verified ${razorpayPaymentId} (TEST)`, at: new Date().toISOString() });
+
+    // Update linked invoice
+    if (order.invoice) {
+      const inv = (store.invoices || []).find((i) => i._id === order.invoice);
+      if (inv) {
+        inv.paidAmount = Math.min(inv.totalAmount, (inv.paidAmount || 0) + order.amount);
+        inv.status = inv.paidAmount >= inv.totalAmount ? 'PAID' : 'PARTIALLY_PAID';
+      }
+    }
+
+    // Auto-enroll student upon verified payment
+    if (order.course && order.payerType === 'STUDENT') {
+      let reg = store.registrations.find((r) => r.course === order.course && r.portalUser === order.payerUser);
+      if (!reg) {
+        reg = {
+          _id: genId('reg'),
+          referenceId: genRef('TRN'),
+          course: order.course,
+          portalUser: order.payerUser,
+          fullName: order.payerName,
+          email: order.payerEmail,
+          collegeName: order.organizationName || '',
+          status: 'ENROLLED',
+          paymentStatus: 'PAID',
+          paymentOrder: order._id,
+          completedModules: [],
+          createdAt: new Date().toISOString(),
+        };
+        store.registrations.unshift(reg);
+      } else {
+        reg.status = 'ENROLLED';
+        reg.paymentStatus = 'PAID';
+        reg.paymentOrder = order._id;
+      }
+      order.registration = reg._id;
+    }
+
+    // Create single verified FinancialTransaction revenue entry
+    if (!order.financialTransaction) {
+      const tx = {
+        _id: genId('fin'),
+        transactionCode: genRef('FIN'),
+        invoiceNumber: order.receiptNumber,
+        type: 'REVENUE',
+        category: order.payerType === 'STUDENT' ? 'TRAINING_REVENUE' : order.payerType === 'COLLEGE' ? 'COLLEGE_CONTRACT' : 'CORPORATE_CONTRACT',
+        amount: order.amount,
+        paidAmount: order.amount,
+        currency: 'INR',
+        paymentStatus: 'RECEIVED',
+        transactionDate: order.paidAt,
+        clientOrVendorName: order.organizationName || order.payerName,
+        paymentMethod: 'Razorpay (TEST)',
+        notes: `Verified payment ${razorpayPaymentId}`,
+        recordedByName: 'Razorpay Checkout (TEST)',
+        createdAt: new Date().toISOString(),
+      };
+      if (!Array.isArray(store.transactions)) store.transactions = [];
+      store.transactions.unshift(tx);
+      order.financialTransaction = tx._id;
+    }
+
+    logDemoActivity(store, 'PAYMENT_VERIFIED', order.payerName, order.payerType, `Verified Razorpay payment ${order.receiptNumber} (INR ${order.amount})`);
+    writeStore(store);
+    return { verified: true, alreadyProcessed: false, order };
+  },
+  failOrder(orderId, reason) {
+    const store = readStore();
+    const order = (store.paymentOrders || []).find((o) => o._id === orderId);
+    if (order && !['CAPTURED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(order.status)) {
+      order.status = 'FAILED';
+      order.failureReason = reason || 'Payment failed.';
+      order.auditLog.push({ event: 'PAYMENT_FAILED', actor: order.payerName, details: order.failureReason, at: new Date().toISOString() });
+      writeStore(store);
+    }
+    return { order };
+  },
+  cancelOrder(orderId) {
+    const store = readStore();
+    const order = (store.paymentOrders || []).find((o) => o._id === orderId);
+    if (order && !['CAPTURED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(order.status)) {
+      order.status = 'CANCELLED';
+      order.auditLog.push({ event: 'PAYMENT_CANCELLED', actor: order.payerName, details: 'Cancelled by payer', at: new Date().toISOString() });
+      writeStore(store);
+    }
+    return { order };
+  },
+  getMyHistory() {
+    const store = readStore();
+    const user = getDemoPortalUserFromToken(store);
+    if (!user) return { orders: [], invoices: [] };
+    return {
+      orders: (store.paymentOrders || []).filter((o) => o.payerUser === user._id),
+      invoices: (store.invoices || []).filter((i) => i.payerUser === user._id || i.payerEmail === user.email),
+    };
+  },
+  requestRefund(orderId, { amount, reason }) {
+    const store = readStore();
+    const user = getDemoPortalUserFromToken(store);
+    const order = (store.paymentOrders || []).find((o) => o._id === orderId);
+    if (!order) throw new Error('Order not found.');
+    const maxRef = Math.max(0, order.amount - (order.refundedAmount || 0));
+    const reqAmt = amount ? Math.min(maxRef, Number(amount)) : maxRef;
+    order.refunds.push({
+      _id: genId('rfd'),
+      refundCode: genRef('RFD'),
+      amount: reqAmt,
+      reason,
+      status: 'REQUESTED',
+      requestedByName: user?.fullName || order.payerName,
+      requestedAt: new Date().toISOString(),
+    });
+    order.status = 'REFUND_REQUESTED';
+    order.auditLog.push({ event: 'REFUND_REQUESTED', actor: user?.fullName || 'Payer', details: reason, at: new Date().toISOString() });
+    writeStore(store);
+    return { order };
+  },
+  adminOverview() {
+    const store = readStore();
+    const orders = store.paymentOrders || [];
+    const invoices = store.invoices || [];
+    const captured = new Set(['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED']);
+    let collectedRevenue = 0;
+    let totalRefunded = 0;
+    let successfulCount = 0;
+    let failedCount = 0;
+    let cancelledCount = 0;
+    let pendingOrdersCount = 0;
+    let refundRequestsCount = 0;
+    orders.forEach((o) => {
+      if (captured.has(o.status)) {
+        collectedRevenue += Number(o.amount) || 0;
+        totalRefunded += Number(o.refundedAmount) || 0;
+        successfulCount += 1;
+      }
+      if (o.status === 'FAILED') failedCount += 1;
+      if (o.status === 'CANCELLED') cancelledCount += 1;
+      if (o.status === 'CREATED') pendingOrdersCount += 1;
+      if (o.status === 'REFUND_REQUESTED') refundRequestsCount += 1;
+    });
+    const pendingInvoices = invoices.filter((i) => ['PENDING', 'PARTIALLY_PAID'].includes(i.status));
+    return {
+      gateway: demoPayments.getConfig(),
+      stats: {
+        collectedRevenue,
+        netCollectedRevenue: Math.max(0, collectedRevenue - totalRefunded),
+        totalRefunded,
+        successfulCount,
+        pendingOrdersCount,
+        pendingInvoicesCount: pendingInvoices.length,
+        pendingInvoicesAmount: pendingInvoices.reduce((s, i) => s + Math.max(0, i.totalAmount - (i.paidAmount || 0)), 0),
+        failedCount,
+        cancelledCount,
+        refundRequestsCount,
+      },
+    };
+  },
+  adminListOrders(params = {}) {
+    let list = [...(readStore().paymentOrders || [])];
+    if (params.status && params.status !== 'ALL') list = list.filter((o) => o.status === params.status);
+    if (params.payerType && params.payerType !== 'ALL') list = list.filter((o) => o.payerType === params.payerType);
+    if (params.search) {
+      const q = params.search.toLowerCase();
+      list = list.filter(
+        (o) =>
+          (o.receiptNumber || '').toLowerCase().includes(q) ||
+          (o.razorpayPaymentId || '').toLowerCase().includes(q) ||
+          (o.payerName || '').toLowerCase().includes(q) ||
+          (o.itemTitle || '').toLowerCase().includes(q)
+      );
+    }
+    return list;
+  },
+  adminListInvoices() {
+    return readStore().invoices || [];
+  },
+  adminCreateInvoice(payload) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const matched = store.portalUsers.find((u) => u.email === payload.payerEmail.trim().toLowerCase());
+    const invoice = {
+      _id: genId('inv'),
+      invoiceNumber: genRef('INV'),
+      ...payload,
+      payerUser: matched?._id || null,
+      paidAmount: 0,
+      currency: 'INR',
+      status: 'PENDING',
+      createdByName: admin.fullName,
+      createdAt: new Date().toISOString(),
+    };
+    if (!Array.isArray(store.invoices)) store.invoices = [];
+    store.invoices.unshift(invoice);
+    logDemoActivity(store, 'INVOICE_CREATED', admin.fullName, admin.role, `${admin.fullName} issued ${invoice.invoiceNumber} (INR ${invoice.totalAmount})`);
+    writeStore(store);
+    return invoice;
+  },
+  adminInitiateRefund(orderId, { amount, reason }) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const order = (store.paymentOrders || []).find((o) => o._id === orderId);
+    if (!order) throw new Error('Payment order not found.');
+    const maxRef = Math.max(0, order.amount - (order.refundedAmount || 0));
+    const amt = amount ? Math.min(maxRef, Number(amount)) : maxRef;
+    const refundId = `rfnd_test_${Date.now().toString(36)}`;
+    const pendingReq = (order.refunds || []).find((r) => r.status === 'REQUESTED');
+    if (pendingReq) {
+      pendingReq.amount = amt;
+      pendingReq.razorpayRefundId = refundId;
+      pendingReq.status = 'PROCESSED';
+      pendingReq.processedByName = admin.fullName;
+      pendingReq.processedAt = new Date().toISOString();
+    } else {
+      order.refunds.push({
+        _id: genId('rfd'),
+        refundCode: genRef('RFD'),
+        razorpayRefundId: refundId,
+        amount: amt,
+        reason,
+        status: 'PROCESSED',
+        requestedByName: admin.fullName,
+        processedByName: admin.fullName,
+        processedAt: new Date().toISOString(),
+      });
+    }
+    order.refundedAmount = (order.refundedAmount || 0) + amt;
+    order.status = order.refundedAmount >= order.amount ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
+    logDemoActivity(store, 'PAYMENT_REFUNDED', admin.fullName, admin.role, `${admin.fullName} refunded INR ${amt} on ${order.receiptNumber}`);
+    writeStore(store);
+    return order;
+  },
+  exportCsv() {
+    const orders = readStore().paymentOrders || [];
+    downloadCsvFile(
+      `mmcg-payments-report-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Receipt Number', 'Mode', 'Status', 'Payer Type', 'Payer Name', 'Email', 'Item', 'Amount (INR)', 'Refunded (INR)', 'Razorpay Order ID', 'Razorpay Payment ID', 'Date'],
+      orders.map((o) => [o.receiptNumber, o.gatewayMode, o.status, o.payerType, o.payerName, o.payerEmail, o.itemTitle, o.amount, o.refundedAmount || 0, o.razorpayOrderId, o.razorpayPaymentId || '', o.createdAt])
+    );
   },
 };
