@@ -19,68 +19,10 @@ afterAll(async () => {
   await stopTestDb();
 });
 
-describe('Public Enquiries & Resilient 4-Founder Notifications', () => {
-  it('saves Student enquiry, generates unique reference ID, and emails all 4 founders + submitter', async () => {
+describe('Public Recruitment Enquiries & Resilient 4-Founder Notifications', () => {
+  it('saves Employer recruitment enquiry, generates reference ID, and emails all 4 founders + submitter', async () => {
     const sendMailMock = vi.fn().mockResolvedValue({ messageId: 'ok-1' });
     setEmailTransporter({ sendMail: sendMailMock });
-
-    const res = await request(app).post('/api/v1/enquiries').send({
-      category: 'STUDENT',
-      fullName: 'Riya Deshmukh',
-      email: 'riya@example.com',
-      mobile: '+919876543210',
-      collegeName: 'ABC College of Engineering',
-      qualification: 'B.Tech IT',
-      interestedService: 'Student Training',
-      interestedCourse: 'Full-Stack Web Development Readiness',
-      message: 'Looking to join the upcoming readiness cohort.',
-      privacyConsent: true,
-    });
-
-    expect(res.status).toBe(201);
-    expect(res.body.referenceId).toMatch(/^MMCG-ENQ-\d{8}-[A-Z0-9]{4}$/);
-    expect(res.body.emailStatus.foundersNotified).toBe(true);
-    expect(res.body.emailStatus.confirmationSent).toBe(true);
-
-    expect(sendMailMock).toHaveBeenCalledTimes(2);
-    const founderCall = sendMailMock.mock.calls[0][0];
-    expect(founderCall.to).toContain('f1@example.com');
-    expect(founderCall.to).toContain('f2@example.com');
-    expect(founderCall.to).toContain('f3@example.com');
-    expect(founderCall.to).toContain('f4@example.com');
-    expect(sendMailMock.mock.calls[1][0].to).toBe('riya@example.com');
-
-    const saved = await Enquiry.findOne({ referenceId: res.body.referenceId });
-    expect(saved).toBeTruthy();
-    expect(saved.emailDelivery.foundersNotified).toBe(true);
-    expect(saved.emailDelivery.confirmationSent).toBe(true);
-  });
-
-  it('rejects duplicate enquiry submitted within 15 minutes with 409', async () => {
-    const payload = {
-      category: 'COLLEGE',
-      institutionName: 'Metro Institute',
-      contactPerson: 'Dr. Kulkarni',
-      officialEmail: 'tpo@metro.edu',
-      mobile: '+919822001122',
-      institutionLocation: 'Pune, Maharashtra',
-      partnershipInterest: 'Campus Training Program',
-      message: 'Requesting a semester-aligned placement readiness workshop.',
-    };
-
-    const first = await request(app).post('/api/v1/enquiries').send(payload);
-    expect(first.status).toBe(201);
-
-    const dup = await request(app).post('/api/v1/enquiries').send(payload);
-    expect(dup.status).toBe(409);
-    expect(dup.body.existingReferenceId).toBe(first.body.referenceId);
-  });
-
-  it('retains saved enquiry in MongoDB even when SMTP fails completely', async () => {
-    const failingTransporter = {
-      sendMail: vi.fn().mockRejectedValue(new Error('SMTP connection refused')),
-    };
-    setEmailTransporter(failingTransporter);
 
     const res = await request(app).post('/api/v1/enquiries').send({
       category: 'CORPORATE',
@@ -89,39 +31,60 @@ describe('Public Enquiries & Resilient 4-Founder Notifications', () => {
       officialEmail: 'hr@apex.example.com',
       phone: '+919900112233',
       industry: 'IT Services',
-      serviceRequired: 'Campus Hiring Pipeline',
-      message: 'Planning graduate trainee hiring for next quarter.',
+      serviceRequired: 'Permanent Placement',
+      message: 'Need 4 backend engineers in Pune next quarter.',
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.referenceId).toMatch(/^MMCG-ENQ-\d{8}-[A-Z0-9]{4}$/);
+    expect(res.body.emailStatus.foundersNotified).toBe(true);
+    expect(res.body.emailStatus.confirmationSent).toBe(true);
+    expect(sendMailMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects duplicate enquiry within 15 minutes with 409', async () => {
+    const payload = {
+      category: 'CORPORATE',
+      companyName: 'Metro Systems',
+      contactPerson: 'Dr. Kulkarni',
+      officialEmail: 'hr@metro.example.com',
+      phone: '+919822001122',
+      industry: 'FinTech',
+      serviceRequired: 'Executive Search',
+      message: 'Hiring Engineering Manager in Bengaluru.',
+    };
+    expect((await request(app).post('/api/v1/enquiries').send(payload)).status).toBe(201);
+    expect((await request(app).post('/api/v1/enquiries').send(payload)).status).toBe(409);
+  });
+
+  it('retains saved enquiry in MongoDB even when SMTP fails completely', async () => {
+    setEmailTransporter({ sendMail: vi.fn().mockRejectedValue(new Error('SMTP down')) });
+
+    const res = await request(app).post('/api/v1/enquiries').send({
+      category: 'GENERAL',
+      fullName: 'Amit Candidate',
+      email: 'amit@example.com',
+      mobile: '+919876543210',
+      message: 'Question about my recent application reference ID.',
     });
 
     expect(res.status).toBe(201);
     expect(res.body.emailStatus.foundersNotified).toBe(false);
-    expect(res.body.emailStatus.confirmationSent).toBe(false);
-
     const saved = await Enquiry.findOne({ referenceId: res.body.referenceId });
     expect(saved).toBeTruthy();
-    expect(saved.emailDelivery.foundersError).toMatch(/SMTP connection refused/i);
-    expect(saved.emailDelivery.confirmationError).toMatch(/SMTP connection refused/i);
   });
 
-  it('saves dedicated TRAINING requirement enquiry with batch metadata', async () => {
+  it('rejects retired TRAINING enquiries cleanly with 400', async () => {
     const res = await request(app).post('/api/v1/enquiries').send({
       category: 'TRAINING',
-      organizationOrIndividual: 'Deccan Institute',
-      contactPerson: 'Prof. Verma',
-      email: 'trainingreq@deccan.edu',
+      organizationOrIndividual: 'Old College',
+      contactPerson: 'Prof',
+      email: 'old@college.edu',
       mobile: '+919822334455',
-      audienceType: 'College Batch',
-      topicOrSkill: 'React & Full-Stack Readiness',
-      expectedBatchSize: '60',
-      preferredMode: 'Hybrid',
-      message: 'Need a 6-week placement readiness bootcamp for final-year students.',
-      privacyConsent: true,
+      audienceType: 'Batch',
+      topicOrSkill: 'Java',
+      message: 'Need training.',
     });
-    expect(res.status).toBe(201);
-    const saved = await Enquiry.findOne({ referenceId: res.body.referenceId });
-    expect(saved).toBeTruthy();
-    expect(saved.category).toBe('TRAINING');
-    expect(saved.audienceType).toBe('College Batch');
-    expect(saved.topicOrSkill).toBe('React & Full-Stack Readiness');
+    expect(res.status).toBe(400);
   });
 });

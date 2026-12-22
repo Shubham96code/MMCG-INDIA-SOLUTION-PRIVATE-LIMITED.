@@ -2,20 +2,34 @@ import mongoose from 'mongoose';
 
 export const TRANSACTION_TYPES = ['REVENUE', 'EXPENSE'];
 
+// Exclusive employer-paid recruitment revenue categories
 export const REVENUE_CATEGORIES = [
-  'TRAINING_REVENUE',
-  'CORPORATE_CONTRACT',
-  'COLLEGE_CONTRACT',
+  'FIXED_FEE_RECRUITMENT',
+  'PERCENTAGE_FEE_RECRUITMENT',
+  'RETAINER_RECRUITMENT',
+  'PLACEMENT_SUCCESS_FEE',
+  // Legacy entries kept readable for historical documents
   'RECRUITMENT_REVENUE',
+  'CORPORATE_CONTRACT',
+  'TRAINING_REVENUE',
+  'COLLEGE_CONTRACT',
   'INTERNSHIP_REVENUE',
+];
+
+export const ACTIVE_REVENUE_CATEGORIES = [
+  'FIXED_FEE_RECRUITMENT',
+  'PERCENTAGE_FEE_RECRUITMENT',
+  'RETAINER_RECRUITMENT',
+  'PLACEMENT_SUCCESS_FEE',
 ];
 
 export const EXPENSE_CATEGORIES = [
   'OPERATIONAL_EXPENSE',
-  'TRAINER_PAYOUT',
   'INFRASTRUCTURE_EXPENSE',
   'MARKETING_EXPENSE',
   'OTHER_EXPENSE',
+  // Legacy
+  'TRAINER_PAYOUT',
 ];
 
 export const ALL_TRANSACTION_CATEGORIES = [...REVENUE_CATEGORIES, ...EXPENSE_CATEGORIES];
@@ -23,8 +37,9 @@ export const ALL_TRANSACTION_CATEGORIES = [...REVENUE_CATEGORIES, ...EXPENSE_CAT
 export const PAYMENT_STATUSES = ['PENDING', 'PARTIAL', 'RECEIVED', 'PAID', 'OVERDUE'];
 
 /**
- * Verified financial ledger entry recorded explicitly by a Super Admin founder.
- * Enquiries and proposed contracts/deals are NEVER automatically recorded here.
+ * Verified financial ledger entry.
+ * Revenue is earned strictly from employer-paid recruitment services.
+ * Enquiries and proposed contracts are NEVER automatically recorded here.
  */
 const financialTransactionSchema = new mongoose.Schema(
   {
@@ -40,6 +55,8 @@ const financialTransactionSchema = new mongoose.Schema(
     dueDate: { type: Date, default: null },
     clientOrVendorName: { type: String, required: true, trim: true, maxlength: 180 },
     linkedDeal: { type: mongoose.Schema.Types.ObjectId, ref: 'BusinessDeal', default: null },
+    linkedPlacement: { type: mongoose.Schema.Types.ObjectId, ref: 'Placement', default: null },
+    linkedCompany: { type: mongoose.Schema.Types.ObjectId, ref: 'Partnership', default: null },
     paymentMethod: { type: String, trim: true, maxlength: 80, default: '' },
     notes: { type: String, trim: true, maxlength: 1500, default: '' },
     recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },

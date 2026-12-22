@@ -9,7 +9,6 @@ import {
   updateEnquiryStatus,
   assignEnquiry,
   addEnquiryNote,
-  promoteEnquiryToDeal,
   exportEnquiriesCsv,
 } from '../../services/adminService';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -19,7 +18,7 @@ import { DataTable } from '../../components/ui/DataTable';
 import { EASE_PREMIUM } from '../../components/ui/MotionPrimitives';
 
 const STATUSES = ['NEW', 'ASSIGNED', 'CONTACTED', 'FOLLOW_UP', 'INTERESTED', 'CONVERTED', 'CLOSED'];
-const CATEGORIES = ['ALL', 'STUDENT', 'COLLEGE', 'CORPORATE', 'TRAINING', 'GENERAL'];
+const CATEGORIES = ['ALL', 'CORPORATE', 'STUDENT', 'GENERAL'];
 
 const STATUS_BADGE = {
   NEW: 'blue',
@@ -395,23 +394,6 @@ export function AdminEnquiriesPage() {
                     <p className="mt-1 leading-relaxed text-[#293638]">{selected.message}</p>
                   </div>
                 </div>
-
-                {/* Promote Enquiry into 9-Stage Business Workflow Deal */}
-                <Button
-                  variant="gold"
-                  size="sm"
-                  className="w-full"
-                  onClick={async () => {
-                    try {
-                      const deal = await promoteEnquiryToDeal(selected._id);
-                      showToast(`Promoted to workflow deal ${deal.referenceId}`);
-                    } catch {
-                      showToast('Unable to promote enquiry.');
-                    }
-                  }}
-                >
-                  Promote to 9-Stage Business Workflow Deal
-                </Button>
 
                 {/* Internal Founder Notes */}
                 <div>

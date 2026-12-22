@@ -7,9 +7,11 @@ import { Badge } from '../ui/Badge';
 import { Container } from '../ui/LayoutPrimitives';
 
 const PORTAL_META = {
-  STUDENT: { label: 'Student Portal', tone: 'ivory' },
-  COLLEGE: { label: 'College Portal', tone: 'emerald' },
-  INDUSTRY: { label: 'Corporate Portal', tone: 'gold' },
+  CANDIDATE: { label: 'Candidate Portal', tone: 'emerald' },
+  EMPLOYER: { label: 'Employer Portal', tone: 'gold' },
+  STUDENT: { label: 'Candidate Portal', tone: 'emerald' },
+  INDUSTRY: { label: 'Employer Portal', tone: 'gold' },
+  COLLEGE: { label: 'Employer Portal', tone: 'gold' },
 };
 
 export function PortalLayout({
@@ -95,14 +97,15 @@ export function PortalLayout({
           >
             {tabs.map((t) => {
               const Icon = t.icon;
-              const active = activeTab === t.key;
+              const tabId = t.key ?? t.id;
+              const active = activeTab === tabId;
               return (
                 <button
-                  key={t.key}
+                  key={tabId}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => onTabChange(t.key)}
+                  onClick={() => onTabChange(tabId)}
                   className={`inline-flex min-h-[42px] items-center gap-2 rounded-[10px] border px-4 py-2 text-[0.85rem] font-semibold transition-colors ${
                     active
                       ? 'border-[#183B35] bg-[#183B35] text-white'

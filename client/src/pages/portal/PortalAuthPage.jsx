@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import {
-  GraduationCap,
-  Building2,
-  Briefcase,
-  Eye,
-  EyeOff,
-  Loader2,
-  ArrowLeft,
-} from 'lucide-react';
+import { UserCheck, Building2, Eye, EyeOff, Loader2, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { BRAND } from '../../data/siteData';
 import { usePortalAuth } from '../../context/PortalAuthContext';
 import { Button } from '../../components/ui/Button';
@@ -17,15 +9,13 @@ import { InputField } from '../../components/ui/FormFields';
 import { EASE_PREMIUM } from '../../components/ui/MotionPrimitives';
 
 const ROLES = [
-  { key: 'STUDENT', label: 'Student', icon: GraduationCap, activeBg: 'bg-[#EAF3FF] border-[#3b82f6] text-[#123B45]' },
-  { key: 'COLLEGE', label: 'College / TPO', icon: Building2, activeBg: 'bg-[#E6F7F2] border-[#19A987] text-[#0F766E]' },
-  { key: 'INDUSTRY', label: 'Industry / HR', icon: Briefcase, activeBg: 'bg-[#FCE7F3] border-[#db2777] text-[#9D174D]' },
+  { key: 'CANDIDATE', label: 'Candidate (Free)', icon: UserCheck },
+  { key: 'EMPLOYER', label: 'Employer / HR', icon: Building2 },
 ];
 
 function homePathForRole(role) {
-  if (role === 'COLLEGE') return '/portal/college';
-  if (role === 'INDUSTRY') return '/portal/industry';
-  return '/portal/student';
+  if (role === 'EMPLOYER' || role === 'INDUSTRY' || role === 'COLLEGE') return '/portal/employer';
+  return '/portal/candidate';
 }
 
 export function PortalAuthPage({ mode = 'login' }) {
@@ -33,11 +23,8 @@ export function PortalAuthPage({ mode = 'login' }) {
   const [searchParams] = useSearchParams();
   const { login, register } = usePortalAuth();
 
-  const initialRole = ['STUDENT', 'COLLEGE', 'INDUSTRY'].includes(
-    (searchParams.get('role') || '').toUpperCase()
-  )
-    ? searchParams.get('role').toUpperCase()
-    : 'STUDENT';
+  const rawRole = (searchParams.get('role') || '').toUpperCase();
+  const initialRole = ['EMPLOYER', 'INDUSTRY', 'COLLEGE'].includes(rawRole) ? 'EMPLOYER' : 'CANDIDATE';
 
   const [role, setRole] = useState(initialRole);
   const [fullName, setFullName] = useState('');
@@ -88,21 +75,19 @@ export function PortalAuthPage({ mode = 'login' }) {
 
       navigate(homePathForRole(user.role), { replace: true });
     } catch (err) {
-      setError(
-        err?.response?.data?.message || 'Unable to authenticate. Please verify your details.'
-      );
+      setError(err?.response?.data?.message || 'Unable to sign in. Please verify your details.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#F7FAFC] px-5 py-12">
+    <div className="flex min-h-dvh items-center justify-center bg-[#F7F5EF] px-5 py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: EASE_PREMIUM }}
-        className="w-full max-w-[500px] rounded-[18px] border border-[#E8EDF2] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.04),0_16px_40px_rgba(18,59,69,0.06)] sm:p-9"
+        className="w-full max-w-[490px] rounded-[18px] border border-[#E5E1D8] bg-white p-7 shadow-[0_16px_40px_rgba(24,59,53,0.06)] sm:p-9"
       >
         <div className="text-center">
           <Link to="/" className="inline-flex justify-center" aria-label="Return to MMCG Home">
@@ -114,22 +99,19 @@ export function PortalAuthPage({ mode = 'login' }) {
               className="h-9 w-auto object-contain aspect-[1497/331]"
             />
           </Link>
-          <h1 className="mt-5 font-display text-[1.45rem] font-semibold text-[#123B45]">
+          <h1 className="mt-5 font-display text-[1.45rem] font-semibold text-[#183B35]">
             {isRegister ? 'Create Your Portal Account' : 'Sign In to MMCG Portal'}
           </h1>
-          <p className="mt-1.5 text-[0.87rem] text-[#718096]">
-            {isRegister
-              ? 'Access dedicated operations for Students, Colleges, and Corporate HR teams.'
-              : 'Dedicated operations workspace for Students, Colleges, and Corporate Partners.'}
+          <p className="mt-1.5 text-[0.87rem] text-[#5D645F]">
+            Dedicated portals for Candidates (100% Free) and Hiring Employers.
           </p>
         </div>
 
-        {/* Mode Toggle */}
-        <div className="mt-6 grid grid-cols-2 gap-1 rounded-[12px] border border-[#E8EDF2] bg-[#F7FAFC] p-1">
+        <div className="mt-6 grid grid-cols-2 gap-1 rounded-[12px] border border-[#E5E1D8] bg-[#F7F5EF] p-1">
           <Link
             to={`/portal/login?role=${role}`}
             className={`flex min-h-[38px] items-center justify-center rounded-[9px] text-[0.85rem] font-semibold transition-colors ${
-              !isRegister ? 'bg-white text-[#123B45] shadow-sm' : 'text-[#718096] hover:text-[#123B45]'
+              !isRegister ? 'bg-white text-[#183B35] shadow-sm' : 'text-[#5D645F]'
             }`}
           >
             Sign In
@@ -137,210 +119,108 @@ export function PortalAuthPage({ mode = 'login' }) {
           <Link
             to={`/portal/register?role=${role}`}
             className={`flex min-h-[38px] items-center justify-center rounded-[9px] text-[0.85rem] font-semibold transition-colors ${
-              isRegister ? 'bg-white text-[#123B45] shadow-sm' : 'text-[#718096] hover:text-[#123B45]'
+              isRegister ? 'bg-white text-[#183B35] shadow-sm' : 'text-[#5D645F]'
             }`}
           >
             Create Account
           </Link>
         </div>
 
-        {/* Role Selector (highlighted on Register; helpful cue on Login) */}
-        <div className="mt-5">
-          <p className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.07em] text-[#718096]">
-            {isRegister ? 'Select Account Type' : 'Portal Tracks'}
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {ROLES.map((r) => {
-              const Icon = r.icon;
-              const active = role === r.key;
-              return (
-                <button
-                  key={r.key}
-                  type="button"
-                  onClick={() => setRole(r.key)}
-                  aria-pressed={active}
-                  className={`flex flex-col items-center gap-1.5 rounded-[12px] border px-2 py-3 text-[0.76rem] font-semibold transition-colors ${
-                    active
-                      ? r.activeBg
-                      : 'border-[#E8EDF2] bg-white text-[#718096] hover:bg-[#F7FAFC]'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  <span>{r.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          {ROLES.map((r) => {
+            const Icon = r.icon;
+            const active = role === r.key;
+            return (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => setRole(r.key)}
+                className={`flex min-h-[46px] items-center justify-center gap-2 rounded-[11px] border text-[0.84rem] font-semibold transition-colors ${
+                  active
+                    ? 'border-[#183B35] bg-[#183B35] text-white'
+                    : 'border-[#E5E1D8] bg-white text-[#5D645F] hover:border-[#C6A96B] hover:text-[#183B35]'
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {r.label}
+              </button>
+            );
+          })}
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+        {role === 'CANDIDATE' && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#C6E2DA] bg-[#E6F4F0] px-3.5 py-2.5 text-[0.78rem] font-semibold text-[#183B35]">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            Candidates never pay to register, upload resumes, or apply for jobs.
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {error && (
-            <div role="alert" className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-sm text-[#b91c1c]">
+            <p role="alert" className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[0.82rem] text-[#991b1b]">
               {error}
-            </div>
+            </p>
           )}
-
           {isRegister && (
-            <InputField
-              id="portal-name"
-              label={role === 'COLLEGE' ? 'Contact Person Name' : role === 'INDUSTRY' ? 'HR / Contact Person Name' : 'Full Name'}
-              required
-              autoComplete="name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-            />
+            <InputField id="portal-name" label="Full Name" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
           )}
-
-          <InputField
-            id="portal-email"
-            label="Email Address"
-            type="email"
-            required
-            autoComplete="email"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-
-          <div className="flex flex-col">
-            <label htmlFor="portal-password" className="mb-1.5 text-[0.875rem] font-medium text-[#123B45]">
-              Password <span className="text-[#b91c1c]" aria-hidden="true">*</span>
+          <InputField id="portal-email" label="Email Address" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={role === 'EMPLOYER' ? 'employer@demo.mmcg' : 'candidate@demo.mmcg'} />
+          <div>
+            <label htmlFor="portal-pass" className="mb-1.5 block text-[0.82rem] font-semibold text-[#183B35]">
+              Password
             </label>
             <div className="relative">
               <input
-                id="portal-password"
+                id="portal-pass"
                 type={showPassword ? 'text' : 'password'}
                 required
-                autoComplete={isRegister ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="min-h-[48px] w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 pr-12 text-[#293638] focus:border-[#123B45] focus:outline-none focus:ring-2 focus:ring-[#123B45]/12"
+                className="h-11 w-full rounded-[10px] border border-[#E5E1D8] bg-white px-3.5 pr-11 text-[0.9rem] text-[#252925] focus:border-[#183B35] focus:outline-none"
               />
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-pressed={showPassword}
+                onClick={() => setShowPassword((s) => !s)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-1 flex w-10 items-center justify-center rounded-lg text-[#718096] hover:text-[#123B45]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#5D645F] hover:text-[#183B35]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            {isRegister && (
-              <span className="mt-1 text-[0.75rem] text-[#718096]">Minimum 8 characters.</span>
-            )}
           </div>
 
           {isRegister && (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <InputField
-                  id="portal-phone"
-                  label="Mobile / Phone"
-                  type="tel"
-                  inputMode="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-                <InputField
-                  id="portal-org"
-                  label={
-                    role === 'COLLEGE'
-                      ? 'Institution Name'
-                      : role === 'INDUSTRY'
-                      ? 'Company Name'
-                      : 'College Name'
-                  }
-                  value={organizationName}
-                  onChange={(e) => setOrganizationName(e.target.value)}
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <InputField id="portal-phone" label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <InputField id="portal-loc" label="City / Location" value={location} onChange={(e) => setLocation(e.target.value)} />
               </div>
-
-              {role === 'STUDENT' && (
-                <InputField
-                  id="portal-qual"
-                  label="Qualification"
-                  placeholder="e.g., B.Tech CSE, Final Year"
-                  value={qualification}
-                  onChange={(e) => setQualification(e.target.value)}
-                />
-              )}
-              {role === 'COLLEGE' && (
-                <InputField
-                  id="portal-loc"
-                  label="Institution Location"
-                  placeholder="City, State"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
-              )}
-              {role === 'INDUSTRY' && (
-                <InputField
-                  id="portal-ind"
-                  label="Industry Sector"
-                  placeholder="e.g., Software, Manufacturing, FinTech"
-                  value={industry}
-                  onChange={(e) => setIndustry(e.target.value)}
-                />
+              {role === 'EMPLOYER' ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <InputField id="portal-org" label="Company Name" required value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} />
+                  <InputField id="portal-ind" label="Industry" value={industry} onChange={(e) => setIndustry(e.target.value)} />
+                </div>
+              ) : (
+                <InputField id="portal-qual" label="Highest Qualification" placeholder="e.g., B.Tech CS, MBA" value={qualification} onChange={(e) => setQualification(e.target.value)} />
               )}
             </>
           )}
 
-          <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {isRegister ? `Create ${ROLES.find((r) => r.key === role)?.label} Account` : 'Sign In'}
+          <Button type="submit" disabled={submitting} size="lg" className="w-full">
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isRegister ? (role === 'CANDIDATE' ? 'Create Free Candidate Account' : 'Create Employer Account') : 'Sign In'}
           </Button>
         </form>
 
-        {!isRegister && (
-          <div className="mt-5 rounded-[12px] border border-[#E8EDF2] bg-[#F7FAFC] p-3.5">
-            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.07em] text-[#123B45]">
-              One-Click Demo Preview
-            </p>
-            <div className="mt-2 grid grid-cols-3 gap-1.5">
-              {[
-                ['Student', 'student@demo.mmcg', 'STUDENT'],
-                ['College', 'college@demo.mmcg', 'COLLEGE'],
-                ['Industry', 'industry@demo.mmcg', 'INDUSTRY'],
-              ].map(([label, demoEmail, demoRole]) => (
-                <button
-                  key={demoEmail}
-                  type="button"
-                  onClick={async () => {
-                    setRole(demoRole);
-                    setEmail(demoEmail);
-                    setPassword('DemoPass@123');
-                    setError('');
-                    setSubmitting(true);
-                    try {
-                      const u = await login(demoEmail, 'DemoPass@123');
-                      navigate(homePathForRole(u.role), { replace: true });
-                    } catch (err) {
-                      setError(err?.response?.data?.message || 'Unable to sign in.');
-                    } finally {
-                      setSubmitting(false);
-                    }
-                  }}
-                  className="rounded-lg border border-[#E8EDF2] bg-white px-2.5 py-1.5 text-[0.75rem] font-semibold text-[#123B45] transition-colors hover:border-[#cbd5e1] hover:text-[#19A987]"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="mt-6 flex items-center justify-between border-t border-[#E8EDF2] pt-4 text-[0.8rem]">
-          <Link to="/" className="inline-flex items-center gap-1.5 font-medium text-[#718096] hover:text-[#123B45]">
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to Website
-          </Link>
-          <Link to="/admin/login" className="font-medium text-[#718096] hover:text-[#123B45]">
-            Founder Admin CRM
-          </Link>
+        <div className="mt-5 rounded-xl bg-[#F7F5EF] p-3 text-center text-[0.76rem] text-[#5D645F]">
+          <p className="font-semibold text-[#183B35]">Interactive Demo Accounts</p>
+          <p className="mt-0.5">Candidate: <code>candidate@demo.mmcg</code> · Employer: <code>employer@demo.mmcg</code></p>
         </div>
+
+        <Link to="/" className="mt-5 flex items-center justify-center gap-1.5 text-[0.82rem] font-medium text-[#5D645F] hover:text-[#183B35]">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Public Website
+        </Link>
       </motion.div>
     </div>
   );

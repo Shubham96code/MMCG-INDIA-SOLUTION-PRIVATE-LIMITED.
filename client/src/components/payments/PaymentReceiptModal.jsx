@@ -7,9 +7,10 @@ import { Badge } from '../ui/Badge';
 
 export function PaymentReceiptModal({ open, onClose, receipt }) {
   if (!receipt) return null;
+  const isBank = receipt.gateway === 'BANK_TRANSFER';
 
   return (
-    <Modal open={open} onClose={onClose} title="Payment Receipt" maxWidth="max-w-2xl">
+    <Modal open={open} onClose={onClose} title="Company Payment Receipt" maxWidth="max-w-2xl">
       <div className="space-y-5">
         <div className="rounded-[16px] border-2 border-[#C6A96B] bg-[#F7F5EF] p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E1D8] pb-5">
@@ -20,7 +21,7 @@ export function PaymentReceiptModal({ open, onClose, receipt }) {
                 className="h-8 w-auto object-contain aspect-[1497/331]"
               />
               <p className="mt-2 text-[0.75rem] text-[#5D645F]">
-                Official Verified Payment Receipt
+                Official Verified Recruitment Invoice Receipt
               </p>
             </div>
             <div className="text-right">
@@ -32,7 +33,9 @@ export function PaymentReceiptModal({ open, onClose, receipt }) {
                 {receipt.receiptNumber}
               </p>
               <p className="text-[0.72rem] text-[#7C6330]">
-                Razorpay {receipt.gatewayMode || 'TEST'} Mode
+                {isBank
+                  ? `Verified Bank Transfer (${receipt.bankTransferDetails?.transferMode || 'NEFT'})`
+                  : `Razorpay ${receipt.gatewayMode || 'TEST'} Mode`}
               </p>
             </div>
           </div>
@@ -40,12 +43,12 @@ export function PaymentReceiptModal({ open, onClose, receipt }) {
           <div className="mt-5 grid grid-cols-1 gap-4 text-[0.85rem] sm:grid-cols-2">
             <div>
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.06em] text-[#5D645F]">
-                Payer Details
+                Employer Details
               </p>
-              <p className="mt-1 font-semibold text-[#183B35]">{receipt.payerName}</p>
               {receipt.organizationName && (
-                <p className="text-[#252925]">{receipt.organizationName}</p>
+                <p className="mt-1 font-semibold text-[#183B35]">{receipt.organizationName}</p>
               )}
+              <p className="text-[#252925]">{receipt.payerName}</p>
               <p className="text-[#5D645F]">{receipt.payerEmail}</p>
             </div>
             <div className="sm:text-right">
@@ -55,13 +58,26 @@ export function PaymentReceiptModal({ open, onClose, receipt }) {
               <p className="mt-1 font-semibold text-[#183B35]">
                 {new Date(receipt.paidAt || receipt.createdAt).toLocaleString()}
               </p>
-              <p className="mt-1 text-[0.76rem] text-[#5D645F]">
-                Order ID: <span className="tabular-nums font-medium text-[#183B35]">{receipt.razorpayOrderId}</span>
-              </p>
-              {receipt.razorpayPaymentId && (
-                <p className="text-[0.76rem] text-[#5D645F]">
-                  Payment ID: <span className="tabular-nums font-medium text-[#183B35]">{receipt.razorpayPaymentId}</span>
-                </p>
+              {isBank ? (
+                <>
+                  <p className="mt-1 text-[0.76rem] text-[#5D645F]">
+                    UTR / Ref: <span className="tabular-nums font-medium text-[#183B35]">{receipt.bankTransferDetails?.referenceNumber}</span>
+                  </p>
+                  {receipt.bankTransferDetails?.bankName && (
+                    <p className="text-[0.76rem] text-[#5D645F]">Bank: {receipt.bankTransferDetails.bankName}</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-[0.76rem] text-[#5D645F]">
+                    Order ID: <span className="tabular-nums font-medium text-[#183B35]">{receipt.razorpayOrderId}</span>
+                  </p>
+                  {receipt.razorpayPaymentId && (
+                    <p className="text-[0.76rem] text-[#5D645F]">
+                      Payment ID: <span className="tabular-nums font-medium text-[#183B35]">{receipt.razorpayPaymentId}</span>
+                    </p>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -74,7 +90,7 @@ export function PaymentReceiptModal({ open, onClose, receipt }) {
                 </p>
                 <p className="mt-0.5 font-semibold text-[#183B35]">{receipt.itemTitle}</p>
                 {receipt.isPartialPayment && (
-                  <p className="text-[0.74rem] text-[#7C6330]">Partial Invoice Payment</p>
+                  <p className="text-[0.74rem] text-[#7C6330]">Partial Invoice Settlement</p>
                 )}
               </div>
               <p className="tabular-nums font-display text-[1.5rem] font-bold text-[#183B35]">
@@ -94,17 +110,16 @@ export function PaymentReceiptModal({ open, onClose, receipt }) {
           <div className="mt-5 flex items-center gap-2 text-[0.76rem] text-[#183B35]">
             <ShieldCheck className="h-4 w-4 text-[#C6A96B]" aria-hidden="true" />
             <span>
-              Cryptographically verified via backend{' '}
-              {receipt.webhookVerified ? 'Razorpay Webhook' : 'HMAC-SHA256 Signature'}.
-              Training fees are kept strictly separate from free placement applications.
+              {isBank
+                ? `Manually verified against bank statement by ${receipt.bankTransferDetails?.verifiedByName || 'MMCG Super Admin'}.`
+                : `Cryptographically verified via backend ${receipt.webhookVerified ? 'Razorpay Webhook' : 'HMAC-SHA256 Signature'}.`}{' '}
+              Employer-paid recruitment services only.
             </span>
           </div>
         </div>
 
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
-            Close
-          </Button>
+          <Button variant="secondary" onClick={onClose}>Close</Button>
           <Button onClick={() => window.print()}>
             <Printer className="h-4 w-4" aria-hidden="true" />
             Print / Download PDF

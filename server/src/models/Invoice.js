@@ -1,18 +1,24 @@
 import mongoose from 'mongoose';
 
-export const INVOICE_PAYER_TYPES = ['STUDENT', 'COLLEGE', 'CORPORATE'];
+export const INVOICE_PAYER_TYPES = ['CORPORATE', 'COLLEGE', 'STUDENT'];
 
 export const INVOICE_CATEGORIES = [
+  // Primary employer-only recruitment categories
+  'RECRUITMENT_FEE',
+  'FIXED_FEE_PLACEMENT',
+  'PERCENTAGE_FEE_PLACEMENT',
+  'RETAINER_RECRUITMENT',
+  // Legacy enum entries kept read-safe for existing documents
+  'CORPORATE_RECRUITMENT',
+  'CORPORATE_PARTNERSHIP',
+  'CORPORATE_TRAINING',
+  'COLLEGE_TRAINING_CONTRACT',
+  'COLLEGE_WORKSHOP',
+  'COLLEGE_INSTITUTIONAL_INVOICE',
   'STUDENT_TRAINING',
   'COURSE_ENROLLMENT',
   'WORKSHOP',
   'CERTIFICATION',
-  'COLLEGE_TRAINING_CONTRACT',
-  'COLLEGE_WORKSHOP',
-  'COLLEGE_INSTITUTIONAL_INVOICE',
-  'CORPORATE_RECRUITMENT',
-  'CORPORATE_TRAINING',
-  'CORPORATE_PARTNERSHIP',
 ];
 
 export const INVOICE_STATUSES = [
@@ -23,10 +29,26 @@ export const INVOICE_STATUSES = [
   'REFUNDED',
 ];
 
+const adjustmentSchema = new mongoose.Schema(
+  {
+    adjustmentCode: { type: String, required: true, trim: true },
+    type: {
+      type: String,
+      enum: ['REFUND', 'CREDIT_NOTE', 'FEE_ADJUSTMENT'],
+      required: true,
+    },
+    amount: { type: Number, required: true, min: 0 },
+    reason: { type: String, required: true, trim: true, maxlength: 600 },
+    recordedByName: { type: String, trim: true, maxlength: 120, default: '' },
+    recordedAt: { type: Date, default: Date.now },
+  },
+  { _id: true }
+);
+
 const invoiceSchema = new mongoose.Schema(
   {
     invoiceNumber: { type: String, required: true, unique: true, index: true },
-    payerType: { type: String, enum: INVOICE_PAYER_TYPES, required: true, index: true },
+    payerType: { type: String, enum: INVOICE_PAYER_TYPES, default: 'CORPORATE', index: true },
     category: { type: String, enum: INVOICE_CATEGORIES, required: true, index: true },
     payerUser: {
       type: mongoose.Schema.Types.ObjectId,
@@ -47,6 +69,14 @@ const invoiceSchema = new mongoose.Schema(
     dueDate: { type: Date, default: null },
     linkedDeal: { type: mongoose.Schema.Types.ObjectId, ref: 'BusinessDeal', default: null },
     linkedPartnership: { type: mongoose.Schema.Types.ObjectId, ref: 'Partnership', default: null },
+    linkedCompany: { type: mongoose.Schema.Types.ObjectId, ref: 'Partnership', default: null },
+    linkedAgreement: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'RecruitmentAgreement',
+      default: null,
+    },
+    linkedPlacement: { type: mongoose.Schema.Types.ObjectId, ref: 'Placement', default: null },
+    adjustments: { type: [adjustmentSchema], default: [] },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },
     createdByName: { type: String, trim: true, maxlength: 120, default: '' },
   },

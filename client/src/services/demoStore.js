@@ -1,12 +1,12 @@
 /**
- * Interactive localStorage-backed Demo Store.
+ * Interactive localStorage-backed Demo Store (v4 — Exclusive Placement & Recruitment Platform).
  *
  * Activates ONLY when the live Express + MongoDB API is unreachable
- * (e.g., on static Vercel demo deployments prior to hosting server/).
- * Never overrides real backend 400/401/403/409 validation or auth errors.
+ * (e.g., static Vercel frontend previews before connecting server/).
+ * Zero fake completed placements, zero fake collected revenue, zero training modules.
  */
 
-const STORE_KEY = 'mmcg_interactive_demo_store_v3';
+const STORE_KEY = 'mmcg_recruitment_platform_store_v4';
 const DEMO_TOKEN_ADMIN_PREFIX = 'demo-admin:';
 const DEMO_TOKEN_PORTAL_PREFIX = 'demo-portal:';
 
@@ -22,20 +22,18 @@ export const DEAL_STAGES = [
   'COMPLETION',
 ];
 
-const REVENUE_CATEGORIES = [
-  'TRAINING_REVENUE',
-  'CORPORATE_CONTRACT',
-  'COLLEGE_CONTRACT',
-  'RECRUITMENT_REVENUE',
-  'INTERNSHIP_REVENUE',
+export const ACTIVE_REVENUE_CATEGORIES = [
+  'FIXED_FEE_RECRUITMENT',
+  'PERCENTAGE_FEE_RECRUITMENT',
+  'RETAINER_RECRUITMENT',
+  'PLACEMENT_SUCCESS_FEE',
 ];
 
 export function isBackendUnavailableError(err) {
   if (!err) return true;
   const status = err?.response?.status;
-  if (!status) return true; // ERR_NETWORK, timeout, ECONNREFUSED
+  if (!status) return true;
   if ([404, 405, 502, 503, 504].includes(status)) return true;
-  // Static hosts may serve HTML 200/404 instead of JSON
   const ct = String(err?.response?.headers?.['content-type'] || '');
   if (ct.includes('text/html')) return true;
   return false;
@@ -43,7 +41,7 @@ export function isBackendUnavailableError(err) {
 
 export function isInvalidHtmlResponse(res) {
   const ct = String(res?.headers?.['content-type'] || '');
-  return ct.includes('text/html') || typeof res?.data === 'string' && res.data.trim().startsWith('<');
+  return ct.includes('text/html') || (typeof res?.data === 'string' && res.data.trim().startsWith('<'));
 }
 
 export function genId(prefix = 'id') {
@@ -65,11 +63,27 @@ function escapeCsvCell(value) {
   return `"${str.replace(/"/g, '""')}"`;
 }
 
+function downloadCsv(filename, headers, rows) {
+  const csv = [
+    headers.map(escapeCsvCell).join(','),
+    ...rows.map((r) => r.map(escapeCsvCell).join(',')),
+  ].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 function createSeedStore() {
   const now = Date.now();
   const day = 24 * 60 * 60 * 1000;
 
-  // All 4 independent founder accounts share EQUAL SUPER_ADMIN permissions — zero hierarchy.
+  // All four founders hold IDENTICAL SUPER_ADMIN permissions — zero hierarchy.
   const admins = [
     {
       _id: 'adm-founder-1',
@@ -83,7 +97,7 @@ function createSeedStore() {
     {
       _id: 'adm-founder-2',
       fullName: 'Founder 2',
-      email: 'training@mmcg.local',
+      email: 'founder2@mmcg.local',
       role: 'SUPER_ADMIN',
       title: 'Co-Founder & Super Admin',
       isActive: true,
@@ -111,474 +125,217 @@ function createSeedStore() {
 
   const portalUsers = [
     {
-      _id: 'pu-student-demo',
-      fullName: 'Demo Student',
-      email: 'student@demo.mmcg',
-      role: 'STUDENT',
+      _id: 'pu-candidate-demo',
+      fullName: 'Demo Candidate',
+      email: 'candidate@demo.mmcg',
+      role: 'CANDIDATE',
       phone: '+919800000001',
-      organizationName: 'Sample Engineering College (Demo)',
+      location: 'Pune, Maharashtra',
+      headline: 'Full-Stack Developer & Product Engineer',
       qualification: 'B.Tech Computer Science',
-      location: 'India',
-      industry: '',
-      skills: ['JavaScript', 'React', 'SQL'],
+      totalExperience: '2 years',
+      currentCtc: '6 LPA',
+      expectedCtc: '10 LPA',
+      noticePeriod: '30 days',
+      skills: ['JavaScript', 'React', 'Node.js', 'SQL', 'TypeScript'],
       resumeUrl: '',
+      resumeFile: null,
       academicInfo: {
+        institution: 'Sample Engineering Institute (Demo)',
         degree: 'B.Tech',
-        branch: 'Computer Science & Engineering',
-        graduationYear: '2026',
-        cgpaOrPercentage: '',
+        branch: 'Computer Science',
+        graduationYear: '2024',
+        cgpaOrPercentage: '8.2 CGPA',
       },
-      certificates: [],
+      workExperience: [
+        {
+          _id: 'exp-demo-1',
+          company: 'Sample Software Labs (Demo)',
+          role: 'Software Engineer',
+          location: 'Pune',
+          startDate: '2024-06',
+          endDate: '',
+          current: true,
+          description: 'Built internal web dashboards and REST APIs using React and Node.js.',
+        },
+      ],
+      notifications: [
+        {
+          _id: 'notif-demo-1',
+          title: 'Welcome to MMCG Candidate Portal',
+          message: 'Complete your profile, upload your resume (PDF/DOCX), and apply to published jobs for free.',
+          type: 'SYSTEM',
+          read: false,
+          createdAt: new Date(now - 2 * day).toISOString(),
+        },
+      ],
       accountStatus: 'ACTIVE',
       createdAt: new Date(now - 10 * day).toISOString(),
     },
     {
-      _id: 'pu-college-demo',
-      fullName: 'Demo TPO Coordinator',
-      email: 'college@demo.mmcg',
-      role: 'COLLEGE',
-      phone: '+919800000002',
-      organizationName: 'Sample Institute of Technology (Demo)',
-      qualification: '',
-      location: 'Pune, Maharashtra',
-      industry: '',
-      skills: [],
-      resumeUrl: '',
-      collegeMetadata: {
-        accreditation: 'Demo Preview',
-        studentStrength: '',
-        tpoName: 'Demo TPO Coordinator',
+      _id: 'pu-employer-demo',
+      fullName: 'Demo HR Manager',
+      email: 'employer@demo.mmcg',
+      role: 'EMPLOYER',
+      phone: '+919800000003',
+      organizationName: 'Sample Tech Enterprise (Demo)',
+      location: 'Bengaluru, Karnataka',
+      industry: 'Technology & SaaS',
+      companyMetadata: {
+        companySize: '200–500 employees',
         website: '',
+        hiringFocus: 'Engineering, Product & Operations',
       },
       accountStatus: 'ACTIVE',
       createdAt: new Date(now - 12 * day).toISOString(),
     },
+  ];
+
+  const partnerships = [
     {
-      _id: 'pu-industry-demo',
-      fullName: 'Demo HR Lead',
-      email: 'industry@demo.mmcg',
-      role: 'INDUSTRY',
+      _id: 'comp-demo-1',
+      type: 'CORPORATE',
+      organizationName: 'Sample Tech Enterprise (Demo)',
+      contactPerson: 'Demo HR Manager',
+      officialEmail: 'employer@demo.mmcg',
       phone: '+919800000003',
-      organizationName: 'Sample Corp Technologies (Demo)',
-      qualification: '',
-      location: 'Hybrid / India',
-      industry: 'Information Technology',
-      skills: [],
-      resumeUrl: '',
-      companyMetadata: {
-        companySize: '',
-        website: '',
-        hiringFocus: 'Graduate Trainees & Interns',
-      },
-      accountStatus: 'ACTIVE',
-      createdAt: new Date(now - 14 * day).toISOString(),
+      location: 'Bengaluru, Karnataka',
+      industry: 'Technology & SaaS',
+      companySize: '200–500 employees',
+      partnershipScope: 'Full-time engineering & product recruitment (Demo record).',
+      status: 'ACTIVE',
+      portalUser: 'pu-employer-demo',
+      contacts: [
+        {
+          _id: 'cnt-demo-1',
+          name: 'Demo HR Manager',
+          designation: 'Talent Acquisition Lead',
+          email: 'employer@demo.mmcg',
+          phone: '+919800000003',
+          isPrimary: true,
+        },
+      ],
+      hiringRequirements: [],
+      agreements: [],
+      createdAt: new Date(now - 12 * day).toISOString(),
     },
   ];
 
-  const courses = [
+  const agreements = [
     {
-      _id: 'crs-fullstack',
-      slug: 'fullstack-web-development-readiness',
-      title: 'Full-Stack Web Development Readiness',
-      category: 'Technical',
-      programType: 'TRAINING_PROGRAM',
-      feeAmount: 4999,
+      _id: 'agr-demo-1',
+      agreementCode: 'MMCG-AGR-DEMO-001',
+      company: 'comp-demo-1',
+      companyName: 'Sample Tech Enterprise (Demo)',
+      title: 'Standard Contingent Recruitment Agreement (Demo)',
+      feeType: 'PERCENTAGE',
+      fixedFeeAmount: null,
+      percentageRate: 8.33,
       currency: 'INR',
-      format: 'Campus / Cohort-Based',
-      eligibility: 'Pre-final & final-year engineering, CS, IT, or BCA/MCA students',
-      summary:
-        'Structured foundation covering modern frontend engineering, backend REST APIs, database fundamentals, and deployment discipline.',
-      skills: ['HTML, CSS & JavaScript', 'React', 'Node.js & Express', 'MongoDB', 'Git Workflow'],
-      modules: [
-        'Core Web & JavaScript Foundations',
-        'Frontend Engineering with React & Responsive Design',
-        'Server-Side APIs, Authentication & Databases',
-        'Capstone Review & Technical Interview Prep',
-      ],
-      isActive: true,
-      createdAt: new Date(now - 25 * day).toISOString(),
-    },
-    {
-      _id: 'crs-analytics',
-      slug: 'data-analytics-sql-foundations',
-      title: 'Data Analytics & SQL Foundations',
-      category: 'Technical',
-      programType: 'CERTIFICATION',
-      feeAmount: 3999,
-      currency: 'INR',
-      format: 'Campus / Cohort-Based',
-      eligibility: 'Graduates & students from engineering, commerce, science, or management',
-      summary:
-        'Practical analytical thinking covering structured data querying, spreadsheet modeling, and business interpretation.',
-      skills: ['SQL Querying', 'Spreadsheet Analysis', 'Data Cleaning', 'Reporting Dashboards'],
-      modules: [
-        'Structured Data & Relational Concepts',
-        'SQL Aggregations, Joins & Business Queries',
-        'Insight Presentation & Case Practice',
-        'Technical Screening Prep',
-      ],
-      isActive: true,
-      createdAt: new Date(now - 22 * day).toISOString(),
-    },
-    {
-      _id: 'crs-aptitude',
-      slug: 'quantitative-aptitude-logical-reasoning',
-      title: 'Quantitative Aptitude & Logical Reasoning',
-      category: 'Aptitude',
-      programType: 'COURSE_ENROLLMENT',
-      feeAmount: 1999,
-      currency: 'INR',
-      format: 'Campus / Assessment-Led',
-      eligibility: 'Open to all undergraduate & postgraduate placement-bound cohorts',
-      summary:
-        'Timed practice and structured shortcuts designed to build accuracy and speed for corporate aptitude assessments.',
-      skills: ['Quantitative Aptitude', 'Logical Reasoning', 'Data Interpretation', 'Verbal Ability'],
-      modules: [
-        'Diagnostic Baseline Assessment',
-        'Quantitative Core Concepts & Speed Drills',
-        'Logical Puzzles & Data Interpretation',
-        'Full-Length Timed Mock Assessments',
-      ],
-      isActive: true,
-      createdAt: new Date(now - 20 * day).toISOString(),
-    },
-    {
-      _id: 'crs-comm',
-      slug: 'workplace-communication-interview-readiness',
-      title: 'Workplace Communication & Interview Readiness',
-      category: 'Communication',
-      programType: 'WORKSHOP',
-      feeAmount: 1499,
-      currency: 'INR',
-      format: 'Interactive Workshop',
-      eligibility: 'All students preparing for internships, campus drives, or lateral entry',
-      summary:
-        'Structured practice covering professional communication, resume clarity, group discussions, and mock interviews.',
-      skills: ['Resume Structuring', 'Verbal Clarity', 'Group Discussions', 'HR Interviews'],
-      modules: [
-        'Resume & Profile Alignment',
-        'Structured Group Discussion Practice',
-        'One-to-One Mock Interview Panels',
-        'Individual Feedback & Action Plan',
-      ],
-      isActive: true,
-      createdAt: new Date(now - 18 * day).toISOString(),
+      replacementGuaranteeDays: 90,
+      paymentTermsDays: 30,
+      effectiveDate: new Date(now - 10 * day).toISOString().slice(0, 10),
+      expiryDate: new Date(now + 355 * day).toISOString().slice(0, 10),
+      termsSummary: 'Demo percentage-based agreement (8.33% of annual offered CTC, 90-day replacement guarantee). Replace with actual signed client terms.',
+      status: 'ACTIVE',
+      createdByName: 'Founder 1',
+      createdAt: new Date(now - 10 * day).toISOString(),
     },
   ];
 
   const jobs = [
     {
       _id: 'job-demo-1',
-      title: 'Graduate Software Engineer (Demo)',
-      companyName: 'Sample Corp Technologies (Demo)',
-      type: 'FULL_TIME',
-      location: 'Pune',
+      title: 'Senior React Frontend Engineer',
+      company: 'comp-demo-1',
+      companyName: 'Sample Tech Enterprise (Demo)',
+      department: 'Engineering',
+      location: 'Bengaluru / Hybrid',
       mode: 'Hybrid',
-      stipendOrCtc: 'Demo Preview Mandate',
-      description:
-        'Sample preview mandate so visitors can test the Student Portal apply flow and Industry Portal applicant tracking stage updates.',
-      status: 'OPEN',
-      postedByPortalUser: 'pu-industry-demo',
-      createdAt: new Date(now - 5 * day).toISOString(),
+      employmentType: 'FULL_TIME',
+      type: 'FULL_TIME',
+      experienceRequired: '3–5 years',
+      qualification: 'B.Tech / B.E / MCA or equivalent practical experience',
+      skills: ['React', 'TypeScript', 'Tailwind CSS', 'REST APIs', 'Testing'],
+      salaryRange: '₹12 – 18 LPA',
+      stipendOrCtc: '₹12 – 18 LPA',
+      vacancies: 2,
+      description: 'Lead frontend architecture for B2B SaaS dashboards, collaborate closely with product designers, and mentor junior engineers. Direct employer role coordinated by MMCG Recruitment.',
+      applicationDeadline: new Date(now + 30 * day).toISOString().slice(0, 10),
+      status: 'PUBLISHED',
+      postedByPortalUser: 'pu-employer-demo',
+      createdAt: new Date(now - 3 * day).toISOString(),
     },
     {
       _id: 'job-demo-2',
-      title: 'Data Analytics Intern (Demo)',
-      companyName: 'Sample Corp Technologies (Demo)',
-      type: 'INTERNSHIP',
-      location: 'Remote',
+      title: 'Backend Node.js Developer',
+      company: 'comp-demo-1',
+      companyName: 'Sample Tech Enterprise (Demo)',
+      department: 'Platform Engineering',
+      location: 'Pune',
+      mode: 'On-site',
+      employmentType: 'FULL_TIME',
+      type: 'FULL_TIME',
+      experienceRequired: '2–4 years',
+      qualification: 'B.Tech / B.Sc CS / MCA',
+      skills: ['Node.js', 'Express', 'MongoDB', 'PostgreSQL', 'JWT'],
+      salaryRange: '₹8 – 13 LPA',
+      stipendOrCtc: '₹8 – 13 LPA',
+      vacancies: 3,
+      description: 'Design and maintain scalable APIs, integrate payment webhooks, and optimize database indexing for high-throughput enterprise workflows.',
+      applicationDeadline: new Date(now + 45 * day).toISOString().slice(0, 10),
+      status: 'PUBLISHED',
+      postedByPortalUser: 'pu-employer-demo',
+      createdAt: new Date(now - 5 * day).toISOString(),
+    },
+    {
+      _id: 'job-demo-3',
+      title: 'HR Talent Acquisition Specialist',
+      company: null,
+      companyName: 'Sample Corporate Client (Demo)',
+      department: 'Human Resources',
+      location: 'Remote (India)',
       mode: 'Remote',
-      stipendOrCtc: 'Demo Preview Internship',
-      description:
-        'Sample internship listing demonstrating live portal synchronization between Industry HR, Admin CRM, and Student Portal.',
-      status: 'OPEN',
-      postedByPortalUser: 'pu-industry-demo',
-      createdAt: new Date(now - 3 * day).toISOString(),
+      employmentType: 'FULL_TIME',
+      type: 'FULL_TIME',
+      experienceRequired: '1–3 years',
+      qualification: 'MBA HR / Any Graduate with recruitment experience',
+      skills: ['Sourcing', 'Screening', 'Stakeholder Coordination', 'ATS'],
+      salaryRange: '₹5 – 8 LPA',
+      stipendOrCtc: '₹5 – 8 LPA',
+      vacancies: 1,
+      description: 'Manage end-to-end hiring cycles, screen candidate resumes, coordinate panel interviews, and maintain hiring tracker hygiene.',
+      applicationDeadline: new Date(now + 25 * day).toISOString().slice(0, 10),
+      status: 'PUBLISHED',
+      postedByPortalUser: null,
+      createdAt: new Date(now - 7 * day).toISOString(),
     },
   ];
 
-  const enquiries = [
-    {
-      _id: 'enq-demo-1',
-      referenceId: 'MMCG-ENQ-DEMO-0001',
-      category: 'STUDENT',
-      status: 'NEW',
-      contactName: 'Demo Student',
-      email: 'student@demo.mmcg',
-      phone: '+919800000001',
-      organizationName: 'Sample Engineering College (Demo)',
-      collegeName: 'Sample Engineering College (Demo)',
-      qualification: 'B.Tech CSE',
-      interestedService: 'Student Training',
-      interestedCourse: 'Full-Stack Web Development Readiness',
-      message: 'Sample preview student enquiry for testing Admin CRM triage and notes.',
-      privacyConsent: true,
-      source: 'DEMO_PREVIEW',
-      assignedTo: null,
-      submittedByPortalUser: 'pu-student-demo',
-      notes: [],
-      statusHistory: [
-        {
-          _id: 'sh-1',
-          status: 'NEW',
-          note: 'Demo preview record initialized',
-          changedByName: 'Demo System',
-          changedByRole: 'SYSTEM',
-          changedAt: new Date(now - 2 * day).toISOString(),
-        },
-      ],
-      emailDelivery: {
-        foundersNotified: false,
-        confirmationSent: false,
-        foundersError: 'Interactive Vercel Demo Mode (connect backend SMTP for live email alerts)',
-      },
-      createdAt: new Date(now - 2 * day).toISOString(),
-    },
-    {
-      _id: 'enq-demo-2',
-      referenceId: 'MMCG-ENQ-DEMO-0002',
-      category: 'COLLEGE',
-      status: 'ASSIGNED',
-      contactName: 'Demo TPO Coordinator',
-      email: 'college@demo.mmcg',
-      phone: '+919800000002',
-      organizationName: 'Sample Institute of Technology (Demo)',
-      institutionLocation: 'Pune, Maharashtra',
-      partnershipInterest: 'Campus Training Program',
-      message: 'Sample preview college partnership enquiry assigned to Training Manager.',
-      source: 'DEMO_PREVIEW',
-      assignedTo: 'adm-founder-2',
-      submittedByPortalUser: 'pu-college-demo',
-      notes: [
-        {
-          _id: 'nt-1',
-          content: 'Demo note: coordinate semester schedule outline.',
-          addedBy: 'adm-founder-1',
-          addedByName: 'Founder 1',
-          addedByRole: 'SUPER_ADMIN',
-          createdAt: new Date(now - 1 * day).toISOString(),
-        },
-      ],
-      statusHistory: [
-        {
-          _id: 'sh-2',
-          status: 'NEW',
-          note: 'Demo preview record initialized',
-          changedByName: 'Demo System',
-          changedByRole: 'SYSTEM',
-          changedAt: new Date(now - 6 * day).toISOString(),
-        },
-        {
-          _id: 'sh-3',
-          status: 'ASSIGNED',
-          note: 'Assigned to Founder 2',
-          changedByName: 'Founder 1',
-          changedByRole: 'SUPER_ADMIN',
-          changedAt: new Date(now - 1 * day).toISOString(),
-        },
-      ],
-      emailDelivery: { foundersNotified: false, confirmationSent: false },
-      createdAt: new Date(now - 6 * day).toISOString(),
-    },
-    {
-      _id: 'enq-demo-3',
-      referenceId: 'MMCG-ENQ-DEMO-0003',
-      category: 'CORPORATE',
-      status: 'INTERESTED',
-      contactName: 'Demo HR Lead',
-      email: 'industry@demo.mmcg',
-      phone: '+919800000003',
-      organizationName: 'Sample Corp Technologies (Demo)',
-      industry: 'Information Technology',
-      serviceRequired: 'Campus Hiring Pipeline',
-      message: 'Sample preview corporate hiring enquiry for testing workflow promotion.',
-      source: 'DEMO_PREVIEW',
-      assignedTo: 'adm-founder-3',
-      submittedByPortalUser: 'pu-industry-demo',
-      notes: [],
-      statusHistory: [
-        {
-          _id: 'sh-4',
-          status: 'INTERESTED',
-          note: 'Demo mandate under discussion',
-          changedByName: 'Founder 3',
-          changedByRole: 'SUPER_ADMIN',
-          changedAt: new Date(now - 10 * day).toISOString(),
-        },
-      ],
-      emailDelivery: { foundersNotified: false, confirmationSent: false },
-      createdAt: new Date(now - 14 * day).toISOString(),
-    },
-  ];
-
-  const partnerships = [
-    {
-      _id: 'part-demo-1',
-      type: 'COLLEGE',
-      organizationName: 'Sample Institute of Technology (Demo)',
-      contactPerson: 'Demo TPO Coordinator',
-      officialEmail: 'college@demo.mmcg',
-      phone: '+919800000002',
-      location: 'Pune, Maharashtra',
-      partnershipScope: 'Sample semester-aligned training & placement cell partnership.',
-      status: 'ACTIVE',
-      portalUser: 'pu-college-demo',
-      studentRecords: [],
-      trainingBatches: [],
-      placementReports: [],
-      agreements: [],
-      createdAt: new Date(now - 12 * day).toISOString(),
-    },
-    {
-      _id: 'part-demo-2',
-      type: 'CORPORATE',
-      organizationName: 'Sample Corp Technologies (Demo)',
-      contactPerson: 'Demo HR Lead',
-      officialEmail: 'industry@demo.mmcg',
-      phone: '+919800000003',
-      location: 'Hybrid / India',
-      industry: 'Information Technology',
-      partnershipScope: 'Sample corporate hiring mandate & internship pipeline.',
-      status: 'PROSPECT',
-      portalUser: 'pu-industry-demo',
-      studentRecords: [],
-      trainingBatches: [],
-      placementReports: [],
-      agreements: [],
-      createdAt: new Date(now - 8 * day).toISOString(),
-    },
-  ];
-
-  // 9-stage Business Workflow deals (proposedValue is NEVER counted as verified revenue)
-  const deals = [
-    {
-      _id: 'deal-demo-1',
-      referenceId: 'MMCG-DEAL-DEMO-0001',
-      title: 'Sample Institute — Campus Readiness Cohort (Demo)',
-      vertical: 'TRAINING',
-      clientType: 'COLLEGE',
-      organizationName: 'Sample Institute of Technology (Demo)',
-      contactName: 'Demo TPO Coordinator',
-      email: 'college@demo.mmcg',
-      phone: '+919800000002',
-      stage: 'DISCUSSION',
-      proposedValue: 0,
-      linkedEnquiry: 'enq-demo-2',
-      assignedFounder: 'adm-founder-2',
-      nextTask: 'Confirm semester batch schedule',
-      nextTaskDue: new Date(now + 4 * day).toISOString(),
-      stageHistory: [
-        { _id: 'dh-1', stage: 'ENQUIRY', note: 'Sample enquiry received', changedByName: 'Demo System', changedAt: new Date(now - 6 * day).toISOString() },
-        { _id: 'dh-2', stage: 'DISCUSSION', note: 'Initial scope discussion', changedByName: 'Founder 2', changedAt: new Date(now - 2 * day).toISOString() },
-      ],
-      createdAt: new Date(now - 6 * day).toISOString(),
-      updatedAt: new Date(now - 2 * day).toISOString(),
-    },
-  ];
-
-  // Honest zero-state ledger — founders explicitly record verified transactions only!
-  const transactions = [];
-
-  // Sample PENDING institutional invoices (paidAmount = 0 — ZERO fake revenue!)
+  // Zero fake completed placements and zero fake collected revenue
   const invoices = [
     {
-      _id: 'inv-demo-col-1',
-      invoiceNumber: 'MMCG-INV-COL-0001',
-      payerType: 'COLLEGE',
-      category: 'COLLEGE_TRAINING_CONTRACT',
-      payerUser: 'pu-college-demo',
-      payerName: 'Demo TPO Coordinator',
-      payerEmail: 'college@demo.mmcg',
-      organizationName: 'Sample Institute of Technology (Demo)',
-      title: 'Semester-7 Placement Readiness Training Contract (Demo)',
-      description: 'Sample pending institutional invoice supporting partial and full Razorpay Test Mode payments.',
-      totalAmount: 100000,
-      paidAmount: 0,
-      currency: 'INR',
-      allowPartialPayment: true,
-      status: 'PENDING',
-      dueDate: new Date(now + 15 * day).toISOString(),
-      createdByName: 'Founder 1',
-      createdAt: new Date(now - 2 * day).toISOString(),
-    },
-    {
       _id: 'inv-demo-corp-1',
-      invoiceNumber: 'MMCG-INV-CORP-0001',
+      invoiceNumber: 'MMCG-INV-EMP-0001',
       payerType: 'CORPORATE',
-      category: 'CORPORATE_RECRUITMENT',
-      payerUser: 'pu-industry-demo',
-      payerName: 'Demo HR Lead',
-      payerEmail: 'industry@demo.mmcg',
-      organizationName: 'Sample Corp Technologies (Demo)',
-      title: 'Graduate Hiring Coordination Retainer (Demo)',
-      description: 'Sample pending corporate invoice supporting partial and full Razorpay Test Mode payments.',
+      category: 'PERCENTAGE_FEE_PLACEMENT',
+      payerUser: 'pu-employer-demo',
+      linkedCompany: 'comp-demo-1',
+      linkedAgreement: 'agr-demo-1',
+      linkedPlacement: null,
+      payerName: 'Demo HR Manager',
+      payerEmail: 'employer@demo.mmcg',
+      organizationName: 'Sample Tech Enterprise (Demo)',
+      title: 'Sample Recruitment Fee Invoice (Demo — Unpaid)',
+      description: 'Interactive demo invoice so you can test Razorpay Test Mode & manual Bank Transfer recording. Not a real transaction.',
       totalAmount: 75000,
       paidAmount: 0,
       currency: 'INR',
       allowPartialPayment: true,
       status: 'PENDING',
-      dueDate: new Date(now + 20 * day).toISOString(),
-      createdByName: 'Founder 3',
-      createdAt: new Date(now - 1 * day).toISOString(),
-    },
-  ];
-
-  // Zero fake transactions — starts honestly empty until verified checkout occurs
-  const paymentOrders = [];
-
-  const registrations = [
-    {
-      _id: 'reg-demo-1',
-      referenceId: 'MMCG-TRN-DEMO-0001',
-      course: 'crs-fullstack',
-      portalUser: 'pu-student-demo',
-      fullName: 'Demo Student',
-      email: 'student@demo.mmcg',
-      collegeName: 'Sample Engineering College (Demo)',
-      status: 'ENROLLED',
-      completedModules: [0, 1],
-      createdAt: new Date(now - 4 * day).toISOString(),
-    },
-  ];
-
-  const applications = [
-    {
-      _id: 'app-demo-1',
-      referenceId: 'MMCG-APP-DEMO-0001',
-      job: 'job-demo-1',
-      portalUser: 'pu-student-demo',
-      type: 'PLACEMENT',
-      fullName: 'Demo Student',
-      email: 'student@demo.mmcg',
-      mobile: '+919800000001',
-      qualification: 'B.Tech Computer Science',
-      status: 'SHORTLISTED',
-      interviewSchedule: {
-        round: 'Technical & Aptitude Screening (Demo)',
-        scheduledAt: new Date(now + 3 * day).toISOString(),
-        mode: 'Online Video Interview',
-        locationOrLink: 'Scheduled via MMCG Placement Desk',
-        notes: 'Review core JavaScript, React fundamentals, and project walkthrough.',
-      },
-      createdAt: new Date(now - 2 * day).toISOString(),
-    },
-  ];
-
-  const activities = [
-    {
-      _id: 'act-1',
-      action: 'DEMO_PREVIEW_READY',
-      actorName: 'System',
-      actorRole: 'SYSTEM',
-      summary: 'Interactive Vercel demo store initialized (sample preview records)',
-      createdAt: new Date(now - 1 * day).toISOString(),
-    },
-    {
-      _id: 'act-2',
-      action: 'ENQUIRY_ASSIGNED',
-      actorName: 'Founder & Super Admin',
-      actorRole: 'SUPER_ADMIN',
-      summary: 'Assigned MMCG-ENQ-DEMO-0002 to Training Manager',
+      dueDate: new Date(now + 21 * day).toISOString().slice(0, 10),
+      adjustments: [],
+      createdByName: 'Founder 1',
       createdAt: new Date(now - 1 * day).toISOString(),
     },
   ];
@@ -586,75 +343,42 @@ function createSeedStore() {
   return {
     admins,
     portalUsers,
-    courses,
+    enquiries: [],
     jobs,
-    enquiries,
+    applications: [],
+    placements: [],
     partnerships,
-    deals,
-    transactions,
+    agreements,
+    deals: [],
+    transactions: [],
     invoices,
-    paymentOrders,
-    registrations,
-    applications,
-    activities,
+    paymentOrders: [],
+    activityLogs: [
+      {
+        _id: 'log-seed-1',
+        actorName: 'System',
+        actorRole: 'SYSTEM',
+        action: 'PLATFORM_INITIALIZED',
+        summary: 'MMCG Placement & Recruitment Platform initialized (Demo Preview Mode — zero fabricated placements or revenue).',
+        createdAt: new Date(now - 1 * day).toISOString(),
+      },
+    ],
   };
 }
 
-function readStore() {
+function loadStore() {
   try {
     const raw = window.localStorage.getItem(STORE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      let mutated = false;
-
-      if (Array.isArray(parsed.registrations)) {
-        parsed.registrations.forEach((r) => {
-          if (!Array.isArray(r.completedModules)) {
-            r.completedModules = r._id === 'reg-demo-1' ? [0, 1] : [];
-            mutated = true;
-          }
-        });
-      }
-
-      if (Array.isArray(parsed.applications)) {
-        parsed.applications.forEach((a) => {
-          if (a._id === 'app-demo-1' && !a.interviewSchedule) {
-            a.interviewSchedule = {
-              round: 'Technical & Aptitude Screening (Demo)',
-              scheduledAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-              mode: 'Online Video Interview',
-              locationOrLink: 'Scheduled via MMCG Placement Desk',
-              notes: 'Review core JavaScript, React fundamentals, and project walkthrough.',
-            };
-            mutated = true;
-          }
-        });
-      }
-
-      if (Array.isArray(parsed.portalUsers)) {
-        const stu = parsed.portalUsers.find((u) => u._id === 'pu-student-demo');
-        if (stu && (!Array.isArray(stu.skills) || stu.skills.length === 0)) {
-          stu.skills = ['JavaScript', 'React', 'SQL'];
-          mutated = true;
-        }
-      }
-
-      if (!Array.isArray(parsed.deals)) { parsed.deals = []; mutated = true; }
-      if (!Array.isArray(parsed.transactions)) { parsed.transactions = []; mutated = true; }
-      if (!Array.isArray(parsed.invoices)) { parsed.invoices = []; mutated = true; }
-      if (!Array.isArray(parsed.paymentOrders)) { parsed.paymentOrders = []; mutated = true; }
-      if (mutated) writeStore(parsed);
-      return parsed;
-    }
+    if (raw) return JSON.parse(raw);
   } catch {
-    // ignore corrupt storage
+    // ignore storage read errors
   }
   const seeded = createSeedStore();
-  writeStore(seeded);
+  saveStore(seeded);
   return seeded;
 }
 
-function writeStore(store) {
+function saveStore(store) {
   try {
     window.localStorage.setItem(STORE_KEY, JSON.stringify(store));
   } catch {
@@ -662,1336 +386,1375 @@ function writeStore(store) {
   }
 }
 
-function logDemoActivity(store, action, actorName, actorRole, summary) {
-  store.activities.unshift({
-    _id: genId('act'),
+function addLog(store, { actorName, actorRole, action, targetType, targetId, summary }) {
+  store.activityLogs.unshift({
+    _id: genId('log'),
+    actorName: actorName || 'System',
+    actorRole: actorRole || 'SYSTEM',
     action,
-    actorName,
-    actorRole,
+    targetType: targetType || '',
+    targetId: targetId || '',
     summary,
     createdAt: new Date().toISOString(),
   });
 }
 
-function hydrateEnquiry(store, e) {
-  const assignee = e.assignedTo
-    ? store.admins.find((a) => a._id === e.assignedTo) || null
-    : null;
-  return { ...e, assignedTo: assignee };
-}
-
-function getDemoAdminFromToken(store) {
-  const token = window.localStorage.getItem('mmcg_admin_token') || '';
-  if (!token.startsWith(DEMO_TOKEN_ADMIN_PREFIX)) return null;
-  const id = token.slice(DEMO_TOKEN_ADMIN_PREFIX.length);
-  return store.admins.find((a) => a._id === id) || store.admins[0];
-}
-
-function getDemoPortalUserFromToken(store) {
+function getActivePortalUser(store) {
   const token = window.localStorage.getItem('mmcg_portal_token') || '';
-  if (!token.startsWith(DEMO_TOKEN_PORTAL_PREFIX)) return null;
-  const id = token.slice(DEMO_TOKEN_PORTAL_PREFIX.length);
+  const id = token.startsWith(DEMO_TOKEN_PORTAL_PREFIX)
+    ? token.slice(DEMO_TOKEN_PORTAL_PREFIX.length)
+    : 'pu-candidate-demo';
   return store.portalUsers.find((u) => u._id === id) || null;
 }
 
-/* ========================
-   PUBLIC / ENQUIRY DEMO
-   ======================== */
-export const demoPublic = {
-  getCourses() {
-    return readStore().courses.filter((c) => c.isActive);
-  },
-  getJobs() {
-    return readStore().jobs.filter((j) => j.status === 'OPEN');
-  },
-  createEnquiry(category, payload, source = 'PUBLIC_WEBSITE', portalUser = null) {
-    const store = readStore();
-    const referenceId = genRef('ENQ');
-    const enq = {
-      _id: genId('enq'),
-      referenceId,
-      category,
-      status: 'NEW',
-      contactName: payload.fullName || payload.contactPerson || 'Visitor',
-      email: (payload.email || payload.officialEmail || '').trim().toLowerCase(),
-      phone: payload.mobile || payload.phone || '',
-      organizationName:
-        payload.collegeName ||
-        payload.institutionName ||
-        payload.companyName ||
-        payload.organizationOrIndividual ||
-        payload.organizationName ||
-        '',
-      collegeName: payload.collegeName || '',
-      qualification: payload.qualification || '',
-      interestedService: payload.interestedService || payload.topicOrSkill || '',
-      interestedCourse: payload.interestedCourse || payload.topicOrSkill || '',
-      institutionLocation: payload.institutionLocation || '',
-      partnershipInterest: payload.partnershipInterest || '',
-      industry: payload.industry || '',
-      serviceRequired: payload.serviceRequired || '',
-      audienceType: payload.audienceType || '',
-      topicOrSkill: payload.topicOrSkill || '',
-      expectedBatchSize: payload.expectedBatchSize || '',
-      preferredMode: payload.preferredMode || '',
-      message: payload.message || '',
-      source,
-      assignedTo: null,
-      submittedByPortalUser: portalUser?._id || null,
-      notes: [],
-      statusHistory: [
-        {
-          _id: genId('sh'),
-          status: 'NEW',
-          note: `Submitted via ${source} (Demo Preview)`,
-          changedByName: portalUser?.fullName || payload.fullName || payload.contactPerson || 'Visitor',
-          changedByRole: portalUser?.role || 'PUBLIC',
-          changedAt: new Date().toISOString(),
-        },
-      ],
-      emailDelivery: {
-        foundersNotified: false,
-        confirmationSent: false,
-        foundersError: 'Interactive Vercel Demo Mode (live SMTP activates with backend)',
-      },
-      createdAt: new Date().toISOString(),
-    };
-    store.enquiries.unshift(enq);
-    logDemoActivity(
-      store,
-      'ENQUIRY_CREATED',
-      enq.contactName,
-      portalUser?.role || 'PUBLIC',
-      `New ${category} enquiry ${referenceId} from ${enq.contactName}`
-    );
-    writeStore(store);
-    return {
-      ok: true,
-      referenceId,
-      enquiry: enq,
-      isPreviewMode: true,
-      emailStatus: { foundersNotified: false, confirmationSent: false },
-      message:
-        'Saved to interactive browser demo! Sign into the Founder Admin CRM (/admin/login) to view, assign, and add notes on this enquiry.',
-    };
-  },
-  createApplication(type, payload) {
-    const store = readStore();
-    const referenceId = genRef('APP');
-    const app = {
-      _id: genId('app'),
-      referenceId,
-      job: payload.jobId || null,
-      portalUser: null,
-      type,
-      fullName: payload.fullName,
-      email: payload.email,
-      mobile: payload.mobile,
-      qualification: payload.qualification || '',
-      status: 'APPLIED',
-      createdAt: new Date().toISOString(),
-    };
-    store.applications.unshift(app);
-    logDemoActivity(store, 'APPLICATION_SUBMITTED', payload.fullName, 'PUBLIC', `Application ${referenceId} received`);
-    writeStore(store);
-    return { ok: true, referenceId, isPreviewMode: true };
-  },
-  trackApplication(refId) {
-    const clean = refId.trim().toUpperCase();
-    const app = readStore().applications.find((a) => a.referenceId === clean);
-    if (!app) {
-      return {
-        found: false,
-        isPreviewMode: true,
-        message: `No demo application found for "${clean}". Try MMCG-APP-DEMO-0001 or submit a new application first.`,
-      };
-    }
-    return { found: true, data: { status: app.status, referenceId: app.referenceId }, isPreviewMode: true };
-  },
-};
+function getActiveAdmin(store) {
+  const token = window.localStorage.getItem('mmcg_admin_token') || '';
+  const id = token.startsWith(DEMO_TOKEN_ADMIN_PREFIX)
+    ? token.slice(DEMO_TOKEN_ADMIN_PREFIX.length)
+    : 'adm-founder-1';
+  return store.admins.find((a) => a._id === id) || store.admins[0];
+}
 
-/* ========================
-   ADMIN CRM DEMO
-   ======================== */
-function computeDemoFinancialSummary(transactions = []) {
+function normalizeRole(role) {
+  if (role === 'STUDENT' || role === 'CANDIDATE') return 'CANDIDATE';
+  if (role === 'INDUSTRY' || role === 'EMPLOYER') return 'EMPLOYER';
+  return role;
+}
+
+function computeProfileCompletion(user) {
+  let score = 0;
+  if (user.fullName && user.phone) score += 1;
+  if (user.location) score += 1;
+  if (user.qualification || user.academicInfo?.degree) score += 1;
+  if ((user.skills || []).length > 0) score += 1;
+  if ((user.workExperience || []).length > 0 || user.totalExperience) score += 1;
+  if (user.resumeFile?.fileName || user.resumeUrl) score += 1;
+  if (user.headline) score += 1;
+  return Math.round((score / 7) * 100);
+}
+
+function computeFinanceSummary(store) {
   let receivedRevenue = 0;
   let pendingReceivables = 0;
   let totalExpenses = 0;
   let pendingExpenses = 0;
-  const revenueByCategory = {};
-  REVENUE_CATEGORIES.forEach((c) => { revenueByCategory[c] = 0; });
+  const revenueByCategory = Object.fromEntries(ACTIVE_REVENUE_CATEGORIES.map((c) => [c, 0]));
   const monthlyMap = new Map();
-  transactions.forEach((tx) => {
-    const d = tx.transactionDate ? new Date(tx.transactionDate) : new Date(tx.createdAt);
-    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
-    if (!monthlyMap.has(key)) monthlyMap.set(key, { monthKey: key, label, revenue: 0, expenses: 0, profit: 0 });
-    const b = monthlyMap.get(key);
-    const amount = Number(tx.amount) || 0;
+
+  for (const tx of store.transactions) {
+    const d = new Date(tx.transactionDate || tx.createdAt);
+    const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleString('en-US', { month: 'short', year: '2-digit' });
+    if (!monthlyMap.has(monthKey)) monthlyMap.set(monthKey, { monthKey, label, revenue: 0, expenses: 0, profit: 0 });
+    const bucket = monthlyMap.get(monthKey);
+    const amt = Number(tx.amount) || 0;
     const paid = tx.paymentStatus === 'RECEIVED' || tx.paymentStatus === 'PAID'
-      ? amount
+      ? amt
       : tx.paymentStatus === 'PARTIAL'
-      ? Math.min(amount, Math.max(0, Number(tx.paidAmount) || 0))
+      ? Math.min(amt, Number(tx.paidAmount) || 0)
       : 0;
-    const rem = Math.max(0, amount - paid);
+    const rem = Math.max(0, amt - paid);
+
     if (tx.type === 'REVENUE') {
       receivedRevenue += paid;
       pendingReceivables += rem;
       revenueByCategory[tx.category] = (revenueByCategory[tx.category] || 0) + paid;
-      b.revenue += paid;
+      bucket.revenue += paid;
     } else {
       totalExpenses += paid;
       pendingExpenses += rem;
-      b.expenses += paid;
+      bucket.expenses += paid;
     }
-    b.profit = b.revenue - b.expenses;
-  });
+    bucket.profit = bucket.revenue - bucket.expenses;
+  }
+
   return {
-    transactionCount: transactions.length,
+    transactionCount: store.transactions.length,
     receivedRevenue,
     pendingReceivables,
     totalExpenses,
     pendingExpenses,
     netProfit: receivedRevenue - totalExpenses,
     revenueByCategory,
-    monthlySeries: Array.from(monthlyMap.values()).sort((a, b) => a.monthKey.localeCompare(b.monthKey)),
+    monthlySeries: Array.from(monthlyMap.values()),
   };
 }
 
-function downloadCsvFile(filename, headers, rows) {
-  const csv = [
-    headers.map(escapeCsvCell).join(','),
-    ...rows.map((r) => r.map(escapeCsvCell).join(',')),
-  ].join('\r\n');
-  const url = window.URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', filename);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
+function syncPlacementFromInvoice(store, invoice) {
+  if (!invoice?.linkedPlacement) return;
+  const plc = store.placements.find((p) => p._id === invoice.linkedPlacement);
+  if (!plc) return;
+  plc.invoiceStatus = invoice.status === 'PAID' ? 'PAID' : invoice.status === 'PARTIALLY_PAID' ? 'PARTIALLY_PAID' : invoice.status === 'REFUNDED' ? 'REFUNDED' : 'PENDING';
+  plc.paymentStatus = invoice.status === 'PAID' ? 'PAID' : invoice.status === 'PARTIALLY_PAID' ? 'PARTIALLY_PAID' : invoice.status === 'REFUNDED' ? 'REFUNDED' : 'UNPAID';
 }
 
-function applyOperationalRecord(p, body) {
-  if (!Array.isArray(p.studentRecords)) p.studentRecords = [];
-  if (!Array.isArray(p.trainingBatches)) p.trainingBatches = [];
-  if (!Array.isArray(p.placementReports)) p.placementReports = [];
-  if (!Array.isArray(p.agreements)) p.agreements = [];
-  const item = { _id: genId('rec'), ...body, addedAt: new Date().toISOString(), recordedAt: new Date().toISOString() };
-  delete item.recordType;
-  if (body.recordType === 'STUDENT_RECORD') p.studentRecords.unshift(item);
-  else if (body.recordType === 'TRAINING_BATCH') p.trainingBatches.unshift(item);
-  else if (body.recordType === 'PLACEMENT_REPORT') p.placementReports.unshift(item);
-  else if (body.recordType === 'AGREEMENT') p.agreements.unshift(item);
-}
-
-export const demoAdmin = {
-  login(email, password) {
-    const store = readStore();
-    const cleanEmail = email.trim().toLowerCase();
-    const admin = store.admins.find((a) => a.email === cleanEmail);
-    if (!admin || !password) {
-      const err = new Error('Use a demo founder email (e.g. founder@mmcg.local) with password FounderPass@123.');
-      err.response = { status: 401, data: { message: err.message } };
-      throw err;
-    }
-    return { token: `${DEMO_TOKEN_ADMIN_PREFIX}${admin._id}`, admin, isDemo: true };
-  },
-  getMe() {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store);
-    if (!admin) throw new Error('No active demo admin session');
-    return admin;
-  },
-  getAnalytics() {
-    const store = readStore();
-    const statusMap = {};
-    const categoryMap = { STUDENT: 0, COLLEGE: 0, CORPORATE: 0, TRAINING: 0, GENERAL: 0 };
-    store.enquiries.forEach((e) => {
-      statusMap[e.status] = (statusMap[e.status] || 0) + 1;
-      categoryMap[e.category] = (categoryMap[e.category] || 0) + 1;
+/* ============================================================
+   PUBLIC DEMO METHODS
+   ============================================================ */
+export const demoPublic = {
+  getJobs(params = {}) {
+    const store = loadStore();
+    return store.jobs.filter((j) => {
+      if (!['PUBLISHED', 'OPEN'].includes(j.status)) return false;
+      if (params.mode && params.mode !== 'ALL' && j.mode !== params.mode) return false;
+      if (params.employmentType && params.employmentType !== 'ALL' && (j.employmentType || j.type) !== params.employmentType) return false;
+      if (params.department && params.department !== 'ALL' && (j.department || '').toLowerCase() !== params.department.toLowerCase()) return false;
+      if (params.search && params.search.trim()) {
+        const q = params.search.trim().toLowerCase();
+        const hay = `${j.title} ${j.companyName} ${j.department} ${j.location} ${(j.skills || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
-    const portalUsers = { STUDENT: 0, COLLEGE: 0, INDUSTRY: 0 };
-    store.portalUsers.forEach((u) => {
-      portalUsers[u.role] = (portalUsers[u.role] || 0) + 1;
-    });
-    const workloadMap = {};
-    store.enquiries.forEach((e) => {
-      if (e.assignedTo) workloadMap[e.assignedTo] = (workloadMap[e.assignedTo] || 0) + 1;
-    });
-    const dealStageCounts = Object.fromEntries(DEAL_STAGES.map((s) => [s, 0]));
-    (store.deals || []).forEach((d) => { dealStageCounts[d.stage] = (dealStageCounts[d.stage] || 0) + 1; });
-    const activeDealsCount = (store.deals || []).filter((d) => d.stage !== 'COMPLETION').length;
-    const financialSummary = computeDemoFinancialSummary(store.transactions || []);
-    const pendingTasks = [
-      ...store.enquiries.filter((e) => ['NEW', 'FOLLOW_UP'].includes(e.status)).slice(0, 4).map((e) => ({
-        id: `enq-${e._id}`,
-        kind: 'ENQUIRY',
-        title: `${e.referenceId} · ${e.contactName}`,
-        subtitle: `${e.category} · ${e.status}`,
-        dueDate: e.followUpDate || null,
-        link: '/admin/enquiries',
-      })),
-      ...(store.deals || []).filter((d) => d.stage !== 'COMPLETION' && d.nextTask).slice(0, 4).map((d) => ({
-        id: `deal-${d._id}`,
-        kind: 'DEAL',
-        title: `${d.referenceId} · ${d.nextTask}`,
-        subtitle: `${d.title} (${d.stage})`,
-        dueDate: d.nextTaskDue || null,
-        link: '/admin/workflow',
-      })),
-      ...(store.transactions || []).filter((t) => ['PENDING', 'PARTIAL', 'OVERDUE'].includes(t.paymentStatus)).slice(0, 4).map((t) => ({
-        id: `fin-${t._id}`,
-        kind: 'FINANCE',
-        title: `${t.invoiceNumber || t.transactionCode} · ${t.clientOrVendorName}`,
-        subtitle: `${t.type} · ${t.paymentStatus}`,
-        dueDate: t.dueDate || null,
-        link: '/admin/finance',
-      })),
-    ];
-    const total = store.enquiries.length;
-    return {
-      kpis: {
-        totalEnquiries: total,
-        newEnquiries: statusMap.NEW || 0,
-        pendingEnquiries: (statusMap.ASSIGNED || 0) + (statusMap.FOLLOW_UP || 0),
-        contactedLeads: statusMap.CONTACTED || 0,
-        interestedLeads: statusMap.INTERESTED || 0,
-        convertedLeads: statusMap.CONVERTED || 0,
-        closedEnquiries: statusMap.CLOSED || 0,
-        activeCoursesCount: store.courses.filter((c) => c.isActive).length,
-        openJobsCount: store.jobs.filter((j) => j.status === 'OPEN').length,
-        partnershipsCount: store.partnerships.length,
-        activeDealsCount,
-      },
-      statusBreakdown: statusMap,
-      categoryBreakdown: categoryMap,
-      portalUsers,
-      dealStageCounts,
-      financialSummary,
-      pendingTasks,
-      founderWorkload: store.admins.map((a) => ({
-        id: a._id,
-        fullName: a.fullName,
-        role: a.role,
-        title: a.title,
-        assignedCount: workloadMap[a._id] || 0,
-      })),
-      trend: [
-        { label: 'W49', total: 1, converted: 0 },
-        { label: 'W50', total: 2, converted: 0 },
-        { label: 'Current', total, converted: statusMap.CONVERTED || 0 },
-      ],
-      recentEnquiries: store.enquiries.slice(0, 6).map((e) => hydrateEnquiry(store, e)),
-      recentActivities: store.activities.slice(0, 10),
-      isDemo: true,
-    };
   },
-  listFounders() {
-    return readStore().admins;
-  },
-  listEnquiries(params = {}) {
-    const store = readStore();
-    let list = [...store.enquiries];
-    if (params.category && params.category !== 'ALL') {
-      list = list.filter((e) => e.category === params.category);
-    }
-    if (params.status && params.status !== 'ALL') {
-      list = list.filter((e) => e.status === params.status);
-    }
-    if (params.search) {
-      const q = params.search.toLowerCase();
-      list = list.filter(
-        (e) =>
-          e.referenceId.toLowerCase().includes(q) ||
-          e.contactName.toLowerCase().includes(q) ||
-          e.email.toLowerCase().includes(q) ||
-          (e.organizationName || '').toLowerCase().includes(q)
-      );
-    }
-    return {
-      enquiries: list.map((e) => hydrateEnquiry(store, e)),
-      pagination: { page: 1, limit: 50, total: list.length, pages: 1 },
-    };
-  },
-  getEnquiry(id) {
-    const store = readStore();
-    const enq = store.enquiries.find((e) => e._id === id);
-    return enq ? hydrateEnquiry(store, enq) : null;
-  },
-  updateEnquiryStatus(id, { status, note }) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const enq = store.enquiries.find((e) => e._id === id);
-    if (!enq) throw new Error('Enquiry not found');
-    enq.status = status;
-    enq.statusHistory.push({
-      _id: genId('sh'),
-      status,
-      note: note || '',
-      changedByName: admin.fullName,
-      changedByRole: admin.role,
-      changedAt: new Date().toISOString(),
-    });
-    logDemoActivity(store, 'ENQUIRY_STATUS_UPDATED', admin.fullName, admin.role, `${admin.fullName} changed ${enq.referenceId} to ${status}`);
-    writeStore(store);
-    return hydrateEnquiry(store, enq);
-  },
-  assignEnquiry(id, { adminId }) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const assignee = store.admins.find((a) => a._id === adminId);
-    const enq = store.enquiries.find((e) => e._id === id);
-    if (!enq || !assignee) throw new Error('Enquiry or founder not found');
-    enq.assignedTo = assignee._id;
-    if (enq.status === 'NEW') enq.status = 'ASSIGNED';
-    enq.statusHistory.push({
-      _id: genId('sh'),
-      status: enq.status,
-      note: `Assigned to ${assignee.fullName}`,
-      changedByName: admin.fullName,
-      changedByRole: admin.role,
-      changedAt: new Date().toISOString(),
-    });
-    logDemoActivity(store, 'ENQUIRY_ASSIGNED', admin.fullName, admin.role, `Assigned ${enq.referenceId} to ${assignee.fullName}`);
-    writeStore(store);
-    return hydrateEnquiry(store, enq);
-  },
-  addNote(id, content) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const enq = store.enquiries.find((e) => e._id === id);
-    if (!enq) throw new Error('Enquiry not found');
-    enq.notes.push({
-      _id: genId('nt'),
-      content,
-      addedBy: admin._id,
-      addedByName: admin.fullName,
-      addedByRole: admin.role,
-      createdAt: new Date().toISOString(),
-    });
-    logDemoActivity(store, 'ENQUIRY_NOTE_ADDED', admin.fullName, admin.role, `Added note on ${enq.referenceId}`);
-    writeStore(store);
-    return hydrateEnquiry(store, enq);
-  },
-  exportCsv(params = {}) {
-    const { enquiries } = demoAdmin.listEnquiries(params);
-    const headers = ['Reference ID', 'Category', 'Status', 'Contact Name', 'Email', 'Phone', 'Organization', 'Assigned To', 'Message'];
-    const rows = enquiries.map((e) =>
-      [e.referenceId, e.category, e.status, e.contactName, e.email, e.phone, e.organizationName, e.assignedTo?.fullName || 'Unassigned', e.message]
-        .map(escapeCsvCell)
-        .join(',')
-    );
-    const csv = [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
-    const url = window.URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `mmcg-demo-enquiries-${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  },
-  listCourses() {
-    return readStore().courses;
-  },
-  createCourse(payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const course = { _id: genId('crs'), slug: genId('slug'), isActive: true, ...payload, createdAt: new Date().toISOString() };
-    store.courses.unshift(course);
-    logDemoActivity(store, 'COURSE_CREATED', admin.fullName, admin.role, `${admin.fullName} created course "${course.title}"`);
-    writeStore(store);
-    return course;
-  },
-  updateCourse(id, payload) {
-    const store = readStore();
-    const c = store.courses.find((x) => x._id === id);
-    if (c) { Object.assign(c, payload); writeStore(store); }
-    return c;
-  },
-  deleteCourse(id) {
-    const store = readStore();
-    store.courses = store.courses.filter((x) => x._id !== id);
-    writeStore(store);
-    return { ok: true };
-  },
-  listRegistrations() {
-    const store = readStore();
-    return store.registrations.map((r) => ({ ...r, course: store.courses.find((c) => c._id === r.course) || null }));
-  },
-  listJobs() {
-    return readStore().jobs;
-  },
-  createJob(payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const job = { _id: genId('job'), status: 'OPEN', companyName: payload.companyName || 'MMCG India Solution Private Limited', ...payload, createdAt: new Date().toISOString() };
-    store.jobs.unshift(job);
-    logDemoActivity(store, 'JOB_CREATED', admin.fullName, admin.role, `${admin.fullName} posted job "${job.title}"`);
-    writeStore(store);
-    return job;
-  },
-  updateJob(id, payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const j = store.jobs.find((x) => x._id === id);
-    if (j) {
-      Object.assign(j, payload);
-      logDemoActivity(store, 'JOB_UPDATED', admin.fullName, admin.role, `${admin.fullName} updated job "${j.title}"`);
-      writeStore(store);
-    }
-    return j;
-  },
-  deleteJob(id) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const j = store.jobs.find((x) => x._id === id);
-    store.jobs = store.jobs.filter((x) => x._id !== id);
-    if (j) logDemoActivity(store, 'JOB_DELETED', admin.fullName, admin.role, `${admin.fullName} deleted job "${j.title}"`);
-    writeStore(store);
-    return { ok: true };
-  },
-  listApplications() {
-    const store = readStore();
-    return store.applications.map((a) => ({ ...a, job: store.jobs.find((j) => j._id === a.job) || null }));
-  },
-  updateApplicationStatus(id, { status }) {
-    const store = readStore();
-    const app = store.applications.find((a) => a._id === id);
-    if (app) {
-      app.status = status;
-      writeStore(store);
-    }
-    return app;
-  },
-  listPartnerships(params = {}) {
-    const list = readStore().partnerships;
-    return params.type ? list.filter((p) => p.type === params.type) : list;
-  },
-  createPartnership(payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const p = { _id: genId('part'), status: 'PROSPECT', studentRecords: [], trainingBatches: [], placementReports: [], agreements: [], ...payload, createdAt: new Date().toISOString() };
-    store.partnerships.unshift(p);
-    logDemoActivity(store, 'PARTNERSHIP_CREATED', admin.fullName, admin.role, `${admin.fullName} added ${p.type} partnership: ${p.organizationName}`);
-    writeStore(store);
-    return p;
-  },
-  updatePartnership(id, payload) {
-    const store = readStore();
-    const p = store.partnerships.find((x) => x._id === id);
-    if (p) {
-      Object.assign(p, payload);
-      writeStore(store);
-    }
-    return p;
-  },
-  addPartnershipRecord(id, body) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const p = store.partnerships.find((x) => x._id === id);
-    if (!p) throw new Error('Partnership not found');
-    applyOperationalRecord(p, body);
-    logDemoActivity(store, `PARTNERSHIP_${body.recordType}_ADDED`, admin.fullName, admin.role, `${admin.fullName} added ${body.recordType} on ${p.organizationName}`);
-    writeStore(store);
-    return p;
-  },
-  listDeals(params = {}) {
-    const store = readStore();
-    let list = [...(store.deals || [])];
-    if (params.stage && params.stage !== 'ALL') list = list.filter((d) => d.stage === params.stage);
-    if (params.vertical && params.vertical !== 'ALL') list = list.filter((d) => d.vertical === params.vertical);
-    return list.map((d) => ({
-      ...d,
-      assignedFounder: d.assignedFounder ? store.admins.find((a) => a._id === d.assignedFounder) || null : null,
-    }));
-  },
-  createDeal(payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const deal = {
-      _id: genId('deal'),
-      referenceId: genRef('DEAL'),
-      stage: payload.stage || 'ENQUIRY',
-      proposedValue: Number(payload.proposedValue) || 0,
-      assignedFounder: payload.assignedFounder || admin._id,
-      ...payload,
-      stageHistory: [{ _id: genId('dh'), stage: payload.stage || 'ENQUIRY', note: payload.note || `Created by ${admin.fullName}`, changedByName: admin.fullName, changedAt: new Date().toISOString() }],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    if (!Array.isArray(store.deals)) store.deals = [];
-    store.deals.unshift(deal);
-    logDemoActivity(store, 'DEAL_CREATED', admin.fullName, admin.role, `${admin.fullName} created deal "${deal.title}"`);
-    writeStore(store);
-    return { ...deal, assignedFounder: store.admins.find((a) => a._id === deal.assignedFounder) || null };
-  },
-  promoteEnquiryToDeal(enquiryId) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const enq = store.enquiries.find((e) => e._id === enquiryId);
-    if (!enq) throw new Error('Enquiry not found');
-    const existing = (store.deals || []).find((d) => d.linkedEnquiry === enq._id);
-    if (existing) return existing;
-    const vertical = enq.category === 'TRAINING' ? 'TRAINING' : enq.category === 'CORPORATE' ? 'PLACEMENT' : enq.category === 'COLLEGE' ? 'INDUSTRY_CONNECT' : 'TRAINING';
-    const clientType = enq.category === 'COLLEGE' ? 'COLLEGE' : enq.category === 'CORPORATE' ? 'CORPORATE' : 'STUDENT_COHORT';
-    const deal = {
-      _id: genId('deal'),
-      referenceId: genRef('DEAL'),
-      title: `${enq.organizationName || enq.contactName} — ${enq.category} Engagement`,
-      vertical,
-      clientType,
-      organizationName: enq.organizationName || '',
-      contactName: enq.contactName,
-      email: enq.email,
-      phone: enq.phone,
-      stage: 'LEAD',
-      proposedValue: 0,
-      linkedEnquiry: enq._id,
-      assignedFounder: enq.assignedTo || admin._id,
-      nextTask: 'Initial discovery discussion',
-      stageHistory: [
-        { _id: genId('dh'), stage: 'ENQUIRY', note: `Originated from ${enq.referenceId}`, changedByName: admin.fullName, changedAt: new Date().toISOString() },
-        { _id: genId('dh'), stage: 'LEAD', note: `Promoted by ${admin.fullName}`, changedByName: admin.fullName, changedAt: new Date().toISOString() },
+  createEnquiry(category, payload, source = 'PUBLIC_WEBSITE', portalUser = null) {
+    const store = loadStore();
+    const referenceId = genRef('ENQ');
+    const enq = {
+      _id: genId('enq'),
+      referenceId,
+      category,
+      status: 'NEW',
+      contactName: payload.contactPerson || payload.fullName || 'Enquiry Contact',
+      email: (payload.officialEmail || payload.email || '').toLowerCase(),
+      phone: payload.phone || payload.mobile || '',
+      organizationName: payload.companyName || payload.institutionName || payload.collegeName || payload.organizationName || '',
+      industry: payload.industry || '',
+      serviceRequired: payload.serviceRequired || payload.interestedService || payload.partnershipInterest || '',
+      message: payload.message || '',
+      source,
+      submittedByPortalUser: portalUser?._id || null,
+      assignedTo: null,
+      notes: [],
+      statusHistory: [
+        {
+          status: 'NEW',
+          note: 'Enquiry logged in interactive preview mode.',
+          changedByName: 'System',
+          changedAt: new Date().toISOString(),
+        },
       ],
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
-    if (!Array.isArray(store.deals)) store.deals = [];
-    store.deals.unshift(deal);
-    logDemoActivity(store, 'DEAL_PROMOTED_FROM_ENQUIRY', admin.fullName, admin.role, `${admin.fullName} promoted ${enq.referenceId} to ${deal.referenceId}`);
-    writeStore(store);
-    return deal;
-  },
-  updateDeal(id, payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const deal = (store.deals || []).find((d) => d._id === id);
-    if (!deal) throw new Error('Deal not found');
-    const changed = payload.stage && payload.stage !== deal.stage;
-    Object.assign(deal, payload, { updatedAt: new Date().toISOString() });
-    if (changed || payload.note) {
-      if (!Array.isArray(deal.stageHistory)) deal.stageHistory = [];
-      deal.stageHistory.push({ _id: genId('dh'), stage: deal.stage, note: payload.note || `Moved to ${deal.stage}`, changedByName: admin.fullName, changedAt: new Date().toISOString() });
-    }
-    logDemoActivity(store, 'DEAL_STAGE_UPDATED', admin.fullName, admin.role, `${admin.fullName} updated deal ${deal.referenceId} (${deal.stage})`);
-    writeStore(store);
-    return { ...deal, assignedFounder: store.admins.find((a) => a._id === deal.assignedFounder) || null };
-  },
-  getFinanceSummary() {
-    return computeDemoFinancialSummary(readStore().transactions || []);
-  },
-  listTransactions(params = {}) {
-    let list = [...(readStore().transactions || [])];
-    if (params.type && params.type !== 'ALL') list = list.filter((t) => t.type === params.type);
-    if (params.category && params.category !== 'ALL') list = list.filter((t) => t.category === params.category);
-    if (params.paymentStatus && params.paymentStatus !== 'ALL') list = list.filter((t) => t.paymentStatus === params.paymentStatus);
-    return list;
-  },
-  createTransaction(payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const amount = Number(payload.amount) || 0;
-    const isSettled = payload.paymentStatus === 'RECEIVED' || payload.paymentStatus === 'PAID';
-    const tx = {
-      _id: genId('fin'),
-      transactionCode: genRef('FIN'),
-      currency: 'INR',
-      ...payload,
-      amount,
-      paidAmount: isSettled ? amount : Math.min(amount, Math.max(0, Number(payload.paidAmount) || 0)),
-      transactionDate: payload.transactionDate || new Date().toISOString(),
-      recordedBy: admin._id,
-      recordedByName: admin.fullName,
-      createdAt: new Date().toISOString(),
-    };
-    if (!Array.isArray(store.transactions)) store.transactions = [];
-    store.transactions.unshift(tx);
-    logDemoActivity(store, 'TRANSACTION_RECORDED', admin.fullName, admin.role, `${admin.fullName} recorded ${tx.type} (${tx.category}) INR ${tx.amount}`);
-    writeStore(store);
-    return tx;
-  },
-  updateTransaction(id, payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const tx = (store.transactions || []).find((t) => t._id === id);
-    if (!tx) throw new Error('Transaction not found');
-    Object.assign(tx, payload);
-    if (tx.paymentStatus === 'RECEIVED' || tx.paymentStatus === 'PAID') tx.paidAmount = tx.amount;
-    else if ((tx.paymentStatus === 'PENDING' || tx.paymentStatus === 'OVERDUE') && payload.paidAmount === undefined) tx.paidAmount = 0;
-    logDemoActivity(store, 'TRANSACTION_UPDATED', admin.fullName, admin.role, `${admin.fullName} updated ${tx.transactionCode} to ${tx.paymentStatus}`);
-    writeStore(store);
-    return tx;
-  },
-  deleteTransaction(id) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const tx = (store.transactions || []).find((t) => t._id === id);
-    store.transactions = (store.transactions || []).filter((t) => t._id !== id);
-    if (tx) logDemoActivity(store, 'TRANSACTION_DELETED', admin.fullName, admin.role, `${admin.fullName} deleted ${tx.transactionCode}`);
-    writeStore(store);
-    return { ok: true };
-  },
-  listCandidates() {
-    const store = readStore();
-    return store.portalUsers.filter((u) => u.role === 'STUDENT').map((s) => ({
-      ...s,
-      registrations: store.registrations.filter((r) => r.portalUser === s._id).map((r) => ({ ...r, course: store.courses.find((c) => c._id === r.course) || null })),
-      applications: store.applications.filter((a) => a.portalUser === s._id).map((a) => ({ ...a, job: store.jobs.find((j) => j._id === a.job) || null })),
-    }));
-  },
-  issueCertificate(candidateId, { title, courseId }) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const student = store.portalUsers.find((u) => u._id === candidateId);
-    if (!student) throw new Error('Candidate not found');
-    if (!Array.isArray(student.certificates)) student.certificates = [];
-    student.certificates.push({
-      _id: genId('cert'),
-      title,
-      courseId: courseId || null,
-      certificateCode: genRef('CERT'),
-      issuedAt: new Date().toISOString(),
-      issuedByName: admin.fullName,
+    store.enquiries.unshift(enq);
+    addLog(store, {
+      actorName: enq.contactName,
+      actorRole: category,
+      action: 'ENQUIRY_CREATED',
+      targetType: 'Enquiry',
+      targetId: enq.referenceId,
+      summary: `New ${category} enquiry ${enq.referenceId} from ${enq.organizationName || enq.contactName}`,
     });
-    logDemoActivity(store, 'CERTIFICATE_ISSUED', admin.fullName, admin.role, `${admin.fullName} issued certificate "${title}" to ${student.fullName}`);
-    writeStore(store);
-    return student;
+    saveStore(store);
+    return {
+      ok: true,
+      referenceId,
+      enquiry: enq,
+      emailStatus: { foundersNotified: false, confirmationSent: false },
+      isPreviewMode: true,
+    };
   },
-  exportReport(type) {
-    const store = readStore();
-    const date = new Date().toISOString().slice(0, 10);
-    if (type === 'deals') {
-      downloadCsvFile(
-        `mmcg-deals-pipeline-${date}.csv`,
-        ['Reference ID', 'Title', 'Vertical', 'Client Type', 'Organization', 'Contact', 'Stage', 'Proposed Value (INR - Not Revenue)', 'Next Task'],
-        (store.deals || []).map((d) => [d.referenceId, d.title, d.vertical, d.clientType, d.organizationName, d.contactName, d.stage, d.proposedValue || 0, d.nextTask || ''])
-      );
-    } else if (type === 'finance') {
-      downloadCsvFile(
-        `mmcg-financial-ledger-${date}.csv`,
-        ['Code', 'Invoice No', 'Type', 'Category', 'Client / Vendor', 'Amount (INR)', 'Paid Amount (INR)', 'Status', 'Method', 'Date', 'Recorded By', 'Notes'],
-        (store.transactions || []).map((t) => [t.transactionCode, t.invoiceNumber || '', t.type, t.category, t.clientOrVendorName, t.amount, t.paidAmount, t.paymentStatus, t.paymentMethod || '', String(t.transactionDate).slice(0, 10), t.recordedByName || '', t.notes || ''])
-      );
-    } else if (type === 'candidates') {
-      downloadCsvFile(
-        `mmcg-candidates-${date}.csv`,
-        ['Full Name', 'Email', 'Phone', 'College', 'Degree', 'Branch', 'Grad Year', 'CGPA/%', 'Skills', 'Certificates', 'Status'],
-        store.portalUsers.filter((u) => u.role === 'STUDENT').map((s) => [s.fullName, s.email, s.phone, s.organizationName, s.academicInfo?.degree || '', s.academicInfo?.branch || '', s.academicInfo?.graduationYear || '', s.academicInfo?.cgpaOrPercentage || '', (s.skills || []).join('; '), (s.certificates || []).length, s.accountStatus])
-      );
-    }
-  },
-  listUsers() {
-    const store = readStore();
-    return { admins: store.admins, portalUsers: store.portalUsers };
-  },
-  createAdminUser(payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const nextAdmin = {
-      _id: genId('adm'),
+  createApplication(type, payload) {
+    const store = loadStore();
+    const job = payload.jobId ? store.jobs.find((j) => j._id === payload.jobId) : null;
+    const referenceId = genRef('APP');
+    const app = {
+      _id: genId('app'),
+      referenceId,
+      job: job ? { _id: job._id, title: job.title, companyName: job.companyName, location: job.location, mode: job.mode, department: job.department } : null,
+      jobId: job?._id || null,
+      portalUser: null,
+      type: type || 'PLACEMENT',
       fullName: payload.fullName,
-      email: payload.email.trim().toLowerCase(),
-      role: 'SUPER_ADMIN',
-      title: payload.title || 'Co-Founder & Super Admin',
-      isActive: true,
+      email: (payload.email || '').toLowerCase(),
+      mobile: payload.mobile,
+      qualification: payload.qualification || '',
+      roleInterest: payload.roleInterest || job?.title || '',
+      experience: payload.experience || '',
+      skills: payload.skills || [],
+      resumeUrl: payload.resumeUrl || '',
+      resumeFileName: '',
+      message: payload.message || '',
+      status: 'APPLIED',
+      interviews: [],
+      placement: null,
+      statusHistory: [
+        { status: 'APPLIED', note: 'Free candidate application submitted.', changedByLabel: payload.fullName, changedAt: new Date().toISOString() },
+      ],
       createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
-    store.admins.push(nextAdmin);
-    logDemoActivity(store, 'ADMIN_CREATED', admin.fullName, admin.role, `${admin.fullName} added Super Admin ${nextAdmin.fullName}`);
-    writeStore(store);
-    return nextAdmin;
+    store.applications.unshift(app);
+    addLog(store, {
+      actorName: app.fullName,
+      actorRole: 'CANDIDATE',
+      action: 'APPLICATION_SUBMITTED',
+      targetType: 'JobApplication',
+      targetId: referenceId,
+      summary: `Free application ${referenceId} submitted for ${job?.title || app.roleInterest || 'Open Role'}`,
+    });
+    saveStore(store);
+    return { ok: true, referenceId, isPreviewMode: true };
   },
-  updatePortalUserStatus(id, accountStatus) {
-    const store = readStore();
-    const u = store.portalUsers.find((x) => x._id === id);
-    if (u) {
-      u.accountStatus = accountStatus;
-      writeStore(store);
+  trackApplication(referenceId) {
+    const store = loadStore();
+    const clean = String(referenceId || '').trim().toUpperCase();
+    const app = store.applications.find((a) => a.referenceId.toUpperCase() === clean);
+    if (!app) {
+      return { found: false, isPreviewMode: true, message: `No application found with ID "${clean}".` };
     }
-    return u;
-  },
-  listActivityLogs() {
-    const logs = readStore().activities;
-    return { logs, pagination: { page: 1, limit: 50, total: logs.length, pages: 1 } };
+    return {
+      found: true,
+      isPreviewMode: true,
+      data: {
+        referenceId: app.referenceId,
+        type: app.type,
+        status: app.status,
+        jobTitle: app.job?.title || app.roleInterest || null,
+        companyName: app.job?.companyName || null,
+        interviewsScheduled: (app.interviews || []).length,
+        submittedAt: app.createdAt,
+        updatedAt: app.updatedAt || app.createdAt,
+        history: app.statusHistory || [],
+      },
+    };
   },
 };
 
-/* ========================
-   STAKEHOLDER PORTAL DEMO
-   ======================== */
+/* ============================================================
+   PORTAL DEMO METHODS (Candidate & Employer Only)
+   ============================================================ */
 export const demoPortal = {
   register(payload) {
-    const store = readStore();
-    const email = payload.email.trim().toLowerCase();
-    const existing = store.portalUsers.find((u) => u.email === email);
-    if (existing) {
-      const err = new Error('An account with this email already exists. Please sign in instead.');
-      err.response = { status: 409, data: { message: err.message } };
+    const store = loadStore();
+    const email = (payload.email || '').trim().toLowerCase();
+    if (store.portalUsers.some((u) => u.email === email)) {
+      const err = new Error('Account already exists.');
+      err.response = { status: 409, data: { message: 'An account with this email already exists.' } };
       throw err;
     }
+    const role = normalizeRole(payload.role);
     const user = {
       _id: genId('pu'),
       fullName: payload.fullName,
       email,
-      role: payload.role,
+      role,
       phone: payload.phone || '',
       organizationName: payload.organizationName || '',
       location: payload.location || '',
       qualification: payload.qualification || '',
       industry: payload.industry || '',
-      skills: [],
+      headline: '',
+      totalExperience: '',
+      currentCtc: '',
+      expectedCtc: '',
+      noticePeriod: '',
+      skills: payload.skills || [],
       resumeUrl: '',
+      resumeFile: null,
+      academicInfo: { institution: '', degree: payload.qualification || '', branch: '', graduationYear: '', cgpaOrPercentage: '' },
+      workExperience: [],
+      notifications: [
+        {
+          _id: genId('notif'),
+          title: role === 'EMPLOYER' ? 'Welcome to MMCG Employer Portal' : 'Welcome to MMCG Candidate Portal',
+          message: role === 'EMPLOYER'
+            ? 'Submit job mandates, shortlist applicants, and manage recruitment agreements & invoices.'
+            : 'Upload your resume (PDF/DOCX) and apply to published jobs at zero cost.',
+          type: 'SYSTEM',
+          read: false,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      companyMetadata: { companySize: '', website: '', hiringFocus: '' },
       accountStatus: 'ACTIVE',
       createdAt: new Date().toISOString(),
     };
     store.portalUsers.unshift(user);
-    logDemoActivity(store, 'PORTAL_USER_REGISTERED', user.fullName, user.role, `Demo ${user.role} account created`);
-    writeStore(store);
-    return { token: `${DEMO_TOKEN_PORTAL_PREFIX}${user._id}`, user, isDemo: true };
+    if (role === 'EMPLOYER') {
+      store.partnerships.unshift({
+        _id: genId('comp'),
+        type: 'CORPORATE',
+        organizationName: user.organizationName || user.fullName,
+        contactPerson: user.fullName,
+        officialEmail: user.email,
+        phone: user.phone,
+        location: user.location,
+        industry: user.industry,
+        status: 'PROSPECT',
+        portalUser: user._id,
+        contacts: [{ _id: genId('cnt'), name: user.fullName, email: user.email, phone: user.phone, designation: 'Primary Contact', isPrimary: true }],
+        hiringRequirements: [],
+        agreements: [],
+        createdAt: new Date().toISOString(),
+      });
+    }
+    saveStore(store);
+    return { token: `${DEMO_TOKEN_PORTAL_PREFIX}${user._id}`, user };
   },
-  login(email, password) {
-    const store = readStore();
-    const user = store.portalUsers.find((u) => u.email === email.trim().toLowerCase());
-    if (!user || !password) {
-      const err = new Error('Use a demo portal account (student@demo.mmcg, college@demo.mmcg, industry@demo.mmcg) or create one.');
-      err.response = { status: 401, data: { message: err.message } };
+  login(email, _password) {
+    const store = loadStore();
+    const clean = (email || '').trim().toLowerCase();
+    const user = store.portalUsers.find((u) => u.email === clean);
+    if (!user) {
+      const err = new Error('Invalid credentials.');
+      err.response = { status: 401, data: { message: 'Account not found. Try candidate@demo.mmcg or employer@demo.mmcg, or create a free account.' } };
       throw err;
     }
-    return { token: `${DEMO_TOKEN_PORTAL_PREFIX}${user._id}`, user, isDemo: true };
+    return { token: `${DEMO_TOKEN_PORTAL_PREFIX}${user._id}`, user };
   },
   getMe() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    if (!user) throw new Error('No active demo portal session');
-    return user;
+    const store = loadStore();
+    return getActivePortalUser(store);
   },
   updateProfile(updates) {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    if (!user) throw new Error('No active demo portal session');
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user) throw new Error('Not signed in');
     Object.assign(user, updates);
-    writeStore(store);
+    saveStore(store);
     return user;
   },
-  studentOverview() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const regs = store.registrations.filter((r) => r.portalUser === user?._id);
-    const apps = store.applications.filter((a) => a.portalUser === user?._id);
-    const enqs = store.enquiries.filter((e) => e.submittedByPortalUser === user?._id);
-    return { stats: { enrollmentsCount: regs.length, applicationsCount: apps.length, enquiriesCount: enqs.length }, recentRegistrations: regs, recentApplications: apps };
-  },
-  studentRegistrations() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    return store.registrations
-      .filter((r) => r.portalUser === user?._id)
-      .map((r) => ({ ...r, course: store.courses.find((c) => c._id === r.course) || null }));
-  },
-  enrollCourse({ courseId }) {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const course = store.courses.find((c) => c._id === courseId);
-    const reg = {
-      _id: genId('reg'),
-      referenceId: genRef('TRN'),
-      course: courseId,
-      portalUser: user?._id,
-      fullName: user?.fullName,
-      email: user?.email,
-      collegeName: user?.organizationName || '',
-      status: 'REGISTERED',
-      completedModules: [],
-      createdAt: new Date().toISOString(),
+  uploadResume(payload) {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user) throw new Error('Not signed in');
+    const size = Math.floor(((payload.data || '').length * 3) / 4);
+    user.resumeFile = {
+      fileName: payload.fileName,
+      mimeType: payload.mimeType,
+      size,
+      uploadedAt: new Date().toISOString(),
+      data: payload.data,
     };
-    store.registrations.unshift(reg);
-    logDemoActivity(store, 'COURSE_ENROLLED', user?.fullName || 'Student', 'STUDENT', `Enrolled in "${course?.title}"`);
-    writeStore(store);
-    return { ...reg, course };
+    addLog(store, {
+      actorName: user.fullName,
+      actorRole: 'CANDIDATE',
+      action: 'RESUME_UPLOADED',
+      summary: `Candidate uploaded resume "${payload.fileName}"`,
+    });
+    saveStore(store);
+    return { resumeFile: user.resumeFile };
   },
-  toggleCourseModule(registrationId, moduleIndex) {
-    const store = readStore();
-    const reg = store.registrations.find((r) => r._id === registrationId);
-    if (!reg) return [];
-    const current = Array.isArray(reg.completedModules) ? [...reg.completedModules] : [];
-    const idx = current.indexOf(moduleIndex);
-    if (idx >= 0) current.splice(idx, 1);
-    else current.push(moduleIndex);
-    current.sort((a, b) => a - b);
-    reg.completedModules = current;
-    writeStore(store);
-    return current;
+  candidateOverview() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user) return { stats: {}, recentApplications: [], placements: [] };
+    const apps = store.applications.filter((a) => a.portalUser === user._id || a.email === user.email);
+    const placements = store.placements
+      .filter((p) => p.candidate === user._id || p.candidateEmail === user.email)
+      .map(({ placementCode, companyName, jobTitle, joiningDate, placementStatus, verifiedAt }) => ({
+        placementCode, companyName, jobTitle, joiningDate, placementStatus, verifiedAt,
+      }));
+    const interviewsCount = apps.reduce((s, a) => s + (a.interviews || []).filter((i) => i.status === 'SCHEDULED' || i.status === 'RESCHEDULED').length, 0);
+    return {
+      stats: {
+        profileCompletion: computeProfileCompletion(user),
+        applicationsCount: apps.length,
+        shortlistedCount: apps.filter((a) => ['SHORTLISTED', 'INTERVIEW_SCHEDULED', 'INTERVIEWED', 'SELECTED', 'PLACED'].includes(a.status)).length,
+        interviewsCount,
+        placementsCount: placements.filter((p) => p.placementStatus === 'VERIFIED_PLACED').length,
+        unreadNotifications: (user.notifications || []).filter((n) => !n.read).length,
+      },
+      recentApplications: apps.slice(0, 5),
+      placements,
+    };
   },
-  studentApplications() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    return store.applications
-      .filter((a) => a.portalUser === user?._id)
-      .map((a) => ({ ...a, job: store.jobs.find((j) => j._id === a.job) || null }));
+  candidateApplications() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user) return [];
+    return store.applications.filter((a) => a.portalUser === user._id || a.email === user.email);
   },
-  applyToJob({ jobId }) {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const job = store.jobs.find((j) => j._id === jobId);
+  applyToJob(payload) {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    const job = store.jobs.find((j) => j._id === payload.jobId);
+    if (!job) throw new Error('Job not found');
+    const dup = store.applications.find((a) => a.jobId === job._id && (a.portalUser === user._id || a.email === user.email));
+    if (dup) {
+      const err = new Error('Already applied.');
+      err.response = { status: 409, data: { message: `You have already applied to this role (Ref: ${dup.referenceId}).` } };
+      throw err;
+    }
     const app = {
       _id: genId('app'),
       referenceId: genRef('APP'),
-      job: jobId,
-      portalUser: user?._id,
-      type: job?.type === 'INTERNSHIP' ? 'INTERNSHIP' : 'PLACEMENT',
-      fullName: user?.fullName,
-      email: user?.email,
-      mobile: user?.phone || '',
-      qualification: user?.qualification || '',
+      job: { _id: job._id, title: job.title, companyName: job.companyName, location: job.location, mode: job.mode, department: job.department, salaryRange: job.salaryRange },
+      jobId: job._id,
+      portalUser: user._id,
+      type: job.employmentType === 'INTERNSHIP' ? 'INTERNSHIP' : 'PLACEMENT',
+      fullName: user.fullName,
+      email: user.email,
+      mobile: user.phone || 'Not provided',
+      qualification: payload.qualification || user.qualification || '',
+      roleInterest: job.title,
+      experience: payload.experience || user.totalExperience || '',
+      skills: payload.skills || user.skills || [],
+      resumeUrl: payload.resumeUrl || user.resumeUrl || '',
+      resumeFileName: user.resumeFile?.fileName || '',
+      message: payload.message || '',
       status: 'APPLIED',
+      interviews: [],
+      placement: null,
+      statusHistory: [
+        { status: 'APPLIED', note: 'Free application submitted via Candidate Portal.', changedByLabel: user.fullName, changedAt: new Date().toISOString() },
+      ],
       createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     store.applications.unshift(app);
-    logDemoActivity(store, 'PORTAL_JOB_APPLIED', user?.fullName || 'Student', 'STUDENT', `Applied to "${job?.title}"`);
-    writeStore(store);
-    return { ...app, job };
-  },
-  userEnquiries() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    return store.enquiries.filter((e) => e.submittedByPortalUser === user?._id);
-  },
-  collegeOverview() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    return {
-      stats: {
-        partnershipsCount: store.partnerships.filter((p) => p.portalUser === user?._id).length,
-        enquiriesCount: store.enquiries.filter((e) => e.submittedByPortalUser === user?._id).length,
-        openDrivesCount: store.jobs.filter((j) => j.status === 'OPEN').length,
-        availableCoursesCount: store.courses.length,
-      },
-    };
-  },
-  collegePartnerships() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    return store.partnerships.filter((p) => p.portalUser === user?._id && p.type === 'COLLEGE');
-  },
-  requestCollegePartnership(payload) {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const part = { _id: genId('part'), type: 'COLLEGE', status: 'PROSPECT', officialEmail: user?.email, portalUser: user?._id, studentRecords: [], trainingBatches: [], placementReports: [], agreements: [], ...payload, createdAt: new Date().toISOString() };
-    store.partnerships.unshift(part);
-    logDemoActivity(store, 'COLLEGE_PARTNERSHIP_REQUESTED', user?.fullName || 'College', 'COLLEGE', `Requested partnership: ${part.organizationName}`);
-    writeStore(store);
-    return part;
-  },
-  addCollegePartnershipRecord(id, body) {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const part = store.partnerships.find((p) => p._id === id && p.portalUser === user?._id);
-    if (!part) throw new Error('Partnership not found');
-    applyOperationalRecord(part, body);
-    writeStore(store);
-    return part;
-  },
-  collegePrograms() {
-    const store = readStore();
-    return { courses: store.courses, openDrives: store.jobs.filter((j) => j.status === 'OPEN') };
-  },
-  industryOverview() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const jobs = store.jobs.filter((j) => j.postedByPortalUser === user?._id);
-    const ids = new Set(jobs.map((j) => j._id));
-    const apps = store.applications.filter((a) => ids.has(a.job));
-    return {
-      stats: {
-        totalJobsCount: jobs.length,
-        activeJobsCount: jobs.filter((j) => j.status === 'OPEN').length,
-        totalApplicants: apps.length,
-        shortlistedCount: apps.filter((a) => ['SHORTLISTED', 'INTERVIEW', 'SELECTED'].includes(a.status)).length,
-        enquiriesCount: store.enquiries.filter((e) => e.submittedByPortalUser === user?._id).length,
-      },
-    };
-  },
-  industryJobs() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    return store.jobs.filter((j) => j.postedByPortalUser === user?._id);
-  },
-  postIndustryJob(payload) {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const job = { _id: genId('job'), status: 'OPEN', postedByPortalUser: user?._id, ...payload, createdAt: new Date().toISOString() };
-    store.jobs.unshift(job);
-    logDemoActivity(store, 'INDUSTRY_JOB_POSTED', user?.fullName || 'HR', 'INDUSTRY', `Posted "${job.title}"`);
-    writeStore(store);
-    return job;
-  },
-  updateIndustryJob(id, payload) {
-    const store = readStore();
-    const job = store.jobs.find((j) => j._id === id);
-    if (job) {
-      Object.assign(job, payload);
-      writeStore(store);
-    }
-    return job;
-  },
-  industryApplications() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const ids = new Set(store.jobs.filter((j) => j.postedByPortalUser === user?._id).map((j) => j._id));
-    return store.applications
-      .filter((a) => ids.has(a.job))
-      .map((a) => ({ ...a, job: store.jobs.find((j) => j._id === a.job) || null }));
-  },
-  updateIndustryApplicationStatus(id, { status }) {
-    const store = readStore();
-    const app = store.applications.find((a) => a._id === id);
-    if (app) {
-      app.status = status;
-      writeStore(store);
-    }
+    addLog(store, {
+      actorName: user.fullName,
+      actorRole: 'CANDIDATE',
+      action: 'PORTAL_JOB_APPLIED',
+      targetId: app.referenceId,
+      summary: `Candidate applied free to "${job.title}" (${job.companyName})`,
+    });
+    saveStore(store);
     return app;
   },
-  industryPartnerships() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    return store.partnerships.filter((p) => p.portalUser === user?._id && p.type === 'CORPORATE');
+  candidateInterviews() {
+    const apps = this.candidateApplications();
+    const out = [];
+    for (const app of apps) {
+      for (const r of app.interviews || []) {
+        out.push({
+          ...r,
+          applicationId: app._id,
+          referenceId: app.referenceId,
+          jobTitle: app.job?.title || app.roleInterest,
+          companyName: app.job?.companyName || 'Employer',
+        });
+      }
+    }
+    return out;
+  },
+  candidatePlacements() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user) return [];
+    return store.placements
+      .filter((p) => p.candidate === user._id || p.candidateEmail === user.email)
+      .map(({ placementCode, companyName, jobTitle, joiningDate, placementStatus, verifiedAt, notes }) => ({
+        placementCode, companyName, jobTitle, joiningDate, placementStatus, verifiedAt, notes,
+      }));
+  },
+  candidateNotifications() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    return [...(user?.notifications || [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  },
+  markAllNotificationsRead() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user) return;
+    for (const n of user.notifications || []) n.read = true;
+    saveStore(store);
+  },
+  userEnquiries() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user) return [];
+    return store.enquiries.filter((e) => e.submittedByPortalUser === user._id || e.email === user.email);
+  },
+  employerOverview() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    const jobs = this.employerJobs();
+    const jobIds = jobs.map((j) => j._id);
+    const apps = store.applications.filter((a) => jobIds.includes(a.jobId));
+    const orgLower = (user?.organizationName || '').toLowerCase();
+    const placements = store.placements.filter((p) => (p.companyName || '').toLowerCase() === orgLower);
+    const agreements = store.agreements.filter((a) => (a.companyName || '').toLowerCase() === orgLower);
+    return {
+      stats: {
+        activeJobs: jobs.filter((j) => ['PUBLISHED', 'OPEN'].includes(j.status)).length,
+        totalJobs: jobs.length,
+        applicationsCount: apps.length,
+        shortlistedCount: apps.filter((a) => ['SHORTLISTED', 'INTERVIEW_SCHEDULED', 'INTERVIEWED', 'SELECTED', 'PLACED'].includes(a.status)).length,
+        verifiedPlacements: placements.filter((p) => p.placementStatus === 'VERIFIED_PLACED').length,
+        activeAgreements: agreements.filter((a) => a.status === 'ACTIVE').length,
+        enquiriesCount: this.userEnquiries().length,
+      },
+    };
+  },
+  employerJobs() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user) return [];
+    const orgLower = (user.organizationName || '').toLowerCase();
+    return store.jobs.filter((j) => j.postedByPortalUser === user._id || (orgLower && (j.companyName || '').toLowerCase() === orgLower));
+  },
+  postEmployerJob(payload) {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    const job = {
+      _id: genId('job'),
+      ...payload,
+      companyName: payload.companyName || user?.organizationName || user?.fullName || 'Employer',
+      employmentType: payload.employmentType || 'FULL_TIME',
+      type: payload.employmentType || 'FULL_TIME',
+      stipendOrCtc: payload.salaryRange || '',
+      eligibility: payload.qualification || '',
+      status: payload.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
+      postedByPortalUser: user?._id || null,
+      createdAt: new Date().toISOString(),
+    };
+    store.jobs.unshift(job);
+    addLog(store, {
+      actorName: user?.fullName || 'Employer',
+      actorRole: 'EMPLOYER',
+      action: 'EMPLOYER_JOB_CREATED',
+      summary: `Employer submitted job "${job.title}" (${job.companyName})`,
+    });
+    saveStore(store);
+    return job;
+  },
+  employerApplications() {
+    const store = loadStore();
+    const jobIds = this.employerJobs().map((j) => j._id);
+    return store.applications.filter((a) => jobIds.includes(a.jobId));
+  },
+  updateEmployerAppStatus(id, payload) {
+    return demoAdmin.updateApplicationStatus(id, payload);
+  },
+  employerAgreements() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    const orgLower = (user?.organizationName || '').toLowerCase();
+    return store.agreements.filter((a) => (a.companyName || '').toLowerCase() === orgLower);
+  },
+  employerPlacements() {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    const orgLower = (user?.organizationName || '').toLowerCase();
+    return store.placements.filter((p) => (p.companyName || '').toLowerCase() === orgLower);
   },
 };
 
-/* ========================
-   RAZORPAY PAYMENTS DEMO (TEST MODE ONLY)
-   ======================== */
+/* ============================================================
+   EQUAL 4-FOUNDER SUPER_ADMIN DEMO METHODS
+   ============================================================ */
+export const demoAdmin = {
+  login(email, _password) {
+    const store = loadStore();
+    const clean = (email || '').trim().toLowerCase();
+    const admin = store.admins.find((a) => a.email === clean) || store.admins[0];
+    return { token: `${DEMO_TOKEN_ADMIN_PREFIX}${admin._id}`, admin };
+  },
+  getMe() {
+    return getActiveAdmin(loadStore());
+  },
+  listFounders() {
+    return loadStore().admins;
+  },
+  getAnalytics() {
+    const store = loadStore();
+    const statusMap = {};
+    for (const e of store.enquiries) statusMap[e.status] = (statusMap[e.status] || 0) + 1;
+    const appMap = {};
+    for (const a of store.applications) appMap[a.status] = (appMap[a.status] || 0) + 1;
+    const scheduledInterviews = store.applications.reduce(
+      (sum, a) => sum + (a.interviews || []).filter((i) => i.status === 'SCHEDULED' || i.status === 'RESCHEDULED').length,
+      0
+    );
+    const pendingInvoices = store.invoices.filter((i) => ['PENDING', 'PARTIALLY_PAID'].includes(i.status));
+    const pendingTasks = pendingInvoices.slice(0, 5).map((inv) => ({
+      id: `inv-${inv._id}`,
+      kind: 'INVOICE',
+      title: `Pending invoice: ${inv.invoiceNumber} — ${inv.organizationName}`,
+      meta: `Balance ₹${Math.max(0, (inv.totalAmount || 0) - (inv.paidAmount || 0)).toLocaleString('en-IN')}`,
+      to: '/admin/payments',
+    }));
+
+    return {
+      kpis: {
+        publishedJobs: store.jobs.filter((j) => ['PUBLISHED', 'OPEN'].includes(j.status)).length,
+        totalJobs: store.jobs.length,
+        totalApplications: store.applications.length,
+        shortlistedCount: (appMap.SHORTLISTED || 0) + (appMap.INTERVIEW_SCHEDULED || 0) + (appMap.INTERVIEWED || 0) + (appMap.SELECTED || 0) + (appMap.PLACED || 0),
+        scheduledInterviews,
+        verifiedPlacements: store.placements.filter((p) => p.placementStatus === 'VERIFIED_PLACED').length,
+        activeCompanies: store.partnerships.filter((p) => p.type === 'CORPORATE').length,
+        activeAgreements: store.agreements.filter((a) => a.status === 'ACTIVE').length,
+        candidatesCount: store.portalUsers.filter((u) => normalizeRole(u.role) === 'CANDIDATE').length,
+        totalEnquiries: store.enquiries.length,
+        newEnquiries: statusMap.NEW || 0,
+        pendingEnquiries: (statusMap.ASSIGNED || 0) + (statusMap.FOLLOW_UP || 0),
+        contactedLeads: statusMap.CONTACTED || 0,
+        convertedLeads: statusMap.CONVERTED || 0,
+        closedEnquiries: statusMap.CLOSED || 0,
+      },
+      applicationBreakdown: Object.entries(appMap).map(([status, count]) => ({ status, count })),
+      financialSummary: computeFinanceSummary(store),
+      founders: store.admins,
+      recentEnquiries: store.enquiries.slice(0, 6),
+      recentActivities: store.activityLogs.slice(0, 10),
+      pendingTasks,
+    };
+  },
+  listEnquiries(params = {}) {
+    const store = loadStore();
+    const list = store.enquiries.filter((e) => {
+      if (params.category && params.category !== 'ALL' && e.category !== params.category) return false;
+      if (params.status && params.status !== 'ALL' && e.status !== params.status) return false;
+      if (params.search && params.search.trim()) {
+        const q = params.search.trim().toLowerCase();
+        if (!`${e.referenceId} ${e.contactName} ${e.email} ${e.organizationName} ${e.phone}`.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+    return { enquiries: list, pagination: { page: 1, limit: 50, total: list.length, pages: 1 } };
+  },
+  getEnquiry(id) {
+    return loadStore().enquiries.find((e) => e._id === id) || null;
+  },
+  updateEnquiryStatus(id, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const e = store.enquiries.find((x) => x._id === id);
+    if (!e) throw new Error('Enquiry not found');
+    e.status = payload.status;
+    e.statusHistory.push({ status: payload.status, note: payload.note || '', changedByName: admin.fullName, changedAt: new Date().toISOString() });
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'ENQUIRY_STATUS_UPDATED', targetId: e.referenceId, summary: `${admin.fullName} updated enquiry ${e.referenceId} to ${e.status}` });
+    saveStore(store);
+    return e;
+  },
+  assignEnquiry(id, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const e = store.enquiries.find((x) => x._id === id);
+    const target = store.admins.find((a) => a._id === payload.adminId);
+    if (!e || !target) throw new Error('Record not found');
+    e.assignedTo = { _id: target._id, fullName: target.fullName, role: target.role };
+    if (e.status === 'NEW') e.status = 'ASSIGNED';
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'ENQUIRY_ASSIGNED', targetId: e.referenceId, summary: `${admin.fullName} assigned ${e.referenceId} to ${target.fullName}` });
+    saveStore(store);
+    return e;
+  },
+  addNote(id, content) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const e = store.enquiries.find((x) => x._id === id);
+    if (!e) throw new Error('Enquiry not found');
+    e.notes.push({ _id: genId('n'), content, addedByName: admin.fullName, createdAt: new Date().toISOString() });
+    saveStore(store);
+    return e;
+  },
+  exportCsv() {
+    const store = loadStore();
+    downloadCsv('mmcg-enquiries.csv', ['Ref', 'Category', 'Status', 'Contact', 'Organization', 'Email', 'Phone', 'Message'], store.enquiries.map((e) => [e.referenceId, e.category, e.status, e.contactName, e.organizationName, e.email, e.phone, e.message]));
+  },
+  exportReport(type) {
+    const store = loadStore();
+    if (type === 'applications') {
+      downloadCsv('mmcg-applications.csv', ['Ref', 'Candidate', 'Email', 'Job', 'Company', 'Status', 'Interviews'], store.applications.map((a) => [a.referenceId, a.fullName, a.email, a.job?.title || a.roleInterest, a.job?.companyName || '', a.status, (a.interviews || []).length]));
+    } else if (type === 'placements') {
+      downloadCsv('mmcg-placements.csv', ['Code', 'Candidate', 'Company', 'Job', 'Status', 'Fee Type', 'Fee (INR)', 'Invoice Status', 'Payment Status'], store.placements.map((p) => [p.placementCode, p.candidateName, p.companyName, p.jobTitle, p.placementStatus, p.feeType, p.recruitmentFee, p.invoiceStatus, p.paymentStatus]));
+    } else if (type === 'candidates') {
+      downloadCsv('mmcg-candidates.csv', ['Name', 'Email', 'Phone', 'Location', 'Headline', 'Experience', 'Skills', 'Resume'], store.portalUsers.filter((u) => normalizeRole(u.role) === 'CANDIDATE').map((u) => [u.fullName, u.email, u.phone, u.location, u.headline, u.totalExperience, (u.skills || []).join('; '), u.resumeFile?.fileName || u.resumeUrl || '']));
+    } else {
+      downloadCsv('mmcg-finance.csv', ['Code', 'Invoice', 'Type', 'Category', 'Employer', 'Amount', 'Paid', 'Status', 'Method'], store.transactions.map((t) => [t.transactionCode, t.invoiceNumber, t.type, t.category, t.clientOrVendorName, t.amount, t.paidAmount, t.paymentStatus, t.paymentMethod]));
+    }
+  },
+  // Jobs
+  listJobs() {
+    return loadStore().jobs;
+  },
+  createJob(payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const job = {
+      _id: genId('job'),
+      ...payload,
+      employmentType: payload.employmentType || 'FULL_TIME',
+      type: payload.employmentType || 'FULL_TIME',
+      stipendOrCtc: payload.salaryRange || '',
+      eligibility: payload.qualification || '',
+      status: payload.status || 'PUBLISHED',
+      createdAt: new Date().toISOString(),
+    };
+    store.jobs.unshift(job);
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'JOB_CREATED', targetId: job._id, summary: `${admin.fullName} created job "${job.title}" (${job.companyName}) [${job.status}]` });
+    saveStore(store);
+    return job;
+  },
+  updateJob(id, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const job = store.jobs.find((j) => j._id === id);
+    if (!job) throw new Error('Job not found');
+    Object.assign(job, payload);
+    if (payload.employmentType) job.type = payload.employmentType;
+    if (payload.salaryRange) job.stipendOrCtc = payload.salaryRange;
+    if (payload.qualification) job.eligibility = payload.qualification;
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'JOB_UPDATED', targetId: job._id, summary: `${admin.fullName} updated job "${job.title}" [${job.status}]` });
+    saveStore(store);
+    return job;
+  },
+  deleteJob(id) {
+    const store = loadStore();
+    store.jobs = store.jobs.filter((j) => j._id !== id);
+    saveStore(store);
+    return { ok: true };
+  },
+  // Applications & Interviews
+  listApplications() {
+    const store = loadStore();
+    return store.applications.map((a) => ({
+      ...a,
+      candidateProfile: store.portalUsers.find((u) => u._id === a.portalUser) || null,
+    }));
+  },
+  updateApplicationStatus(id, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const app = store.applications.find((a) => a._id === id);
+    if (!app) throw new Error('Application not found');
+    app.status = payload.status;
+    app.updatedAt = new Date().toISOString();
+    app.statusHistory.push({ status: payload.status, note: payload.note || `Moved to ${payload.status.replace(/_/g, ' ')}.`, changedByLabel: admin.fullName, changedAt: new Date().toISOString() });
+    const cand = store.portalUsers.find((u) => u._id === app.portalUser);
+    if (cand) {
+      cand.notifications = cand.notifications || [];
+      cand.notifications.unshift({
+        _id: genId('notif'),
+        title: `Application ${app.referenceId}: ${payload.status.replace(/_/g, ' ')}`,
+        message: `Your application for "${app.job?.title || app.roleInterest}" is now ${payload.status.replace(/_/g, ' ')}.`,
+        type: 'APPLICATION',
+        read: false,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'APPLICATION_STATUS_UPDATED', targetId: app.referenceId, summary: `${admin.fullName} moved ${app.referenceId} to ${app.status}` });
+    saveStore(store);
+    return app;
+  },
+  scheduleInterview(id, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const app = store.applications.find((a) => a._id === id);
+    if (!app) throw new Error('Application not found');
+    const round = {
+      _id: genId('int'),
+      roundName: payload.roundName,
+      scheduledAt: payload.scheduledAt,
+      mode: payload.mode || 'Online',
+      locationOrLink: payload.locationOrLink || '',
+      interviewerName: payload.interviewerName || '',
+      status: 'SCHEDULED',
+      result: 'PENDING',
+      feedback: payload.feedback || '',
+      scheduledByName: admin.fullName,
+      createdAt: new Date().toISOString(),
+    };
+    app.interviews = app.interviews || [];
+    app.interviews.push(round);
+    app.status = 'INTERVIEW_SCHEDULED';
+    app.statusHistory.push({ status: 'INTERVIEW_SCHEDULED', note: `Scheduled ${round.roundName} (${round.mode}).`, changedByLabel: admin.fullName, changedAt: new Date().toISOString() });
+    const cand = store.portalUsers.find((u) => u._id === app.portalUser);
+    if (cand) {
+      cand.notifications = cand.notifications || [];
+      cand.notifications.unshift({
+        _id: genId('notif'),
+        title: `Interview Scheduled: ${round.roundName}`,
+        message: `${round.roundName} (${round.mode}) for "${app.job?.title || app.roleInterest}" on ${new Date(round.scheduledAt).toLocaleString()}.`,
+        type: 'INTERVIEW',
+        read: false,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'INTERVIEW_SCHEDULED', targetId: app.referenceId, summary: `${admin.fullName} scheduled ${round.roundName} for ${app.fullName}` });
+    saveStore(store);
+    return app;
+  },
+  updateInterview(appId, interviewId, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const app = store.applications.find((a) => a._id === appId);
+    const round = app?.interviews?.find((i) => i._id === interviewId);
+    if (!round) throw new Error('Interview round not found');
+    Object.assign(round, payload);
+    if (payload.status === 'COMPLETED' && !['SELECTED', 'PLACED', 'REJECTED'].includes(app.status)) {
+      app.status = 'INTERVIEWED';
+      app.statusHistory.push({ status: 'INTERVIEWED', note: `${round.roundName} completed — Result: ${round.result}.`, changedByLabel: admin.fullName, changedAt: new Date().toISOString() });
+    }
+    saveStore(store);
+    return app;
+  },
+  // Placements
+  listPlacements() {
+    const store = loadStore();
+    return store.placements.map((p) => ({
+      ...p,
+      invoiceObj: p.invoice ? store.invoices.find((i) => i._id === p.invoice) || null : null,
+      agreementObj: p.agreement ? store.agreements.find((a) => a._id === p.agreement) || null : null,
+    }));
+  },
+  createPlacement(payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    let feeType = payload.feeType || 'CUSTOM';
+    let feePercentage = payload.feePercentage ?? null;
+    let recruitmentFee = Number(payload.recruitmentFee ?? 0);
+    if (payload.agreement) {
+      const agr = store.agreements.find((a) => a._id === payload.agreement);
+      if (agr) {
+        feeType = agr.feeType;
+        if (agr.feeType === 'FIXED') {
+          recruitmentFee = Number(agr.fixedFeeAmount || 0);
+          feePercentage = null;
+        } else if (agr.feeType === 'PERCENTAGE') {
+          feePercentage = Number(agr.percentageRate || 0);
+          if (payload.offeredAnnualCtc && payload.offeredAnnualCtc > 0) {
+            recruitmentFee = Math.round((Number(payload.offeredAnnualCtc) * feePercentage) / 100);
+          }
+        }
+      }
+    }
+    const plc = {
+      _id: genId('plc'),
+      placementCode: genRef('PLC'),
+      application: payload.application || null,
+      candidate: payload.candidate || null,
+      candidateName: payload.candidateName,
+      candidateEmail: payload.candidateEmail || '',
+      company: payload.company || null,
+      companyName: payload.companyName,
+      job: payload.job || null,
+      jobTitle: payload.jobTitle,
+      agreement: payload.agreement || null,
+      offeredAnnualCtc: payload.offeredAnnualCtc ?? null,
+      feeType,
+      feePercentage,
+      recruitmentFee,
+      joiningDate: payload.joiningDate || null,
+      placementStatus: payload.placementStatus || 'OFFER_ACCEPTED',
+      invoice: null,
+      invoiceStatus: 'NOT_INVOICED',
+      paymentStatus: 'UNPAID',
+      notes: payload.notes || '',
+      verifiedByName: payload.placementStatus === 'VERIFIED_PLACED' ? admin.fullName : '',
+      verifiedAt: payload.placementStatus === 'VERIFIED_PLACED' ? new Date().toISOString() : null,
+      createdAt: new Date().toISOString(),
+    };
+    store.placements.unshift(plc);
+    if (payload.application) {
+      const app = store.applications.find((a) => a._id === payload.application);
+      if (app) {
+        app.placement = plc._id;
+        app.status = plc.placementStatus === 'VERIFIED_PLACED' ? 'PLACED' : 'SELECTED';
+      }
+    }
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'PLACEMENT_CREATED', targetId: plc.placementCode, summary: `${admin.fullName} recorded placement ${plc.placementCode} (${plc.candidateName} → ${plc.companyName}) [${plc.placementStatus}]` });
+    saveStore(store);
+    return plc;
+  },
+  updatePlacement(id, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const plc = store.placements.find((p) => p._id === id);
+    if (!plc) throw new Error('Placement not found');
+    Object.assign(plc, payload);
+    if (payload.placementStatus === 'VERIFIED_PLACED' && !plc.verifiedAt) {
+      plc.verifiedByName = admin.fullName;
+      plc.verifiedAt = new Date().toISOString();
+      if (plc.application) {
+        const app = store.applications.find((a) => a._id === plc.application);
+        if (app) app.status = 'PLACED';
+      }
+    }
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'PLACEMENT_UPDATED', targetId: plc.placementCode, summary: `${admin.fullName} updated placement ${plc.placementCode} to ${plc.placementStatus}` });
+    saveStore(store);
+    return plc;
+  },
+  generatePlacementInvoice(placementId, body = {}) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const plc = store.placements.find((p) => p._id === placementId);
+    if (!plc) throw new Error('Placement not found');
+    if (!plc.recruitmentFee || plc.recruitmentFee <= 0) {
+      const err = new Error('Set explicit recruitment fee (> 0) first.');
+      err.response = { status: 400, data: { message: 'Please set an explicit agreed recruitment fee (> 0) on this placement before generating an invoice.' } };
+      throw err;
+    }
+    const comp = store.partnerships.find((c) => c._id === plc.company || (c.organizationName || '').toLowerCase() === (plc.companyName || '').toLowerCase());
+    const invoice = {
+      _id: genId('inv'),
+      invoiceNumber: genRef('INV'),
+      payerType: 'CORPORATE',
+      category: plc.feeType === 'FIXED' ? 'FIXED_FEE_PLACEMENT' : plc.feeType === 'PERCENTAGE' ? 'PERCENTAGE_FEE_PLACEMENT' : 'RECRUITMENT_FEE',
+      payerUser: comp?.portalUser || null,
+      linkedCompany: comp?._id || null,
+      linkedAgreement: plc.agreement || null,
+      linkedPlacement: plc._id,
+      payerName: body.payerName || comp?.contactPerson || plc.companyName,
+      payerEmail: (body.payerEmail || comp?.officialEmail || 'billing@company.example').toLowerCase(),
+      organizationName: plc.companyName,
+      title: `Recruitment Fee — ${plc.jobTitle} (${plc.candidateName})`,
+      description: `Placement ${plc.placementCode} · Fee Type: ${plc.feeType}${plc.feePercentage ? ` (${plc.feePercentage}%)` : ''}`,
+      totalAmount: Number(plc.recruitmentFee),
+      paidAmount: 0,
+      currency: 'INR',
+      allowPartialPayment: true,
+      status: 'PENDING',
+      adjustments: [],
+      createdByName: admin.fullName,
+      createdAt: new Date().toISOString(),
+    };
+    store.invoices.unshift(invoice);
+    plc.invoice = invoice._id;
+    plc.invoiceStatus = 'PENDING';
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'PLACEMENT_INVOICED', targetId: invoice.invoiceNumber, summary: `${admin.fullName} generated company invoice ${invoice.invoiceNumber} (₹${invoice.totalAmount}) for ${plc.placementCode}` });
+    saveStore(store);
+    return { invoice, placement: plc };
+  },
+  // Companies, Contacts & Agreements
+  listPartnerships(params = {}) {
+    const store = loadStore();
+    return store.partnerships.filter((p) => !params.type || params.type === 'ALL' || p.type === params.type);
+  },
+  createPartnership(payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const p = {
+      _id: genId('comp'),
+      ...payload,
+      type: 'CORPORATE',
+      contacts: payload.contactPerson ? [{ _id: genId('cnt'), name: payload.contactPerson, email: payload.officialEmail, phone: payload.phone || '', designation: 'Primary Contact', isPrimary: true }] : [],
+      hiringRequirements: [],
+      agreements: [],
+      createdAt: new Date().toISOString(),
+    };
+    store.partnerships.unshift(p);
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'COMPANY_CREATED', summary: `${admin.fullName} added company "${p.organizationName}"` });
+    saveStore(store);
+    return p;
+  },
+  updatePartnership(id, payload) {
+    const store = loadStore();
+    const p = store.partnerships.find((x) => x._id === id);
+    if (!p) throw new Error('Company not found');
+    Object.assign(p, payload);
+    saveStore(store);
+    return p;
+  },
+  addCompanyContact(id, contact) {
+    const store = loadStore();
+    const p = store.partnerships.find((x) => x._id === id);
+    if (!p) throw new Error('Company not found');
+    p.contacts = p.contacts || [];
+    p.contacts.push({ _id: genId('cnt'), ...contact });
+    saveStore(store);
+    return p;
+  },
+  getCompanySummary(id) {
+    const store = loadStore();
+    const company = store.partnerships.find((c) => c._id === id);
+    if (!company) return null;
+    const lower = (company.organizationName || '').toLowerCase();
+    return {
+      company,
+      jobs: store.jobs.filter((j) => j.company === id || (j.companyName || '').toLowerCase() === lower),
+      agreements: store.agreements.filter((a) => a.company === id || (a.companyName || '').toLowerCase() === lower),
+      placements: store.placements.filter((p) => p.company === id || (p.companyName || '').toLowerCase() === lower),
+      invoices: store.invoices.filter((i) => i.linkedCompany === id || (i.organizationName || '').toLowerCase() === lower),
+      enquiries: store.enquiries.filter((e) => (e.organizationName || '').toLowerCase() === lower || e.email === company.officialEmail),
+      payments: store.paymentOrders.filter((o) => (o.organizationName || '').toLowerCase() === lower),
+    };
+  },
+  listAgreements() {
+    return loadStore().agreements;
+  },
+  createAgreement(payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const agr = {
+      _id: genId('agr'),
+      agreementCode: genRef('AGR'),
+      ...payload,
+      fixedFeeAmount: payload.feeType === 'FIXED' ? Number(payload.fixedFeeAmount) : null,
+      percentageRate: payload.feeType === 'PERCENTAGE' ? Number(payload.percentageRate) : null,
+      createdByName: admin.fullName,
+      createdAt: new Date().toISOString(),
+    };
+    store.agreements.unshift(agr);
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'AGREEMENT_CREATED', targetId: agr.agreementCode, summary: `${admin.fullName} created ${agr.feeType} agreement ${agr.agreementCode} for ${agr.companyName}` });
+    saveStore(store);
+    return agr;
+  },
+  updateAgreement(id, payload) {
+    const store = loadStore();
+    const agr = store.agreements.find((a) => a._id === id);
+    if (!agr) throw new Error('Agreement not found');
+    Object.assign(agr, payload);
+    saveStore(store);
+    return agr;
+  },
+  // Candidates
+  listCandidates() {
+    const store = loadStore();
+    return store.portalUsers
+      .filter((u) => normalizeRole(u.role) === 'CANDIDATE')
+      .map((u) => ({
+        ...u,
+        applications: store.applications.filter((a) => a.portalUser === u._id || a.email === u.email),
+        placements: store.placements.filter((p) => p.candidate === u._id || p.candidateEmail === u.email),
+      }));
+  },
+  getCandidateResume(id) {
+    const u = loadStore().portalUsers.find((x) => x._id === id);
+    return { candidateName: u?.fullName || '', resumeFile: u?.resumeFile || null, resumeUrl: u?.resumeUrl || '' };
+  },
+  // Finance
+  getFinanceSummary() {
+    return computeFinanceSummary(loadStore());
+  },
+  listTransactions(params = {}) {
+    return loadStore().transactions.filter((t) => (!params.type || params.type === 'ALL' || t.type === params.type));
+  },
+  createTransaction(payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const tx = {
+      _id: genId('tx'),
+      transactionCode: genRef('FIN'),
+      ...payload,
+      paidAmount: payload.paymentStatus === 'RECEIVED' || payload.paymentStatus === 'PAID' ? Number(payload.amount) : Number(payload.paidAmount || 0),
+      recordedByName: admin.fullName,
+      createdAt: new Date().toISOString(),
+    };
+    store.transactions.unshift(tx);
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'TRANSACTION_RECORDED', targetId: tx.transactionCode, summary: `${admin.fullName} recorded ${tx.type} ₹${tx.amount} — ${tx.clientOrVendorName}` });
+    saveStore(store);
+    return tx;
+  },
+  updateTransaction(id, payload) {
+    const store = loadStore();
+    const tx = store.transactions.find((t) => t._id === id);
+    if (!tx) throw new Error('Transaction not found');
+    Object.assign(tx, payload);
+    if (tx.paymentStatus === 'RECEIVED' || tx.paymentStatus === 'PAID') tx.paidAmount = Number(tx.amount);
+    saveStore(store);
+    return tx;
+  },
+  deleteTransaction(id) {
+    const store = loadStore();
+    store.transactions = store.transactions.filter((t) => t._id !== id);
+    saveStore(store);
+    return { ok: true };
+  },
+  listUsers() {
+    const store = loadStore();
+    return { admins: store.admins, portalUsers: store.portalUsers };
+  },
+  createAdminUser(payload) {
+    const store = loadStore();
+    const admin = { _id: genId('adm'), fullName: payload.fullName, email: payload.email.toLowerCase(), role: 'SUPER_ADMIN', title: payload.title || 'Co-Founder & Super Admin', isActive: true, createdAt: new Date().toISOString() };
+    store.admins.push(admin);
+    saveStore(store);
+    return admin;
+  },
+  updatePortalUserStatus(id, accountStatus) {
+    const store = loadStore();
+    const u = store.portalUsers.find((x) => x._id === id);
+    if (!u) throw new Error('User not found');
+    u.accountStatus = accountStatus;
+    saveStore(store);
+    return u;
+  },
+  listActivityLogs() {
+    const logs = loadStore().activityLogs;
+    return { logs, pagination: { page: 1, limit: 100, total: logs.length, pages: 1 } };
+  },
+};
+
+/* ============================================================
+   EMPLOYER-ONLY PAYMENTS DEMO (Razorpay Test Mode + Bank Transfers)
+   ============================================================ */
 export const demoPayments = {
   getConfig() {
-    return { gateway: 'RAZORPAY', mode: 'TEST', configured: false, keyId: null };
+    return { configured: false, mode: 'TEST', keyId: 'rzp_test_demo_preview', currency: 'INR' };
   },
-  createOrder({ purpose, courseId, invoiceId, amount, idempotencyKey }) {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    if (!user) throw new Error('Please sign in to proceed with payment.');
-    if (!Array.isArray(store.paymentOrders)) store.paymentOrders = [];
-    if (!Array.isArray(store.invoices)) store.invoices = [];
-
-    if (idempotencyKey) {
-      const existing = store.paymentOrders.find((o) => o.idempotencyKey === idempotencyKey && o.payerUser === user._id);
-      if (existing) return { order: existing, razorpay: demoPayments.getConfig(), idempotent: true };
+  createOrder(payload) {
+    const store = loadStore();
+    const user = getActivePortalUser(store);
+    if (!user || normalizeRole(user.role) !== 'EMPLOYER') {
+      const err = new Error('Candidates never pay on MMCG.');
+      err.response = { status: 403, data: { message: 'Candidates never pay to register or apply for jobs on MMCG. Payments are strictly for employer invoices.' } };
+      throw err;
     }
-
-    let finalAmount = 0;
-    let itemTitle = '';
-    let paymentCategory = '';
-    let isPartialPayment = false;
-
-    if (purpose === 'COURSE') {
-      const course = store.courses.find((c) => c._id === courseId);
-      if (!course) throw new Error('Training program not found.');
-      const already = store.registrations.find(
-        (r) => r.course === courseId && r.portalUser === user._id && r.paymentStatus === 'PAID'
-      );
-      if (already) {
-        const err = new Error('You have already paid and enrolled in this program.');
-        err.response = { status: 409, data: { message: err.message } };
-        throw err;
-      }
-      finalAmount = Number(course.feeAmount) || 0;
-      itemTitle = course.title;
-      paymentCategory = course.programType || 'TRAINING_PROGRAM';
-    } else {
-      const inv = store.invoices.find((i) => i._id === invoiceId);
-      if (!inv) throw new Error('Invoice not found.');
-      const remaining = Math.max(0, Number(inv.totalAmount) - Number(inv.paidAmount || 0));
-      if (remaining <= 0) throw new Error('Invoice is already paid.');
-      finalAmount = amount ? Math.min(remaining, Math.max(1, Number(amount))) : remaining;
-      isPartialPayment = finalAmount < remaining;
-      itemTitle = `${inv.invoiceNumber} — ${inv.title}`;
-      paymentCategory = inv.category;
-    }
-
+    const inv = store.invoices.find((i) => i._id === payload.invoiceId);
+    if (!inv) throw new Error('Invoice not found');
+    const remaining = Math.max(0, Number(inv.totalAmount) - Number(inv.paidAmount || 0));
+    const amount = payload.amount ? Math.min(remaining, Number(payload.amount)) : remaining;
     const order = {
-      _id: genId('ord'),
+      _id: genId('pay'),
       receiptNumber: genRef('RCP'),
-      idempotencyKey: idempotencyKey || null,
       gateway: 'RAZORPAY',
       gatewayMode: 'TEST',
-      razorpayOrderId: `order_test_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-      razorpayPaymentId: null,
+      razorpayOrderId: `order_test_${Date.now().toString(36)}`,
+      razorpayPaymentId: '',
       razorpaySignatureVerified: false,
       webhookVerified: false,
-      payerType: user.role === 'INDUSTRY' ? 'CORPORATE' : user.role,
+      payerType: 'CORPORATE',
       payerUser: user._id,
       payerName: user.fullName,
       payerEmail: user.email,
-      payerPhone: user.phone || '',
-      organizationName: user.organizationName || '',
-      paymentCategory,
-      itemTitle,
-      course: purpose === 'COURSE' ? courseId : null,
-      invoice: purpose === 'INVOICE' ? invoiceId : null,
-      amount: finalAmount,
-      amountPaise: Math.round(finalAmount * 100),
+      organizationName: user.organizationName || inv.organizationName,
+      paymentCategory: inv.category,
+      itemTitle: `${inv.invoiceNumber} — ${inv.title}`,
+      invoice: inv._id,
+      amount,
+      amountPaise: Math.round(amount * 100),
       currency: 'INR',
-      isPartialPayment,
+      isPartialPayment: amount < remaining,
       status: 'CREATED',
       refundedAmount: 0,
       refunds: [],
-      auditLog: [{ event: 'ORDER_CREATED', actor: user.fullName, details: `Created Test Order INR ${finalAmount}`, at: new Date().toISOString() }],
+      auditLog: [{ event: 'ORDER_CREATED', actor: user.fullName, details: `Created TEST Razorpay order for ₹${amount}`, at: new Date().toISOString() }],
       createdAt: new Date().toISOString(),
     };
     store.paymentOrders.unshift(order);
-    writeStore(store);
-    return { order, razorpay: demoPayments.getConfig() };
+    saveStore(store);
+    return { order, razorpay: this.getConfig() };
   },
-  verifyOrder({ razorpayOrderId, razorpayPaymentId }) {
-    const store = readStore();
-    const order = (store.paymentOrders || []).find((o) => o.razorpayOrderId === razorpayOrderId);
-    if (!order) throw new Error('Payment order not found.');
-    if (order.status === 'CAPTURED' && order.razorpayPaymentId === razorpayPaymentId) {
-      return { verified: true, alreadyProcessed: true, order };
-    }
-    order.razorpayPaymentId = razorpayPaymentId;
+  verifyOrder(payload) {
+    const store = loadStore();
+    const order = store.paymentOrders.find((o) => o.razorpayOrderId === payload.razorpayOrderId);
+    if (!order) throw new Error('Order not found');
+    order.razorpayPaymentId = payload.razorpayPaymentId;
     order.razorpaySignatureVerified = true;
     order.status = 'CAPTURED';
     order.paidAt = new Date().toISOString();
-    order.auditLog.push({ event: 'PAYMENT_SIGNATURE_VERIFIED', actor: order.payerName, details: `Verified ${razorpayPaymentId} (TEST)`, at: new Date().toISOString() });
+    order.auditLog.push({ event: 'PAYMENT_SIGNATURE_VERIFIED', actor: order.payerName, details: `Verified ${payload.razorpayPaymentId} (TEST)`, at: new Date().toISOString() });
 
-    // Update linked invoice
-    if (order.invoice) {
-      const inv = (store.invoices || []).find((i) => i._id === order.invoice);
-      if (inv) {
-        inv.paidAmount = Math.min(inv.totalAmount, (inv.paidAmount || 0) + order.amount);
-        inv.status = inv.paidAmount >= inv.totalAmount ? 'PAID' : 'PARTIALLY_PAID';
-      }
+    const inv = store.invoices.find((i) => i._id === order.invoice);
+    if (inv) {
+      inv.paidAmount = Math.min(inv.totalAmount, Number(inv.paidAmount || 0) + order.amount);
+      inv.status = inv.paidAmount >= inv.totalAmount ? 'PAID' : 'PARTIALLY_PAID';
+      syncPlacementFromInvoice(store, inv);
     }
 
-    // Auto-enroll student upon verified payment
-    if (order.course && order.payerType === 'STUDENT') {
-      let reg = store.registrations.find((r) => r.course === order.course && r.portalUser === order.payerUser);
-      if (!reg) {
-        reg = {
-          _id: genId('reg'),
-          referenceId: genRef('TRN'),
-          course: order.course,
-          portalUser: order.payerUser,
-          fullName: order.payerName,
-          email: order.payerEmail,
-          collegeName: order.organizationName || '',
-          status: 'ENROLLED',
-          paymentStatus: 'PAID',
-          paymentOrder: order._id,
-          completedModules: [],
-          createdAt: new Date().toISOString(),
-        };
-        store.registrations.unshift(reg);
-      } else {
-        reg.status = 'ENROLLED';
-        reg.paymentStatus = 'PAID';
-        reg.paymentOrder = order._id;
-      }
-      order.registration = reg._id;
-    }
-
-    // Create single verified FinancialTransaction revenue entry
-    if (!order.financialTransaction) {
-      const tx = {
-        _id: genId('fin'),
-        transactionCode: genRef('FIN'),
-        invoiceNumber: order.receiptNumber,
-        type: 'REVENUE',
-        category: order.payerType === 'STUDENT' ? 'TRAINING_REVENUE' : order.payerType === 'COLLEGE' ? 'COLLEGE_CONTRACT' : 'CORPORATE_CONTRACT',
-        amount: order.amount,
-        paidAmount: order.amount,
-        currency: 'INR',
-        paymentStatus: 'RECEIVED',
-        transactionDate: order.paidAt,
-        clientOrVendorName: order.organizationName || order.payerName,
-        paymentMethod: 'Razorpay (TEST)',
-        notes: `Verified payment ${razorpayPaymentId}`,
-        recordedByName: 'Razorpay Checkout (TEST)',
-        createdAt: new Date().toISOString(),
-      };
-      if (!Array.isArray(store.transactions)) store.transactions = [];
-      store.transactions.unshift(tx);
-      order.financialTransaction = tx._id;
-    }
-
-    logDemoActivity(store, 'PAYMENT_VERIFIED', order.payerName, order.payerType, `Verified Razorpay payment ${order.receiptNumber} (INR ${order.amount})`);
-    writeStore(store);
-    return { verified: true, alreadyProcessed: false, order };
+    store.transactions.unshift({
+      _id: genId('tx'),
+      transactionCode: genRef('FIN'),
+      invoiceNumber: inv?.invoiceNumber || order.receiptNumber,
+      type: 'REVENUE',
+      category: String(order.paymentCategory).includes('FIXED') ? 'FIXED_FEE_RECRUITMENT' : 'PERCENTAGE_FEE_RECRUITMENT',
+      amount: order.amount,
+      paidAmount: order.amount,
+      paymentStatus: 'RECEIVED',
+      transactionDate: order.paidAt,
+      clientOrVendorName: order.organizationName || order.payerName,
+      paymentMethod: 'Razorpay (TEST)',
+      notes: `Verified payment ${order.razorpayPaymentId}`,
+      recordedByName: order.payerName,
+      createdAt: new Date().toISOString(),
+    });
+    addLog(store, { actorName: order.payerName, actorRole: 'EMPLOYER', action: 'PAYMENT_VERIFIED', targetId: order.receiptNumber, summary: `Verified employer Razorpay payment ${order.receiptNumber} (₹${order.amount})` });
+    saveStore(store);
+    return { verified: true, order };
   },
-  failOrder(orderId, reason) {
-    const store = readStore();
-    const order = (store.paymentOrders || []).find((o) => o._id === orderId);
-    if (order && !['CAPTURED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(order.status)) {
-      order.status = 'FAILED';
-      order.failureReason = reason || 'Payment failed.';
-      order.auditLog.push({ event: 'PAYMENT_FAILED', actor: order.payerName, details: order.failureReason, at: new Date().toISOString() });
-      writeStore(store);
-    }
-    return { order };
+  failOrder(id, reason) {
+    const store = loadStore();
+    const o = store.paymentOrders.find((x) => x._id === id);
+    if (o) { o.status = 'FAILED'; o.failureReason = reason || 'Simulated failure'; saveStore(store); }
+    return { order: o };
   },
-  cancelOrder(orderId) {
-    const store = readStore();
-    const order = (store.paymentOrders || []).find((o) => o._id === orderId);
-    if (order && !['CAPTURED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(order.status)) {
-      order.status = 'CANCELLED';
-      order.auditLog.push({ event: 'PAYMENT_CANCELLED', actor: order.payerName, details: 'Cancelled by payer', at: new Date().toISOString() });
-      writeStore(store);
-    }
-    return { order };
+  cancelOrder(id) {
+    const store = loadStore();
+    const o = store.paymentOrders.find((x) => x._id === id);
+    if (o) { o.status = 'CANCELLED'; saveStore(store); }
+    return { order: o };
   },
   getMyHistory() {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
+    const store = loadStore();
+    const user = getActivePortalUser(store);
     if (!user) return { orders: [], invoices: [] };
     return {
-      orders: (store.paymentOrders || []).filter((o) => o.payerUser === user._id),
-      invoices: (store.invoices || []).filter((i) => i.payerUser === user._id || i.payerEmail === user.email),
+      orders: store.paymentOrders.filter((o) => o.payerUser === user._id || o.payerEmail === user.email),
+      invoices: store.invoices.filter((i) => i.payerUser === user._id || i.payerEmail === user.email),
     };
   },
-  requestRefund(orderId, { amount, reason }) {
-    const store = readStore();
-    const user = getDemoPortalUserFromToken(store);
-    const order = (store.paymentOrders || []).find((o) => o._id === orderId);
-    if (!order) throw new Error('Order not found.');
-    const maxRef = Math.max(0, order.amount - (order.refundedAmount || 0));
-    const reqAmt = amount ? Math.min(maxRef, Number(amount)) : maxRef;
-    order.refunds.push({
-      _id: genId('rfd'),
-      refundCode: genRef('RFD'),
-      amount: reqAmt,
-      reason,
-      status: 'REQUESTED',
-      requestedByName: user?.fullName || order.payerName,
-      requestedAt: new Date().toISOString(),
-    });
-    order.status = 'REFUND_REQUESTED';
-    order.auditLog.push({ event: 'REFUND_REQUESTED', actor: user?.fullName || 'Payer', details: reason, at: new Date().toISOString() });
-    writeStore(store);
-    return { order };
+  requestRefund(id, payload) {
+    const store = loadStore();
+    const o = store.paymentOrders.find((x) => x._id === id);
+    if (!o) throw new Error('Order not found');
+    o.refunds.push({ refundCode: genRef('RFD'), amount: payload.amount || o.amount, reason: payload.reason, status: 'REQUESTED', requestedAt: new Date().toISOString() });
+    o.status = 'REFUND_REQUESTED';
+    saveStore(store);
+    return { order: o };
   },
   adminOverview() {
-    const store = readStore();
-    const orders = store.paymentOrders || [];
-    const invoices = store.invoices || [];
+    const store = loadStore();
     const captured = new Set(['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED']);
-    let collectedRevenue = 0;
-    let totalRefunded = 0;
-    let successfulCount = 0;
-    let failedCount = 0;
-    let cancelledCount = 0;
-    let pendingOrdersCount = 0;
-    let refundRequestsCount = 0;
-    orders.forEach((o) => {
+    let collectedRevenue = 0; let razorpayCollected = 0; let bankTransferCollected = 0; let totalRefunded = 0;
+    let successfulCount = 0; let failedCount = 0; let cancelledCount = 0; let refundRequestsCount = 0;
+    for (const o of store.paymentOrders) {
       if (captured.has(o.status)) {
         collectedRevenue += Number(o.amount) || 0;
+        if (o.gateway === 'BANK_TRANSFER') bankTransferCollected += Number(o.amount) || 0;
+        else razorpayCollected += Number(o.amount) || 0;
         totalRefunded += Number(o.refundedAmount) || 0;
         successfulCount += 1;
       }
       if (o.status === 'FAILED') failedCount += 1;
       if (o.status === 'CANCELLED') cancelledCount += 1;
-      if (o.status === 'CREATED') pendingOrdersCount += 1;
       if (o.status === 'REFUND_REQUESTED') refundRequestsCount += 1;
-    });
-    const pendingInvoices = invoices.filter((i) => ['PENDING', 'PARTIALLY_PAID'].includes(i.status));
+    }
+    const pendingInvoices = store.invoices.filter((i) => ['PENDING', 'PARTIALLY_PAID'].includes(i.status));
+    const pendingInvoicesAmount = pendingInvoices.reduce((s, i) => s + Math.max(0, i.totalAmount - (i.paidAmount || 0)), 0);
+    const totalAdjustments = store.invoices.reduce((s, i) => s + (i.adjustments || []).reduce((x, a) => x + Number(a.amount || 0), 0), 0);
     return {
-      gateway: demoPayments.getConfig(),
+      gateway: this.getConfig(),
       stats: {
-        collectedRevenue,
+        collectedRevenue, razorpayCollected, bankTransferCollected,
         netCollectedRevenue: Math.max(0, collectedRevenue - totalRefunded),
-        totalRefunded,
-        successfulCount,
-        pendingOrdersCount,
-        pendingInvoicesCount: pendingInvoices.length,
-        pendingInvoicesAmount: pendingInvoices.reduce((s, i) => s + Math.max(0, i.totalAmount - (i.paidAmount || 0)), 0),
-        failedCount,
-        cancelledCount,
-        refundRequestsCount,
+        totalRefunded, totalAdjustments, successfulCount,
+        pendingInvoicesCount: pendingInvoices.length, pendingInvoicesAmount,
+        failedCount, cancelledCount, refundRequestsCount,
       },
     };
   },
   adminListOrders(params = {}) {
-    let list = [...(readStore().paymentOrders || [])];
-    if (params.status && params.status !== 'ALL') list = list.filter((o) => o.status === params.status);
-    if (params.payerType && params.payerType !== 'ALL') list = list.filter((o) => o.payerType === params.payerType);
-    if (params.search) {
-      const q = params.search.toLowerCase();
-      list = list.filter(
-        (o) =>
-          (o.receiptNumber || '').toLowerCase().includes(q) ||
-          (o.razorpayPaymentId || '').toLowerCase().includes(q) ||
-          (o.payerName || '').toLowerCase().includes(q) ||
-          (o.itemTitle || '').toLowerCase().includes(q)
-      );
-    }
-    return list;
+    return loadStore().paymentOrders.filter((o) => {
+      if (params.status && params.status !== 'ALL' && o.status !== params.status) return false;
+      if (params.gateway && params.gateway !== 'ALL' && o.gateway !== params.gateway) return false;
+      return true;
+    });
   },
   adminListInvoices() {
-    return readStore().invoices || [];
+    return loadStore().invoices;
   },
   adminCreateInvoice(payload) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const matched = store.portalUsers.find((u) => u.email === payload.payerEmail.trim().toLowerCase());
-    const invoice = {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const inv = {
       _id: genId('inv'),
       invoiceNumber: genRef('INV'),
+      payerType: 'CORPORATE',
       ...payload,
-      payerUser: matched?._id || null,
+      totalAmount: Number(payload.totalAmount),
       paidAmount: 0,
       currency: 'INR',
+      allowPartialPayment: payload.allowPartialPayment !== false,
       status: 'PENDING',
+      adjustments: [],
       createdByName: admin.fullName,
       createdAt: new Date().toISOString(),
     };
-    if (!Array.isArray(store.invoices)) store.invoices = [];
-    store.invoices.unshift(invoice);
-    logDemoActivity(store, 'INVOICE_CREATED', admin.fullName, admin.role, `${admin.fullName} issued ${invoice.invoiceNumber} (INR ${invoice.totalAmount})`);
-    writeStore(store);
-    return invoice;
+    store.invoices.unshift(inv);
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'INVOICE_CREATED', targetId: inv.invoiceNumber, summary: `${admin.fullName} issued invoice ${inv.invoiceNumber} (₹${inv.totalAmount}) to ${inv.organizationName}` });
+    saveStore(store);
+    return inv;
   },
-  adminInitiateRefund(orderId, { amount, reason }) {
-    const store = readStore();
-    const admin = getDemoAdminFromToken(store) || store.admins[0];
-    const order = (store.paymentOrders || []).find((o) => o._id === orderId);
-    if (!order) throw new Error('Payment order not found.');
-    const maxRef = Math.max(0, order.amount - (order.refundedAmount || 0));
-    const amt = amount ? Math.min(maxRef, Number(amount)) : maxRef;
-    const refundId = `rfnd_test_${Date.now().toString(36)}`;
-    const pendingReq = (order.refunds || []).find((r) => r.status === 'REQUESTED');
-    if (pendingReq) {
-      pendingReq.amount = amt;
-      pendingReq.razorpayRefundId = refundId;
-      pendingReq.status = 'PROCESSED';
-      pendingReq.processedByName = admin.fullName;
-      pendingReq.processedAt = new Date().toISOString();
-    } else {
-      order.refunds.push({
-        _id: genId('rfd'),
-        refundCode: genRef('RFD'),
-        razorpayRefundId: refundId,
-        amount: amt,
-        reason,
-        status: 'PROCESSED',
-        requestedByName: admin.fullName,
-        processedByName: admin.fullName,
-        processedAt: new Date().toISOString(),
-      });
+  adminRecordBankTransfer(invoiceId, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const inv = store.invoices.find((i) => i._id === invoiceId);
+    if (!inv) throw new Error('Invoice not found');
+    const cleanRef = String(payload.referenceNumber || '').trim().toUpperCase();
+    if (store.paymentOrders.some((o) => o.bankTransferDetails?.referenceNumber === cleanRef)) {
+      const err = new Error('Duplicate UTR');
+      err.response = { status: 409, data: { message: `Bank transfer reference "${cleanRef}" is already recorded.` } };
+      throw err;
     }
-    order.refundedAmount = (order.refundedAmount || 0) + amt;
-    order.status = order.refundedAmount >= order.amount ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
-    logDemoActivity(store, 'PAYMENT_REFUNDED', admin.fullName, admin.role, `${admin.fullName} refunded INR ${amt} on ${order.receiptNumber}`);
-    writeStore(store);
-    return order;
+    const amt = Number(payload.amount);
+    const order = {
+      _id: genId('pay'),
+      receiptNumber: genRef('RCP'),
+      gateway: 'BANK_TRANSFER',
+      gatewayMode: 'MANUAL',
+      bankTransferDetails: {
+        transferMode: payload.transferMode || 'NEFT',
+        referenceNumber: cleanRef,
+        bankName: payload.bankName || '',
+        transferDate: payload.transferDate || new Date().toISOString(),
+        verifiedByName: admin.fullName,
+        remarks: payload.remarks || '',
+      },
+      payerType: 'CORPORATE',
+      payerName: inv.payerName,
+      payerEmail: inv.payerEmail,
+      organizationName: inv.organizationName,
+      paymentCategory: inv.category,
+      itemTitle: `${inv.invoiceNumber} — ${inv.title}`,
+      invoice: inv._id,
+      amount: amt,
+      amountPaise: Math.round(amt * 100),
+      currency: 'INR',
+      status: 'CAPTURED',
+      paidAt: payload.transferDate || new Date().toISOString(),
+      refundedAmount: 0,
+      refunds: [],
+      auditLog: [{ event: 'BANK_TRANSFER_VERIFIED', actor: admin.fullName, details: `Verified ${payload.transferMode} (${cleanRef}) ₹${amt}`, at: new Date().toISOString() }],
+      createdAt: new Date().toISOString(),
+    };
+    store.paymentOrders.unshift(order);
+    inv.paidAmount = Math.min(inv.totalAmount, Number(inv.paidAmount || 0) + amt);
+    inv.status = inv.paidAmount >= inv.totalAmount ? 'PAID' : 'PARTIALLY_PAID';
+    syncPlacementFromInvoice(store, inv);
+    store.transactions.unshift({
+      _id: genId('tx'),
+      transactionCode: genRef('FIN'),
+      invoiceNumber: inv.invoiceNumber,
+      type: 'REVENUE',
+      category: String(inv.category).includes('FIXED') ? 'FIXED_FEE_RECRUITMENT' : 'PERCENTAGE_FEE_RECRUITMENT',
+      amount: amt,
+      paidAmount: amt,
+      paymentStatus: 'RECEIVED',
+      transactionDate: order.paidAt,
+      clientOrVendorName: inv.organizationName,
+      paymentMethod: `Bank Transfer (${payload.transferMode}) · ${cleanRef}`,
+      notes: payload.remarks || '',
+      recordedByName: admin.fullName,
+      createdAt: new Date().toISOString(),
+    });
+    addLog(store, { actorName: admin.fullName, actorRole: 'SUPER_ADMIN', action: 'BANK_TRANSFER_RECORDED', targetId: inv.invoiceNumber, summary: `${admin.fullName} verified ${payload.transferMode} transfer ₹${amt} (${cleanRef}) for ${inv.organizationName}` });
+    saveStore(store);
+    return { order, invoice: inv };
+  },
+  adminRecordAdjustment(invoiceId, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const inv = store.invoices.find((i) => i._id === invoiceId);
+    if (!inv) throw new Error('Invoice not found');
+    inv.adjustments = inv.adjustments || [];
+    inv.adjustments.push({
+      adjustmentCode: genRef('ADJ'),
+      type: payload.type,
+      amount: Number(payload.amount),
+      reason: payload.reason,
+      recordedByName: admin.fullName,
+      recordedAt: new Date().toISOString(),
+    });
+    if (payload.type === 'REFUND' && Number(payload.amount) >= Number(inv.paidAmount || 0) && inv.paidAmount > 0) {
+      inv.status = 'REFUNDED';
+      syncPlacementFromInvoice(store, inv);
+    }
+    saveStore(store);
+    return inv;
+  },
+  adminInitiateRefund(orderId, payload) {
+    const store = loadStore();
+    const admin = getActiveAdmin(store);
+    const o = store.paymentOrders.find((x) => x._id === orderId);
+    if (!o) throw new Error('Payment not found');
+    const amt = Number(payload.amount || o.amount);
+    o.refundedAmount = (o.refundedAmount || 0) + amt;
+    o.status = o.refundedAmount >= o.amount ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
+    o.refunds.push({ refundCode: genRef('RFD'), razorpayRefundId: `rfnd_test_${Date.now().toString(36)}`, amount: amt, reason: payload.reason, status: 'PROCESSED', processedByName: admin.fullName, processedAt: new Date().toISOString() });
+    if (o.invoice && o.status === 'REFUNDED') {
+      const inv = store.invoices.find((i) => i._id === o.invoice);
+      if (inv) { inv.status = 'REFUNDED'; syncPlacementFromInvoice(store, inv); }
+    }
+    saveStore(store);
+    return o;
   },
   exportCsv() {
-    const orders = readStore().paymentOrders || [];
-    downloadCsvFile(
-      `mmcg-payments-report-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['Receipt Number', 'Mode', 'Status', 'Payer Type', 'Payer Name', 'Email', 'Item', 'Amount (INR)', 'Refunded (INR)', 'Razorpay Order ID', 'Razorpay Payment ID', 'Date'],
-      orders.map((o) => [o.receiptNumber, o.gatewayMode, o.status, o.payerType, o.payerName, o.payerEmail, o.itemTitle, o.amount, o.refundedAmount || 0, o.razorpayOrderId, o.razorpayPaymentId || '', o.createdAt])
-    );
+    const store = loadStore();
+    downloadCsv('mmcg-company-payments.csv', ['Receipt', 'Gateway', 'Mode', 'Status', 'Company', 'Invoice/Item', 'Amount', 'Refunded', 'Ref'], store.paymentOrders.map((o) => [o.receiptNumber, o.gateway, o.gatewayMode, o.status, o.organizationName, o.itemTitle, o.amount, o.refundedAmount || 0, o.razorpayPaymentId || o.bankTransferDetails?.referenceNumber || '']));
   },
 };

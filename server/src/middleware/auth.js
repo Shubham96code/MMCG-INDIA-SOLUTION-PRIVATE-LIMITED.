@@ -15,6 +15,20 @@ function extractBearer(req) {
   return header.slice(7).trim();
 }
 
+export function normalizePortalRole(role) {
+  if (role === 'STUDENT' || role === 'CANDIDATE') return 'CANDIDATE';
+  if (role === 'INDUSTRY' || role === 'EMPLOYER') return 'EMPLOYER';
+  return role;
+}
+
+export function portalRoleMatches(userRole, allowedRoles = []) {
+  if (allowedRoles.length === 0) return true;
+  const normalizedUser = normalizePortalRole(userRole);
+  return allowedRoles.some(
+    (allowed) => allowed === userRole || normalizePortalRole(allowed) === normalizedUser
+  );
+}
+
 /**
  * Enforces authenticated Admin CRM session AND backend RBAC role whitelist.
  * Strictly rejects Portal user tokens with 403 Forbidden.
@@ -46,8 +60,9 @@ export function requireAdmin(...allowedRoles) {
 }
 
 /**
- * Enforces authenticated Student / College / Industry Portal session
- * AND role isolation. Strictly rejects Admin CRM tokens from portal mutation routes.
+ * Enforces authenticated Candidate or Employer Portal session AND role isolation.
+ * Treats legacy STUDENT <-> CANDIDATE and INDUSTRY <-> EMPLOYER equivalently.
+ * Strictly rejects Admin CRM tokens from portal mutation routes.
  */
 export function requirePortal(...allowedRoles) {
   return async (req, res, next) => {
@@ -64,7 +79,7 @@ export function requirePortal(...allowedRoles) {
       if (!user || user.accountStatus !== 'ACTIVE') {
         return res.status(401).json({ message: 'Portal account is suspended or unavailable.' });
       }
-      if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+      if (!portalRoleMatches(user.role, allowedRoles)) {
         return res.status(403).json({
           message: `This resource is restricted to ${allowedRoles.join(' / ')} accounts.`,
         });

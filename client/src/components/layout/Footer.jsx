@@ -5,33 +5,29 @@ import { Container } from '../ui/LayoutPrimitives';
 
 const FOOTER_COLUMNS = [
   {
-    heading: 'Business Verticals',
+    heading: 'Recruitment',
     links: [
-      { label: 'Student Training', to: '/training' },
-      { label: 'Placement Services', to: '/placement' },
-      { label: 'Industry Connect', to: '/industry-connect' },
-      { label: 'College Partnerships', to: '/college-partnerships' },
-      { label: 'Corporate Partnerships', to: '/corporate-partnerships' },
-    ],
-  },
-  {
-    heading: 'Enquiries & Org',
-    links: [
+      { label: 'Find Jobs (Free)', to: '/find-jobs' },
+      { label: 'For Employers', to: '/for-employers' },
+      { label: 'Recruitment Process', to: '/recruitment-process' },
       { label: 'About MMCG', to: '/about' },
-      { label: 'Training Enquiry', to: '/enquire/training' },
-      { label: 'College Enquiry', to: '/enquire/college' },
-      { label: 'Corporate Enquiry', to: '/enquire/corporate' },
-      { label: 'Leadership Team', to: '/team' },
     ],
   },
   {
-    heading: 'Portals & Connect',
+    heading: 'Portals',
     links: [
-      { label: 'Student Portal', to: '/portal/login?role=STUDENT' },
-      { label: 'College Portal', to: '/portal/login?role=COLLEGE' },
-      { label: 'Corporate Portal', to: '/portal/login?role=INDUSTRY' },
-      { label: 'Careers at MMCG', to: '/careers' },
-      { label: 'Contact', to: '/contact' },
+      { label: 'Candidate Login', to: '/portal/login?role=CANDIDATE' },
+      { label: 'Candidate Registration', to: '/portal/register?role=CANDIDATE' },
+      { label: 'Employer Login', to: '/portal/login?role=EMPLOYER' },
+      { label: 'Employer Registration', to: '/portal/register?role=EMPLOYER' },
+    ],
+  },
+  {
+    heading: 'Connect',
+    links: [
+      { label: 'Submit Hiring Requirement', to: '/for-employers' },
+      { label: 'Contact Us', to: '/contact' },
+      { label: 'Track Application', to: '/find-jobs#track' },
     ],
   },
 ];
@@ -54,18 +50,16 @@ export function Footer() {
               />
             </Link>
             <p className="mt-4 max-w-sm text-[0.9rem] leading-relaxed text-[#5D645F]">
-              Integrated business, training, placement, and industry partnership platform serving
-              students, educational institutions, and corporate employers.
+              Exclusively a placement and recruitment services company connecting skilled candidates
+              with hiring employers. Registration and job applications are always 100% free for
+              candidates.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <span className="rounded-full border border-[#E5E1D8] bg-white px-3 py-1 text-[0.72rem] font-medium text-[#183B35]">
-                Students
-              </span>
               <span className="rounded-full border border-[#E4D3AA] bg-[#F6F0E2] px-3 py-1 text-[0.72rem] font-medium text-[#7C6330]">
-                Colleges
+                100% Free for Candidates
               </span>
               <span className="rounded-full border border-[#C6E2DA] bg-[#E6F4F0] px-3 py-1 text-[0.72rem] font-medium text-[#183B35]">
-                Corporates
+                Employer-Paid Recruitment
               </span>
             </div>
           </div>

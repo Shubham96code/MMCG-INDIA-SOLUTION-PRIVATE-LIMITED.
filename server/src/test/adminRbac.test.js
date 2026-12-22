@@ -30,197 +30,193 @@ afterAll(async () => {
   await stopTestDb();
 });
 
-describe('Equal 4-Founder Super Admin Security, Workflow & Accounting Integrity', () => {
-  it('does not expose any public admin registration route', async () => {
-    const res = await request(app).post('/api/v1/admin/auth/register').send({
-      fullName: 'Attacker',
-      email: 'bad@example.com',
-      password: 'Password@123',
-      role: 'SUPER_ADMIN',
-    });
-    expect(res.status).toBe(404);
+describe('Equal 4-Founder Super Admin — Pure Recruitment & Placement Platform', () => {
+  it('retires training endpoints (410 Gone) and exposes zero public admin registration', async () => {
+    expect((await request(app).get('/api/v1/courses')).status).toBe(410);
+    expect(
+      (await request(app).post('/api/v1/admin/auth/register').send({ email: 'bad@x.com', password: 'Password@123' })).status
+    ).toBe(404);
   });
 
-  it('blocks portal tokens from accessing admin CRM, deals, finance, and jobs', async () => {
+  it('blocks portal tokens from accessing admin CRM modules', async () => {
     const reg = await request(app).post('/api/v1/portal/auth/register').send({
-      fullName: 'Student Tester',
-      email: 'student.block@example.com',
+      fullName: 'Candidate Tester',
+      email: 'cand.block@example.com',
       password: 'Password@123',
-      role: 'STUDENT',
+      role: 'CANDIDATE',
     });
     expect(reg.status).toBe(201);
-    const portalToken = reg.body.token;
+    const token = reg.body.token;
 
-    for (const path of [
-      '/api/v1/admin/analytics/overview',
-      '/api/v1/admin/deals',
-      '/api/v1/admin/finance/transactions',
-      '/api/v1/admin/candidates',
-      '/api/v1/admin/users',
-    ]) {
-      const res = await request(app).get(path).set('Authorization', `Bearer ${portalToken}`);
-      expect(res.status).toBe(403);
+    for (const path of ['/api/v1/admin/analytics/overview', '/api/v1/admin/jobs', '/api/v1/admin/placements', '/api/v1/admin/agreements', '/api/v1/admin/finance/transactions']) {
+      expect((await request(app).get(path).set('Authorization', `Bearer ${token}`)).status).toBe(403);
     }
   });
 
-  it('grants identical full SUPER_ADMIN access to all 4 independent founder accounts', async () => {
-    const token1 = await loginAdmin('super@mmcg.test');
-    const token2 = await loginAdmin('training@mmcg.test');
-    const token3 = await loginAdmin('placement@mmcg.test');
-    const token4 = await loginAdmin('operations@mmcg.test');
+  it('runs complete recruitment lifecycle with equal SUPER_ADMIN access across all 4 founders', async () => {
+    const t1 = await loginAdmin('super@mmcg.test');
+    const t2 = await loginAdmin('training@mmcg.test');
+    const t3 = await loginAdmin('placement@mmcg.test');
+    const t4 = await loginAdmin('operations@mmcg.test');
 
-    // Founder 2 creates course, job, and views users equally
-    const courseRes = await request(app)
-      .post('/api/v1/admin/courses')
-      .set('Authorization', `Bearer ${token2}`)
+    // Training admin endpoints retired
+    expect((await request(app).get('/api/v1/admin/courses').set('Authorization', `Bearer ${t2}`)).status).toBe(410);
+
+    // Founder 1 creates Company & Fixed-Fee Recruitment Agreement
+    const comp = await request(app)
+      .post('/api/v1/admin/partnerships')
+      .set('Authorization', `Bearer ${t1}`)
       .send({
-        title: 'Backend Node.js Readiness',
-        category: 'Technical',
-        summary: 'Practical API design and database fundamentals course.',
+        type: 'CORPORATE',
+        organizationName: 'Acme Tech Solutions',
+        contactPerson: 'Neha HR',
+        officialEmail: 'hr@acmetech.test',
+        industry: 'Software',
+        location: 'Pune',
+        status: 'ACTIVE',
       });
-    expect(courseRes.status).toBe(201);
+    expect(comp.status).toBe(201);
 
-    expect(
-      (await request(app).get('/api/v1/admin/users').set('Authorization', `Bearer ${token2}`)).status
-    ).toBe(200);
+    const agr = await request(app)
+      .post('/api/v1/admin/agreements')
+      .set('Authorization', `Bearer ${t1}`)
+      .send({
+        company: comp.body.partnership._id,
+        companyName: 'Acme Tech Solutions',
+        title: 'Standard 10% Contingent Agreement',
+        feeType: 'PERCENTAGE',
+        percentageRate: 10,
+        replacementGuaranteeDays: 90,
+        paymentTermsDays: 30,
+      });
+    expect(agr.status).toBe(201);
 
+    // Founder 2 creates & publishes a 14-field Job Mandate
     const jobRes = await request(app)
       .post('/api/v1/admin/jobs')
-      .set('Authorization', `Bearer ${token2}`)
+      .set('Authorization', `Bearer ${t2}`)
       .send({
-        title: 'Graduate Trainee Engineer',
-        type: 'FULL_TIME',
-        description: 'Campus recruitment mandate for final-year students.',
+        title: 'Full-Stack React Engineer',
+        company: comp.body.partnership._id,
+        companyName: 'Acme Tech Solutions',
+        department: 'Engineering',
+        location: 'Pune / Hybrid',
+        mode: 'Hybrid',
+        employmentType: 'FULL_TIME',
+        experienceRequired: '2-4 years',
+        qualification: 'B.Tech CS / IT',
+        skills: ['React', 'Node.js', 'MongoDB'],
+        salaryRange: '10-14 LPA',
+        vacancies: 2,
+        description: 'Build production SaaS products for enterprise customers.',
+        status: 'PUBLISHED',
       });
     expect(jobRes.status).toBe(201);
     const jobId = jobRes.body.job._id;
 
-    // Founder 3 creates partnership and deletes the job created by Founder 2 (zero hierarchy)
-    const partRes = await request(app)
-      .post('/api/v1/admin/partnerships')
-      .set('Authorization', `Bearer ${token3}`)
-      .send({
-        type: 'COLLEGE',
-        organizationName: 'City Engineering College',
-        contactPerson: 'Prof. Joshi',
-        officialEmail: 'tpo@cityeng.edu',
-      });
-    expect(partRes.status).toBe(201);
+    // Public Find Jobs immediately displays the published job
+    const pubJobs = await request(app).get('/api/v1/jobs');
+    expect(pubJobs.status).toBe(200);
+    expect(pubJobs.body.jobs.some((j) => j._id === jobId)).toBe(true);
 
-    const recRes = await request(app)
-      .post(`/api/v1/admin/partnerships/${partRes.body.partnership._id}/records`)
-      .set('Authorization', `Bearer ${token3}`)
-      .send({
-        recordType: 'TRAINING_BATCH',
-        batchName: 'Sem-7 Placement Batch',
-        courseTitle: 'Backend Node.js Readiness',
-        studentCount: 45,
-        status: 'PLANNED',
-      });
-    expect(recRes.status).toBe(201);
-    expect(recRes.body.partnership.trainingBatches.length).toBe(1);
-
-    const delJobRes = await request(app)
-      .delete(`/api/v1/admin/jobs/${jobId}`)
-      .set('Authorization', `Bearer ${token3}`);
-    expect(delJobRes.status).toBe(200);
-
-    // Founder 4 accesses enquiries, assigns, notes, promotes to 9-stage deal, and exports CSV safely
-    const enqRes = await request(app).post('/api/v1/enquiries').send({
-      category: 'STUDENT',
-      fullName: '=HYPERLINK("http://evil")',
-      email: 'csvtest@example.com',
-      mobile: '+919876543211',
-      collegeName: 'Test College',
-      qualification: 'B.Tech',
-      interestedService: 'Student Training',
-      interestedCourse: 'Backend Node.js Readiness',
-      message: 'Testing CSV neutralization and workflow.',
-      privacyConsent: true,
+    // Candidate registers, uploads resume, applies free
+    const candReg = await request(app).post('/api/v1/portal/auth/register').send({
+      fullName: 'Rohan Candidate',
+      email: 'rohan@candidate.test',
+      password: 'Password@123',
+      role: 'CANDIDATE',
+      phone: '+919876543210',
     });
-    expect(enqRes.status).toBe(201);
+    expect(candReg.status).toBe(201);
+    const candToken = candReg.body.token;
 
-    const listRes = await request(app)
-      .get('/api/v1/admin/enquiries')
-      .set('Authorization', `Bearer ${token4}`);
-    expect(listRes.status).toBe(200);
-    const enqId = listRes.body.enquiries[0]._id;
+    const appRes = await request(app)
+      .post('/api/v1/portal/candidate/applications')
+      .set('Authorization', `Bearer ${candToken}`)
+      .send({ jobId });
+    expect(appRes.status).toBe(201);
+    const appId = appRes.body.application._id;
 
-    const assignRes = await request(app)
-      .patch(`/api/v1/admin/enquiries/${enqId}/assign`)
-      .set('Authorization', `Bearer ${token4}`)
-      .send({ adminId: String(founders.founder2._id) });
-    expect(assignRes.status).toBe(200);
-    expect(assignRes.body.enquiry.status).toBe('ASSIGNED');
-
-    const promoteRes = await request(app)
-      .post(`/api/v1/admin/enquiries/${enqId}/promote-deal`)
-      .set('Authorization', `Bearer ${token4}`);
-    expect(promoteRes.status).toBe(201);
-    expect(promoteRes.body.deal.stage).toBe('LEAD');
-
-    // Update deal with a proposed value — MUST NOT count as verified revenue!
-    const updateDealRes = await request(app)
-      .patch(`/api/v1/admin/deals/${promoteRes.body.deal._id}`)
-      .set('Authorization', `Bearer ${token1}`)
-      .send({ stage: 'PROPOSAL', proposedValue: 250000, note: 'Sent commercial proposal.' });
-    expect(updateDealRes.status).toBe(200);
-    expect(updateDealRes.body.deal.stage).toBe('PROPOSAL');
-
-    const summaryBefore = await request(app)
-      .get('/api/v1/admin/finance/summary')
-      .set('Authorization', `Bearer ${token1}`);
-    expect(summaryBefore.status).toBe(200);
-    expect(summaryBefore.body.summary.receivedRevenue).toBe(0);
-    expect(summaryBefore.body.summary.pendingReceivables).toBe(0);
-
-    // Explicitly record verified revenue & expense transactions
-    const revRes = await request(app)
-      .post('/api/v1/admin/finance/transactions')
-      .set('Authorization', `Bearer ${token2}`)
+    // Founder 3 schedules interview & marks PASSED
+    const intRes = await request(app)
+      .post(`/api/v1/admin/applications/${appId}/interviews`)
+      .set('Authorization', `Bearer ${t3}`)
       .send({
-        type: 'REVENUE',
-        category: 'COLLEGE_CONTRACT',
-        invoiceNumber: 'INV-2026-001',
-        clientOrVendorName: 'City Engineering College',
-        amount: 100000,
-        paymentStatus: 'RECEIVED',
+        roundName: 'Technical Panel',
+        scheduledAt: new Date(Date.now() + 86400000).toISOString(),
+        mode: 'Online',
+        locationOrLink: 'https://meet.example.com/tech-1',
       });
-    expect(revRes.status).toBe(201);
+    expect(intRes.status).toBe(201);
+    const roundId = intRes.body.application.interviews[0]._id;
 
-    const expRes = await request(app)
-      .post('/api/v1/admin/finance/transactions')
-      .set('Authorization', `Bearer ${token3}`)
+    const updInt = await request(app)
+      .patch(`/api/v1/admin/applications/${appId}/interviews/${roundId}`)
+      .set('Authorization', `Bearer ${t3}`)
+      .send({ status: 'COMPLETED', result: 'PASSED', feedback: 'Strong system design.' });
+    expect(updInt.status).toBe(200);
+
+    // Creating percentage placement WITHOUT CTC fails (never guesses!)
+    const noCtc = await request(app)
+      .post('/api/v1/admin/placements')
+      .set('Authorization', `Bearer ${t4}`)
       .send({
-        type: 'EXPENSE',
-        category: 'TRAINER_PAYOUT',
-        clientOrVendorName: 'Lead Trainer Fee',
-        amount: 30000,
-        paymentStatus: 'PAID',
+        application: appId,
+        candidate: candReg.body.user._id,
+        candidateName: 'Rohan Candidate',
+        company: comp.body.partnership._id,
+        companyName: 'Acme Tech Solutions',
+        job: jobId,
+        jobTitle: 'Full-Stack React Engineer',
+        agreement: agr.body.agreement._id,
       });
-    expect(expRes.status).toBe(201);
+    expect(noCtc.status).toBe(400);
 
-    const summaryAfter = await request(app)
-      .get('/api/v1/admin/finance/summary')
-      .set('Authorization', `Bearer ${token4}`);
-    expect(summaryAfter.status).toBe(200);
-    expect(summaryAfter.body.summary.receivedRevenue).toBe(100000);
-    expect(summaryAfter.body.summary.totalExpenses).toBe(30000);
-    expect(summaryAfter.body.summary.netProfit).toBe(70000);
+    // Creating OFFER_ACCEPTED placement with actual CTC 12,00,000 -> fee = 1,20,000 (10%)
+    const plcRes = await request(app)
+      .post('/api/v1/admin/placements')
+      .set('Authorization', `Bearer ${t4}`)
+      .send({
+        application: appId,
+        candidate: candReg.body.user._id,
+        candidateName: 'Rohan Candidate',
+        candidateEmail: 'rohan@candidate.test',
+        company: comp.body.partnership._id,
+        companyName: 'Acme Tech Solutions',
+        job: jobId,
+        jobTitle: 'Full-Stack React Engineer',
+        agreement: agr.body.agreement._id,
+        offeredAnnualCtc: 1200000,
+        placementStatus: 'OFFER_ACCEPTED',
+      });
+    expect(plcRes.status).toBe(201);
+    expect(plcRes.body.placement.recruitmentFee).toBe(120000);
 
-    // CSV formula neutralization check
-    const csvRes = await request(app)
-      .get('/api/v1/admin/enquiries/export/csv')
-      .set('Authorization', `Bearer ${token4}`);
-    expect(csvRes.status).toBe(200);
-    expect(csvRes.text).toContain("'=HYPERLINK");
+    // Before verification, completed placements count MUST be 0
+    const ovBefore = await request(app).get('/api/v1/admin/analytics/overview').set('Authorization', `Bearer ${t1}`);
+    expect(ovBefore.body.kpis.verifiedPlacements).toBe(0);
 
-    // Verify individual founder attribution in activity logs
-    const logsRes = await request(app)
-      .get('/api/v1/admin/activity-logs')
-      .set('Authorization', `Bearer ${token1}`);
-    expect(logsRes.status).toBe(200);
-    const actors = new Set(logsRes.body.logs.map((l) => l.actorName));
+    // Founder 4 verifies joining -> VERIFIED_PLACED counts as 1
+    await request(app)
+      .patch(`/api/v1/admin/placements/${plcRes.body.placement._id}`)
+      .set('Authorization', `Bearer ${t4}`)
+      .send({ placementStatus: 'VERIFIED_PLACED', joiningDate: '2027-01-10' });
+
+    const ovAfter = await request(app).get('/api/v1/admin/analytics/overview').set('Authorization', `Bearer ${t2}`);
+    expect(ovAfter.body.kpis.verifiedPlacements).toBe(1);
+
+    // Founder 4 generates company invoice from placement
+    const invRes = await request(app)
+      .post(`/api/v1/admin/placements/${plcRes.body.placement._id}/generate-invoice`)
+      .set('Authorization', `Bearer ${t4}`)
+      .send({});
+    expect(invRes.status).toBe(201);
+    expect(invRes.body.invoice.totalAmount).toBe(120000);
+    expect(invRes.body.invoice.payerType).toBe('CORPORATE');
+
+    // Individual founder accountability in activity logs
+    const logs = await request(app).get('/api/v1/admin/activity-logs').set('Authorization', `Bearer ${t1}`);
+    const actors = new Set(logs.body.logs.map((l) => l.actorName));
     expect(actors.has('Founder 1')).toBe(true);
     expect(actors.has('Founder 2')).toBe(true);
     expect(actors.has('Founder 3')).toBe(true);

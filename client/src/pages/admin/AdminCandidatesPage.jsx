@@ -1,93 +1,54 @@
 import React, { useEffect, useState } from 'react';
-import { Award, CheckCircle2, ExternalLink, Search } from 'lucide-react';
-import { listCandidates, issueCandidateCertificate, listAdminCourses } from '../../services/adminService';
+import { Download, Search } from 'lucide-react';
+import { listCandidates, getCandidateResume } from '../../services/adminService';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
-import { Modal } from '../../components/ui/Modal';
-import { InputField, SelectField } from '../../components/ui/FormFields';
 
 export function AdminCandidatesPage() {
   const [candidates, setCandidates] = useState([]);
-  const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [target, setTarget] = useState(null);
-  const [certTitle, setCertTitle] = useState('');
-  const [courseId, setCourseId] = useState('');
-  const [toast, setToast] = useState('');
-
-  const notify = (msg) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 3000);
-  };
-
-  const loadAll = async () => {
-    setLoading(true);
-    try {
-      const [cs, crs] = await Promise.all([listCandidates(), listAdminCourses()]);
-      setCandidates(cs || []);
-      setCourses(crs || []);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
-    loadAll();
+    listCandidates()
+      .then((c) => setCandidates(c || []))
+      .finally(() => setLoading(false));
   }, []);
 
-  const handleIssue = async (e) => {
-    e.preventDefault();
-    if (!target || !certTitle.trim()) return;
-    await issueCandidateCertificate(target._id, { title: certTitle.trim(), courseId: courseId || null });
-    setTarget(null);
-    setCertTitle('');
-    setCourseId('');
-    notify(`Certificate issued to ${target.fullName}.`);
-    await loadAll();
+  const handleDownloadResume = async (c) => {
+    const res = await getCandidateResume(c._id);
+    if (res.resumeFile?.data) {
+      const a = document.createElement('a');
+      a.href = `data:${res.resumeFile.mimeType};base64,${res.resumeFile.data}`;
+      a.download = res.resumeFile.fileName || 'resume.pdf';
+      a.click();
+    } else if (res.resumeUrl) {
+      window.open(res.resumeUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const filtered = candidates.filter((c) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
-    return (
-      (c.fullName || '').toLowerCase().includes(q) ||
-      (c.email || '').toLowerCase().includes(q) ||
-      (c.organizationName || '').toLowerCase().includes(q) ||
-      (c.skills || []).some((s) => s.toLowerCase().includes(q))
-    );
+    return `${c.fullName} ${c.email} ${c.location} ${c.headline || ''} ${(c.skills || []).join(' ')}`.toLowerCase().includes(q);
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-[1.45rem] font-semibold text-[#183B35]">
-            Candidate Management
-          </h1>
-          <p className="mt-1 text-[0.86rem] text-[#5D645F]">
-            View candidate profiles, academic details, training enrollments, job applications, and issue verified certificates.
-          </p>
-        </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#5D645F]" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, college, skill..."
-            className="h-10 w-full rounded-[10px] border border-[#E5E1D8] bg-white pl-9 pr-3 text-[0.86rem] text-[#252925] focus:border-[#183B35] focus:outline-none"
-          />
-        </div>
+    <div className="space-y-5">
+      <div>
+        <h1 className="font-display text-[1.45rem] font-semibold text-[#183B35]">
+          Candidate Directory
+        </h1>
+        <p className="text-[0.86rem] text-[#5D645F]">
+          Protected candidate profiles, skills, experience, applications, and resume downloads. Candidates never pay.
+        </p>
       </div>
 
-      {toast && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-[#C6E2DA] bg-[#E6F4F0] px-4 py-3 text-sm font-semibold text-[#183B35]">
-          <CheckCircle2 className="h-4 w-4" />
-          {toast}
-        </div>
-      )}
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5D645F]" />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search candidate, skill, or city..." className="h-10 w-full rounded-[10px] border border-[#E5E1D8] bg-white pl-9 pr-3 text-sm focus:border-[#183B35] focus:outline-none" />
+      </div>
 
       <div className="overflow-hidden rounded-[16px] border border-[#E5E1D8] bg-white">
         <DataTable
@@ -95,90 +56,44 @@ export function AdminCandidatesPage() {
           loading={loading}
           rows={filtered}
           rowKey={(c) => c._id}
-          emptyTitle="No registered candidates yet"
+          emptyTitle="No candidates registered yet"
           columns={[
             { label: 'Candidate' },
-            { label: 'Academics' },
-            { label: 'Enrollments / Apps' },
-            { label: 'Certificates' },
-            { label: 'Actions', className: 'text-right' },
+            { label: 'Experience & Skills' },
+            { label: 'Applications' },
+            { label: 'Placements' },
+            { label: 'Resume', className: 'text-right' },
           ]}
           renderRow={(c) => (
             <tr key={c._id}>
               <td className="px-4 py-3.5">
                 <p className="font-semibold text-[#183B35]">{c.fullName}</p>
-                <p className="text-[0.75rem] text-[#5D645F]">{c.email}</p>
-                {c.organizationName && <p className="text-[0.74rem] text-[#7C6330]">{c.organizationName}</p>}
-              </td>
-              <td className="px-4 py-3.5 text-[0.82rem] text-[#252925]">
-                <p>{c.academicInfo?.degree || c.qualification || '—'} {c.academicInfo?.branch ? `· ${c.academicInfo.branch}` : ''}</p>
-                <p className="text-[0.74rem] text-[#5D645F]">
-                  {c.academicInfo?.graduationYear ? `Class of ${c.academicInfo.graduationYear}` : ''}
-                  {c.academicInfo?.cgpaOrPercentage ? ` · ${c.academicInfo.cgpaOrPercentage}` : ''}
-                </p>
+                <p className="text-[0.74rem] text-[#5D645F]">{c.email} · {c.location || '—'}</p>
               </td>
               <td className="px-4 py-3.5 text-[0.82rem]">
-                <span className="font-semibold text-[#183B35]">{(c.registrations || []).length}</span> courses &middot;{' '}
-                <span className="font-semibold text-[#183B35]">{(c.applications || []).length}</span> apps
+                <p className="text-[#252925]">{c.totalExperience || '—'} {c.headline ? `· ${c.headline}` : ''}</p>
+                <p className="text-[0.72rem] text-[#5D645F]">{(c.skills || []).slice(0, 5).join(', ') || 'No skills added'}</p>
               </td>
+              <td className="px-4 py-3.5 tabular-nums font-semibold text-[#183B35]">{c.applications?.length || 0}</td>
               <td className="px-4 py-3.5">
-                <Badge tone={(c.certificates || []).length > 0 ? 'gold' : 'neutral'}>
-                  {(c.certificates || []).length} Issued
+                <Badge tone={(c.placements || []).some((p) => p.placementStatus === 'VERIFIED_PLACED') ? 'emerald' : 'ivory'}>
+                  {(c.placements || []).filter((p) => p.placementStatus === 'VERIFIED_PLACED').length} Verified
                 </Badge>
               </td>
               <td className="px-4 py-3.5 text-right">
-                <div className="inline-flex items-center gap-2">
-                  {c.resumeUrl && (
-                    <a
-                      href={c.resumeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E5E1D8] px-2.5 text-[0.74rem] font-semibold text-[#183B35] hover:bg-[#F7F5EF]"
-                    >
-                      Resume <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setTarget(c);
-                      setCertTitle(courses[0]?.title || 'MMCG Career Readiness Certificate');
-                      setCourseId(courses[0]?._id || '');
-                    }}
-                  >
-                    <Award className="h-3.5 w-3.5" aria-hidden="true" />
-                    Issue Cert
+                {c.resumeFile?.fileName || c.resumeUrl ? (
+                  <Button size="sm" variant="secondary" onClick={() => handleDownloadResume(c)}>
+                    <Download className="h-3.5 w-3.5" />
+                    Resume
                   </Button>
-                </div>
+                ) : (
+                  <span className="text-xs text-[#5D645F]">None</span>
+                )}
               </td>
             </tr>
           )}
         />
       </div>
-
-      <Modal open={Boolean(target)} onClose={() => setTarget(null)} title={`Issue Certificate — ${target?.fullName || ''}`}>
-        <form onSubmit={handleIssue} className="space-y-4">
-          {courses.length > 0 && (
-            <SelectField
-              id="ic-course"
-              label="Linked Training Program (optional)"
-              options={[{ label: 'Custom Certificate', value: '' }, ...courses.map((c) => ({ label: c.title, value: c._id }))]}
-              value={courseId}
-              onChange={(e) => {
-                setCourseId(e.target.value);
-                const found = courses.find((c) => c._id === e.target.value);
-                if (found) setCertTitle(found.title);
-              }}
-            />
-          )}
-          <InputField id="ic-title" label="Certificate Title" required value={certTitle} onChange={(e) => setCertTitle(e.target.value)} />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setTarget(null)}>Cancel</Button>
-            <Button type="submit">Issue Verified Certificate</Button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 }

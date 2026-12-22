@@ -11,9 +11,7 @@ export const adminApi = axios.create({
 
 adminApi.interceptors.request.use((config) => {
   const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -33,14 +31,11 @@ async function withDemoFallback(apiCall, demoCall) {
   }
 }
 
-export function getAdminToken() {
-  return window.localStorage.getItem(ADMIN_TOKEN_KEY);
-}
-
-export function setAdminToken(token) {
+export const getAdminToken = () => window.localStorage.getItem(ADMIN_TOKEN_KEY);
+export const setAdminToken = (token) => {
   if (token) window.localStorage.setItem(ADMIN_TOKEN_KEY, token);
   else window.localStorage.removeItem(ADMIN_TOKEN_KEY);
-}
+};
 
 export const adminLogin = async (email, password) => {
   try {
@@ -64,27 +59,17 @@ export const listFounders = async () =>
 
 export const listEnquiries = async (params = {}) =>
   withDemoFallback(() => adminApi.get('/admin/enquiries', { params }), () => demoAdmin.listEnquiries(params));
-
 export const getEnquiry = async (id) =>
   (await withDemoFallback(() => adminApi.get(`/admin/enquiries/${id}`), () => ({ enquiry: demoAdmin.getEnquiry(id) }))).enquiry;
-
 export const updateEnquiryStatus = async (id, payload) =>
   (await withDemoFallback(() => adminApi.patch(`/admin/enquiries/${id}/status`, payload), () => ({ enquiry: demoAdmin.updateEnquiryStatus(id, payload) }))).enquiry;
-
 export const assignEnquiry = async (id, payload) =>
   (await withDemoFallback(() => adminApi.patch(`/admin/enquiries/${id}/assign`, payload), () => ({ enquiry: demoAdmin.assignEnquiry(id, payload) }))).enquiry;
-
 export const addEnquiryNote = async (id, content) =>
   (await withDemoFallback(() => adminApi.post(`/admin/enquiries/${id}/notes`, { content }), () => ({ enquiry: demoAdmin.addNote(id, content) }))).enquiry;
 
-export const promoteEnquiryToDeal = async (id) =>
-  (await withDemoFallback(() => adminApi.post(`/admin/enquiries/${id}/promote-deal`), () => ({ deal: demoAdmin.promoteEnquiryToDeal(id) }))).deal;
-
 async function downloadBlobCsv(path, filename, fallbackFn) {
-  if (isDemoSession()) {
-    fallbackFn();
-    return;
-  }
+  if (isDemoSession()) { fallbackFn(); return; }
   try {
     const res = await adminApi.get(path, { responseType: 'blob' });
     const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
@@ -96,42 +81,77 @@ async function downloadBlobCsv(path, filename, fallbackFn) {
     link.remove();
     window.URL.revokeObjectURL(url);
   } catch (err) {
-    if (isBackendUnavailableError(err)) {
-      fallbackFn();
-      return;
-    }
+    if (isBackendUnavailableError(err)) { fallbackFn(); return; }
     throw err;
   }
 }
 
 export const exportEnquiriesCsv = async (params = {}) => {
   const qs = new URLSearchParams(params).toString();
-  await downloadBlobCsv(
-    `/admin/enquiries/export/csv${qs ? `?${qs}` : ''}`,
-    `mmcg-enquiries-${new Date().toISOString().slice(0, 10)}.csv`,
-    () => demoAdmin.exportCsv(params)
-  );
+  await downloadBlobCsv(`/admin/enquiries/export/csv${qs ? `?${qs}` : ''}`, `mmcg-enquiries-${new Date().toISOString().slice(0, 10)}.csv`, () => demoAdmin.exportCsv(params));
 };
-
 export const exportReportCsv = async (type) => {
-  await downloadBlobCsv(
-    `/admin/reports/export/${type}`,
-    `mmcg-${type}-report-${new Date().toISOString().slice(0, 10)}.csv`,
-    () => demoAdmin.exportReport(type)
-  );
+  await downloadBlobCsv(`/admin/reports/export/${type}`, `mmcg-${type}-report-${new Date().toISOString().slice(0, 10)}.csv`, () => demoAdmin.exportReport(type));
 };
 
-// 9-Stage Business Workflow / Deals
-export const listDeals = async (params = {}) =>
-  (await withDemoFallback(() => adminApi.get('/admin/deals', { params }), () => ({ deals: demoAdmin.listDeals(params) }))).deals;
-export const createDeal = async (payload) =>
-  (await withDemoFallback(() => adminApi.post('/admin/deals', payload), () => ({ deal: demoAdmin.createDeal(payload) }))).deal;
-export const updateDeal = async (id, payload) =>
-  (await withDemoFallback(() => adminApi.patch(`/admin/deals/${id}`, payload), () => ({ deal: demoAdmin.updateDeal(id, payload) }))).deal;
+// Jobs (14-Field Mandate Management)
+export const listAdminJobs = async (params = {}) =>
+  (await withDemoFallback(() => adminApi.get('/admin/jobs', { params }), () => ({ jobs: demoAdmin.listJobs() }))).jobs;
+export const createAdminJob = async (payload) =>
+  (await withDemoFallback(() => adminApi.post('/admin/jobs', payload), () => ({ job: demoAdmin.createJob(payload) }))).job;
+export const updateAdminJob = async (id, payload) =>
+  (await withDemoFallback(() => adminApi.patch(`/admin/jobs/${id}`, payload), () => ({ job: demoAdmin.updateJob(id, payload) }))).job;
+export const deleteAdminJob = async (id) =>
+  withDemoFallback(() => adminApi.delete(`/admin/jobs/${id}`), () => demoAdmin.deleteJob(id));
 
-// Verified Revenue & Financial Ledger
+// Applications & Interviews
+export const listAdminApplications = async (params = {}) =>
+  (await withDemoFallback(() => adminApi.get('/admin/applications', { params }), () => ({ applications: demoAdmin.listApplications() }))).applications;
+export const updateAdminApplicationStatus = async (id, payload) =>
+  (await withDemoFallback(() => adminApi.patch(`/admin/applications/${id}/status`, payload), () => ({ application: demoAdmin.updateApplicationStatus(id, payload) }))).application;
+export const scheduleAdminInterview = async (appId, payload) =>
+  (await withDemoFallback(() => adminApi.post(`/admin/applications/${appId}/interviews`, payload), () => ({ application: demoAdmin.scheduleInterview(appId, payload) }))).application;
+export const updateAdminInterview = async (appId, interviewId, payload) =>
+  (await withDemoFallback(() => adminApi.patch(`/admin/applications/${appId}/interviews/${interviewId}`, payload), () => ({ application: demoAdmin.updateInterview(appId, interviewId, payload) }))).application;
+
+// Placements (Verified-Only Counting)
+export const listAdminPlacements = async () =>
+  (await withDemoFallback(() => adminApi.get('/admin/placements'), () => ({ placements: demoAdmin.listPlacements() }))).placements;
+export const createAdminPlacement = async (payload) =>
+  (await withDemoFallback(() => adminApi.post('/admin/placements', payload), () => ({ placement: demoAdmin.createPlacement(payload) }))).placement;
+export const updateAdminPlacement = async (id, payload) =>
+  (await withDemoFallback(() => adminApi.patch(`/admin/placements/${id}`, payload), () => ({ placement: demoAdmin.updatePlacement(id, payload) }))).placement;
+export const generatePlacementInvoice = async (id, payload = {}) =>
+  withDemoFallback(() => adminApi.post(`/admin/placements/${id}/generate-invoice`, payload), () => demoAdmin.generatePlacementInvoice(id, payload));
+
+// Companies, Contacts & Recruitment Agreements
+export const listPartnerships = async (params = {}) =>
+  (await withDemoFallback(() => adminApi.get('/admin/partnerships', { params }), () => ({ partnerships: demoAdmin.listPartnerships(params) }))).partnerships;
+export const createPartnership = async (payload) =>
+  (await withDemoFallback(() => adminApi.post('/admin/partnerships', payload), () => ({ partnership: demoAdmin.createPartnership(payload) }))).partnership;
+export const updatePartnership = async (id, payload) =>
+  (await withDemoFallback(() => adminApi.patch(`/admin/partnerships/${id}`, payload), () => ({ partnership: demoAdmin.updatePartnership(id, payload) }))).partnership;
+export const addCompanyContact = async (id, payload) =>
+  (await withDemoFallback(() => adminApi.post(`/admin/partnerships/${id}/contacts`, payload), () => ({ company: demoAdmin.addCompanyContact(id, payload) }))).company;
+export const getCompanySummary = async (id) =>
+  withDemoFallback(() => adminApi.get(`/admin/companies/${id}/summary`), () => demoAdmin.getCompanySummary(id));
+
+export const listAdminAgreements = async () =>
+  (await withDemoFallback(() => adminApi.get('/admin/agreements'), () => ({ agreements: demoAdmin.listAgreements() }))).agreements;
+export const createAdminAgreement = async (payload) =>
+  (await withDemoFallback(() => adminApi.post('/admin/agreements', payload), () => ({ agreement: demoAdmin.createAgreement(payload) }))).agreement;
+export const updateAdminAgreement = async (id, payload) =>
+  (await withDemoFallback(() => adminApi.patch(`/admin/agreements/${id}`, payload), () => ({ agreement: demoAdmin.updateAgreement(id, payload) }))).agreement;
+
+// Candidates & Protected Resume Fetch
+export const listCandidates = async () =>
+  (await withDemoFallback(() => adminApi.get('/admin/candidates'), () => ({ candidates: demoAdmin.listCandidates() }))).candidates;
+export const getCandidateResume = async (id) =>
+  withDemoFallback(() => adminApi.get(`/admin/candidates/${id}/resume`), () => demoAdmin.getCandidateResume(id));
+
+// Employer Revenue & Finance Ledger
 export const getFinanceSummary = async () =>
-  (await withDemoFallback(() => adminApi.get('/admin/finance/summary'), () => ({ summary: demoAdmin.getFinanceSummary() }))).summary;
+  withDemoFallback(() => adminApi.get('/admin/finance/summary'), () => demoAdmin.getFinanceSummary());
 export const listTransactions = async (params = {}) =>
   (await withDemoFallback(() => adminApi.get('/admin/finance/transactions', { params }), () => ({ transactions: demoAdmin.listTransactions(params) }))).transactions;
 export const createTransaction = async (payload) =>
@@ -141,48 +161,6 @@ export const updateTransaction = async (id, payload) =>
 export const deleteTransaction = async (id) =>
   withDemoFallback(() => adminApi.delete(`/admin/finance/transactions/${id}`), () => demoAdmin.deleteTransaction(id));
 
-// Candidates & Certificates
-export const listCandidates = async () =>
-  (await withDemoFallback(() => adminApi.get('/admin/candidates'), () => ({ candidates: demoAdmin.listCandidates() }))).candidates;
-export const issueCandidateCertificate = async (candidateId, payload) =>
-  (await withDemoFallback(() => adminApi.post(`/admin/candidates/${candidateId}/certificates`, payload), () => ({ candidate: demoAdmin.issueCertificate(candidateId, payload) }))).candidate;
-
-// Training Courses
-export const listAdminCourses = async () =>
-  (await withDemoFallback(() => adminApi.get('/admin/courses'), () => ({ courses: demoAdmin.listCourses() }))).courses;
-export const createAdminCourse = async (payload) =>
-  (await withDemoFallback(() => adminApi.post('/admin/courses', payload), () => ({ course: demoAdmin.createCourse(payload) }))).course;
-export const updateAdminCourse = async (id, payload) =>
-  (await withDemoFallback(() => adminApi.patch(`/admin/courses/${id}`, payload), () => ({ course: demoAdmin.updateCourse(id, payload) }))).course;
-export const deleteAdminCourse = async (id) =>
-  withDemoFallback(() => adminApi.delete(`/admin/courses/${id}`), () => demoAdmin.deleteCourse(id));
-export const listRegistrations = async () =>
-  (await withDemoFallback(() => adminApi.get('/admin/registrations'), () => ({ registrations: demoAdmin.listRegistrations() }))).registrations;
-
-// Placements & Jobs
-export const listAdminJobs = async () =>
-  (await withDemoFallback(() => adminApi.get('/admin/jobs'), () => ({ jobs: demoAdmin.listJobs() }))).jobs;
-export const createAdminJob = async (payload) =>
-  (await withDemoFallback(() => adminApi.post('/admin/jobs', payload), () => ({ job: demoAdmin.createJob(payload) }))).job;
-export const updateAdminJob = async (id, payload) =>
-  (await withDemoFallback(() => adminApi.patch(`/admin/jobs/${id}`, payload), () => ({ job: demoAdmin.updateJob(id, payload) }))).job;
-export const deleteAdminJob = async (id) =>
-  withDemoFallback(() => adminApi.delete(`/admin/jobs/${id}`), () => demoAdmin.deleteJob(id));
-export const listAdminApplications = async () =>
-  (await withDemoFallback(() => adminApi.get('/admin/applications'), () => ({ applications: demoAdmin.listApplications() }))).applications;
-export const updateAdminApplicationStatus = async (id, payload) =>
-  (await withDemoFallback(() => adminApi.patch(`/admin/applications/${id}/status`, payload), () => ({ application: demoAdmin.updateApplicationStatus(id, payload) }))).application;
-
-// Partnerships & Operational Sub-Records
-export const listPartnerships = async (params = {}) =>
-  (await withDemoFallback(() => adminApi.get('/admin/partnerships', { params }), () => ({ partnerships: demoAdmin.listPartnerships(params) }))).partnerships;
-export const createPartnership = async (payload) =>
-  (await withDemoFallback(() => adminApi.post('/admin/partnerships', payload), () => ({ partnership: demoAdmin.createPartnership(payload) }))).partnership;
-export const updatePartnership = async (id, payload) =>
-  (await withDemoFallback(() => adminApi.patch(`/admin/partnerships/${id}`, payload), () => ({ partnership: demoAdmin.updatePartnership(id, payload) }))).partnership;
-export const addPartnershipRecord = async (id, payload) =>
-  (await withDemoFallback(() => adminApi.post(`/admin/partnerships/${id}/records`, payload), () => ({ partnership: demoAdmin.addPartnershipRecord(id, payload) }))).partnership;
-
 // Users & Activity
 export const listUsers = async () =>
   withDemoFallback(() => adminApi.get('/admin/users'), () => demoAdmin.listUsers());
@@ -190,6 +168,5 @@ export const createAdminUser = async (payload) =>
   (await withDemoFallback(() => adminApi.post('/admin/users/admins', payload), () => ({ admin: demoAdmin.createAdminUser(payload) }))).admin;
 export const updatePortalUserStatus = async (id, accountStatus) =>
   (await withDemoFallback(() => adminApi.patch(`/admin/users/portal/${id}/status`, { accountStatus }), () => ({ user: demoAdmin.updatePortalUserStatus(id, accountStatus) }))).user;
-
 export const listActivityLogs = async (params = {}) =>
   withDemoFallback(() => adminApi.get('/admin/activity-logs', { params }), () => demoAdmin.listActivityLogs());

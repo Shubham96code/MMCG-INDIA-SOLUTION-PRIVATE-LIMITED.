@@ -6,13 +6,9 @@ import { AdminAuthProvider, useAdminAuth } from './context/AdminAuthContext';
 import { PortalAuthProvider, usePortalAuth } from './context/PortalAuthContext';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
-import { TrainingPage } from './pages/TrainingPage';
-import { PlacementPage } from './pages/PlacementPage';
-import { IndustryConnectPage } from './pages/IndustryConnectPage';
-import { CollegePartnershipsPage } from './pages/CollegePartnershipsPage';
-import { CorporatePartnershipsPage } from './pages/CorporatePartnershipsPage';
-import { TeamPage } from './pages/TeamPage';
-import { CareersPage } from './pages/CareersPage';
+import { FindJobsPage } from './pages/FindJobsPage';
+import { ForEmployersPage } from './pages/ForEmployersPage';
+import { RecruitmentProcessPage } from './pages/RecruitmentProcessPage';
 import { ContactPage } from './pages/ContactPage';
 import { EnquirePage } from './pages/EnquirePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -22,26 +18,24 @@ import { SkeletonBlock } from './components/ui/MotionPrimitives';
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
 const AdminLayout = lazy(() => import('./components/layout/AdminLayout'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
-const AdminWorkflowPage = lazy(() => import('./pages/admin/AdminWorkflowPage'));
-const AdminEnquiriesPage = lazy(() => import('./pages/admin/AdminEnquiriesPage'));
-const AdminCandidatesPage = lazy(() => import('./pages/admin/AdminCandidatesPage'));
-const AdminCollegesPage = lazy(() => import('./pages/admin/AdminCollegesPage'));
-const AdminCompaniesPage = lazy(() => import('./pages/admin/AdminCompaniesPage'));
-const AdminTrainingPage = lazy(() => import('./pages/admin/AdminTrainingPage'));
+const AdminJobsPage = lazy(() => import('./pages/admin/AdminJobsPage'));
+const AdminApplicationsPage = lazy(() => import('./pages/admin/AdminApplicationsPage'));
 const AdminPlacementsPage = lazy(() => import('./pages/admin/AdminPlacementsPage'));
-const AdminPartnershipsPage = lazy(() => import('./pages/admin/AdminPartnershipsPage'));
-const AdminFinancePage = lazy(() => import('./pages/admin/AdminFinancePage'));
+const AdminCandidatesPage = lazy(() => import('./pages/admin/AdminCandidatesPage'));
+const AdminCompaniesPage = lazy(() => import('./pages/admin/AdminCompaniesPage'));
+const AdminAgreementsPage = lazy(() => import('./pages/admin/AdminAgreementsPage'));
+const AdminEnquiriesPage = lazy(() => import('./pages/admin/AdminEnquiriesPage'));
 const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
+const AdminFinancePage = lazy(() => import('./pages/admin/AdminFinancePage'));
 const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
 const AdminActivityPage = lazy(() => import('./pages/admin/AdminActivityPage'));
 const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'));
 
-// Lazy-loaded Stakeholder Portals
+// Lazy-loaded Candidate & Employer Portals
 const PortalAuthPage = lazy(() => import('./pages/portal/PortalAuthPage'));
-const StudentPortalPage = lazy(() => import('./pages/portal/StudentPortalPage'));
-const CollegePortalPage = lazy(() => import('./pages/portal/CollegePortalPage'));
-const IndustryPortalPage = lazy(() => import('./pages/portal/IndustryPortalPage'));
+const CandidatePortalPage = lazy(() => import('./pages/portal/CandidatePortalPage'));
+const EmployerPortalPage = lazy(() => import('./pages/portal/EmployerPortalPage'));
 
 function RouteLoader() {
   return (
@@ -65,18 +59,23 @@ function AdminRoute({ children }) {
   return children;
 }
 
+function normalizeRole(role) {
+  if (role === 'STUDENT' || role === 'CANDIDATE') return 'CANDIDATE';
+  if (role === 'INDUSTRY' || role === 'EMPLOYER' || role === 'COLLEGE') return 'EMPLOYER';
+  return role;
+}
+
 function PortalRoute({ requiredRole, children }) {
   const { user, loading } = usePortalAuth();
   if (loading) return <RouteLoader />;
   if (!user) return <Navigate to={`/portal/login?role=${requiredRole}`} replace />;
-  if (user.role !== requiredRole) {
-    const dest =
-      user.role === 'COLLEGE'
-        ? '/portal/college'
-        : user.role === 'INDUSTRY'
-        ? '/portal/industry'
-        : '/portal/student';
-    return <Navigate to={dest} replace />;
+  if (normalizeRole(user.role) !== requiredRole) {
+    return (
+      <Navigate
+        to={normalizeRole(user.role) === 'EMPLOYER' ? '/portal/employer' : '/portal/candidate'}
+        replace
+      />
+    );
   }
   return children;
 }
@@ -97,64 +96,69 @@ export function AppRoutes() {
         >
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboardPage />} />
-          <Route path="workflow" element={<AdminWorkflowPage />} />
-          <Route path="enquiries" element={<AdminEnquiriesPage />} />
-          <Route path="candidates" element={<AdminCandidatesPage />} />
-          <Route path="colleges" element={<AdminCollegesPage />} />
-          <Route path="companies" element={<AdminCompaniesPage />} />
-          <Route path="training" element={<AdminTrainingPage />} />
+          <Route path="jobs" element={<AdminJobsPage />} />
+          <Route path="applications" element={<AdminApplicationsPage />} />
           <Route path="placements" element={<AdminPlacementsPage />} />
-          <Route path="partnerships" element={<AdminPartnershipsPage />} />
-          <Route path="finance" element={<AdminFinancePage />} />
+          <Route path="candidates" element={<AdminCandidatesPage />} />
+          <Route path="companies" element={<AdminCompaniesPage />} />
+          <Route path="agreements" element={<AdminAgreementsPage />} />
+          <Route path="enquiries" element={<AdminEnquiriesPage />} />
           <Route path="payments" element={<AdminPaymentsPage />} />
+          <Route path="finance" element={<AdminFinancePage />} />
           <Route path="reports" element={<AdminReportsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="activity" element={<AdminActivityPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
+          {/* Legacy admin route redirects */}
+          <Route path="training" element={<Navigate to="/admin/jobs" replace />} />
+          <Route path="colleges" element={<Navigate to="/admin/companies" replace />} />
+          <Route path="partnerships" element={<Navigate to="/admin/companies" replace />} />
+          <Route path="workflow" element={<Navigate to="/admin/enquiries" replace />} />
         </Route>
 
-        {/* Stakeholder Operational Portals */}
+        {/* Candidate & Employer Portals */}
         <Route path="/portal/login" element={<PortalAuthPage mode="login" />} />
         <Route path="/portal/register" element={<PortalAuthPage mode="register" />} />
         <Route
-          path="/portal/student"
+          path="/portal/candidate"
           element={
-            <PortalRoute requiredRole="STUDENT">
-              <StudentPortalPage />
+            <PortalRoute requiredRole="CANDIDATE">
+              <CandidatePortalPage />
             </PortalRoute>
           }
         />
         <Route
-          path="/portal/college"
+          path="/portal/employer"
           element={
-            <PortalRoute requiredRole="COLLEGE">
-              <CollegePortalPage />
+            <PortalRoute requiredRole="EMPLOYER">
+              <EmployerPortalPage />
             </PortalRoute>
           }
         />
-        <Route
-          path="/portal/industry"
-          element={
-            <PortalRoute requiredRole="INDUSTRY">
-              <IndustryPortalPage />
-            </PortalRoute>
-          }
-        />
+        {/* Legacy portal route redirects */}
+        <Route path="/portal/student" element={<Navigate to="/portal/candidate" replace />} />
+        <Route path="/portal/industry" element={<Navigate to="/portal/employer" replace />} />
+        <Route path="/portal/college" element={<Navigate to="/portal/employer" replace />} />
 
-        {/* Public Corporate Website */}
+        {/* Exclusive Public Placement & Recruitment Website (6 Core Pages) */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/training" element={<TrainingPage />} />
-          <Route path="/placement" element={<PlacementPage />} />
-          <Route path="/industry-connect" element={<IndustryConnectPage />} />
-          <Route path="/college-partnerships" element={<CollegePartnershipsPage />} />
-          <Route path="/corporate-partnerships" element={<CorporatePartnershipsPage />} />
-          <Route path="/team" element={<TeamPage />} />
-          <Route path="/careers" element={<CareersPage />} />
+          <Route path="/find-jobs" element={<FindJobsPage />} />
+          <Route path="/for-employers" element={<ForEmployersPage />} />
+          <Route path="/recruitment-process" element={<RecruitmentProcessPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/enquire" element={<EnquirePage />} />
           <Route path="/enquire/:type" element={<EnquirePage />} />
+          {/* Clean redirects from retired training/legacy paths */}
+          <Route path="/training" element={<Navigate to="/find-jobs" replace />} />
+          <Route path="/placement" element={<Navigate to="/find-jobs" replace />} />
+          <Route path="/careers" element={<Navigate to="/find-jobs" replace />} />
+          <Route path="/industry-connect" element={<Navigate to="/for-employers" replace />} />
+          <Route path="/college-partnerships" element={<Navigate to="/for-employers" replace />} />
+          <Route path="/corporate-partnerships" element={<Navigate to="/for-employers" replace />} />
+          <Route path="/team" element={<Navigate to="/about" replace />} />
+          <Route path="/enquire/training" element={<Navigate to="/contact" replace />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

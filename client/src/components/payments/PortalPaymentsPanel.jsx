@@ -32,7 +32,7 @@ const STATUS_TONE = {
   PAID: 'emerald',
 };
 
-export function PortalPaymentsPanel({ mode = 'STUDENT', onPaymentVerified }) {
+export function PortalPaymentsPanel({ onPaymentVerified }) {
   const [orders, setOrders] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -154,24 +154,19 @@ export function PortalPaymentsPanel({ mode = 'STUDENT', onPaymentVerified }) {
       )}
 
       {/* Invoices Section */}
-      {(mode !== 'STUDENT' || invoices.length > 0) && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-[#7C6330]" aria-hidden="true" />
-            <h2 className="text-[1.08rem] font-semibold text-[#183B35]">
-              {mode === 'COLLEGE'
-                ? 'Institutional Invoices & Contracts'
-                : mode === 'CORPORATE'
-                ? 'Recruitment, Training & Partnership Invoices'
-                : 'Assigned Invoices'}
-            </h2>
-          </div>
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <FileText className="h-4 w-4 text-[#7C6330]" aria-hidden="true" />
+          <h2 className="text-[1.08rem] font-semibold text-[#183B35]">
+            Employer Recruitment Invoices
+          </h2>
+        </div>
 
-          {invoices.length === 0 ? (
-            <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-8 text-center text-sm text-[#5D645F]">
-              No pending invoices issued yet.
-            </div>
-          ) : (
+        {invoices.length === 0 ? (
+          <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-8 text-center text-sm text-[#5D645F]">
+            No pending recruitment invoices issued yet.
+          </div>
+        ) : (
             <div className="grid grid-cols-1 gap-4">
               {invoices.map((inv) => {
                 const remaining = Math.max(0, Number(inv.totalAmount) - Number(inv.paidAmount || 0));
@@ -228,7 +223,6 @@ export function PortalPaymentsPanel({ mode = 'STUDENT', onPaymentVerified }) {
             </div>
           )}
         </div>
-      )}
 
       {/* Payment History Table */}
       <div className="space-y-3">
@@ -255,7 +249,11 @@ export function PortalPaymentsPanel({ mode = 'STUDENT', onPaymentVerified }) {
               <tr key={o._id}>
                 <td className="px-4 py-3">
                   <p className="tabular-nums font-semibold text-[#183B35]">{o.receiptNumber}</p>
-                  <p className="tabular-nums text-[0.72rem] text-[#5D645F]">{o.razorpayPaymentId || o.razorpayOrderId}</p>
+                  <p className="tabular-nums text-[0.72rem] text-[#5D645F]">
+                    {o.gateway === 'BANK_TRANSFER'
+                      ? `UTR: ${o.bankTransferDetails?.referenceNumber || 'Manual'}`
+                      : o.razorpayPaymentId || o.razorpayOrderId}
+                  </p>
                 </td>
                 <td className="px-4 py-3 text-[0.84rem] text-[#252925]">{o.itemTitle}</td>
                 <td className="px-4 py-3 tabular-nums font-bold text-[#183B35]">{formatInr(o.amount)}</td>

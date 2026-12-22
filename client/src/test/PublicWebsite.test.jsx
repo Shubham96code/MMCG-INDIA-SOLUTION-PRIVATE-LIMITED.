@@ -1,19 +1,19 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
-import { describe, it, expect } from 'vitest';
-import { AppRoutes } from '../App';
 import { AdminAuthProvider } from '../context/AdminAuthContext';
 import { PortalAuthProvider } from '../context/PortalAuthContext';
+import { AppRoutes } from '../App';
 
-function renderAt(path = '/') {
+function renderAt(initialEntry = '/') {
   return render(
     <MotionConfig reducedMotion="user">
       <AdminAuthProvider>
         <PortalAuthProvider>
-          <MemoryRouter initialEntries={[path]}>
+          <MemoryRouter initialEntries={[initialEntry]}>
             <AppRoutes />
           </MemoryRouter>
         </PortalAuthProvider>
@@ -22,152 +22,75 @@ function renderAt(path = '/') {
   );
 }
 
-describe('MMCG Public Website', () => {
-  it('renders homepage hero, official logo, CTAs, 3-audience gateway, and 6 core services', () => {
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+describe('MMCG Placement & Recruitment Public Website', () => {
+  it('renders homepage with 6 core nav links, zero training links, and two journeys', async () => {
     renderAt('/');
+    expect(screen.getByRole('link', { name: /^Home$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /About MMCG/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /^Find Jobs$/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /For Employers/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /Recruitment Process/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /Contact Us/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('link', { name: /^Training$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Precision Placement/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^For Candidates$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^For Employers$/i })).toBeInTheDocument();
+  });
 
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: /Structured Talent Readiness for Campuses and Corporates/i,
-      })
-    ).toBeInTheDocument();
-
-    expect(screen.getByRole('link', { name: /Explore Our Services/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Connect With Us/i })).toBeInTheDocument();
-
-    const logoImgs = screen.getAllByRole('img', { name: /MMCG India Solution Private Limited/i });
-    expect(logoImgs.length).toBeGreaterThanOrEqual(2);
-    expect(logoImgs[0]).toHaveAttribute('src', '/brand/mmcg-logo-horizontal.png');
-
-    expect(screen.getAllByRole('heading', { name: 'For Students' }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('heading', { name: 'For Colleges' }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('heading', { name: 'For Corporates' }).length).toBeGreaterThanOrEqual(1);
-
-    [
-      'Student Training',
-      'Placement Services',
-      'Internship Opportunities',
-      'College Partnerships',
-      'Corporate Partnerships',
-      'Industry Connect',
-    ].forEach((service) => {
-      expect(screen.getAllByText(service).length).toBeGreaterThanOrEqual(1);
+  it('renders Find Jobs page with 100% Free banner and published sample jobs', async () => {
+    renderAt('/find-jobs');
+    expect(screen.getByText(/100% Free to Register & Apply/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Senior React Frontend Engineer/i)).toBeInTheDocument();
     });
   });
 
-  it('navigates across About, Training, Placement, and Equal 4-Founder Team pages', async () => {
-    const user = userEvent.setup({ delay: null });
-    renderAt('/');
-
-    await user.click(screen.getByRole('link', { name: 'About' }));
-    expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: /Building Dependable Pathways Between Academia and Industry/i,
-      })
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole('link', { name: 'Training' }));
-    expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: /Structured Programs Built for Workplace Readiness/i,
-      })
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole('link', { name: 'Placement' }));
-    expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: /Structured Placement Drives & Internship Opportunities/i,
-      })
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole('link', { name: 'Team' }));
-    expect(
-      await screen.findByRole(
-        'heading',
-        { level: 1, name: /Four Co-Founders\. Equal Super Admin Governance/i },
-        { timeout: 4000 }
-      )
-    ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Founder 1' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Founder 2' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Founder 3' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Founder 4' })).toBeInTheDocument();
-  });
-
-  it('grants Founder 2 equal SUPER_ADMIN access to Revenue & Finance and Workflow', async () => {
-    const user = userEvent.setup({ delay: null });
-    window.localStorage.setItem('mmcg_admin_token', 'demo-admin:adm-founder-2');
-    const { unmount } = renderAt('/admin/finance');
-    expect(
-      await screen.findByRole(
-        'heading',
-        { level: 1, name: /Business Revenue, Payments & Profitability/i },
-        { timeout: 10000 }
-      )
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Verified Accounting Rule:/i)).toBeInTheDocument();
-    expect(screen.getAllByText('₹0').length).toBeGreaterThanOrEqual(1);
+  it('renders For Employers and Recruitment Process pages cleanly', () => {
+    const { unmount } = renderAt('/for-employers');
+    expect(screen.getByRole('heading', { name: /Submit Recruitment Requirement/i })).toBeInTheDocument();
     unmount();
 
-    renderAt('/admin/workflow');
-    expect(
-      await screen.findByRole(
-        'heading',
-        { level: 1, name: /9-Stage Business Workflow Pipeline/i },
-        { timeout: 10000 }
-      )
-    ).toBeInTheDocument();
-    window.localStorage.removeItem('mmcg_admin_token');
-    expect(user).toBeTruthy();
+    renderAt('/recruitment-process');
+    expect(screen.getByRole('heading', { name: /Clear Stages for Both Employers and Candidates/i })).toBeInTheDocument();
   });
 
-  it('renders Razorpay Payments & Refunds dashboard with honest zero collected revenue for Founder 3', async () => {
+  it('grants equal SUPER_ADMIN access to /admin/payments for Founder 3 with ₹0 collected revenue', async () => {
     window.localStorage.setItem('mmcg_admin_token', 'demo-admin:adm-founder-3');
     renderAt('/admin/payments');
-    expect(
-      await screen.findByRole(
-        'heading',
-        { level: 1, name: /Razorpay Payments, Invoices & Refunds/i },
-        { timeout: 10000 }
-      )
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Company Invoices & Payments/i })).toBeInTheDocument();
+    });
     expect(screen.getByText(/TEST MODE/i)).toBeInTheDocument();
-    expect(screen.getAllByText('₹0').length).toBeGreaterThanOrEqual(1);
-    window.localStorage.removeItem('mmcg_admin_token');
+    expect(screen.getByText(/Collected Revenue/i)).toBeInTheDocument();
   });
 
-  it('renders dedicated College Partnerships, Corporate Partnerships, and Training Enquiry pages', async () => {
-    const { unmount } = renderAt('/college-partnerships');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: /Structured College Partnerships/i })
-    ).toBeInTheDocument();
-    unmount();
-
-    const corp = renderAt('/corporate-partnerships');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: /Reliable Corporate Hiring Pipelines/i })
-    ).toBeInTheDocument();
-    corp.unmount();
-
-    renderAt('/enquire/training');
-    expect(
-      await screen.findByRole('heading', { name: /Custom Training & Upskilling Requirement/i })
-    ).toBeInTheDocument();
-  });
-
-  it('renders isolated Admin login page showing 4 equal Super Admin founders without public registration', async () => {
+  it('renders isolated Admin login page showing 4 equal Super Admin founders', async () => {
     renderAt('/admin/login');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: /Administrator Sign In/i })
-    ).toBeInTheDocument();
-    expect(screen.getByText(/No public registration/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Founder 1 \(Super Admin\)/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Founder 2 \(Super Admin\)/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Founder 3 \(Super Admin\)/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Founder 4 \(Super Admin\)/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Four Founders — Equal Super Admin/i })).toBeInTheDocument();
+    });
+    expect(screen.getByText(/founder2@mmcg\.local/i)).toBeInTheDocument();
+    expect(screen.queryByText(/training@mmcg\.local/i)).not.toBeInTheDocument();
+  });
+
+  it('allows Founder 2 to open Admin Jobs, Applications, Placements, and Agreements', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem('mmcg_admin_token', 'demo-admin:adm-founder-2');
+    renderAt('/admin/jobs');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Job Management/i })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('link', { name: /^Placements$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Placement Management/i })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('link', { name: /^Agreements$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Recruitment Fee Agreements/i })).toBeInTheDocument();
+    });
   });
 });

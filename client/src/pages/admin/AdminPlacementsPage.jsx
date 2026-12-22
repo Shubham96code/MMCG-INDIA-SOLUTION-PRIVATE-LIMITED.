@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Loader2, Search, ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { Award, CheckCircle2, FileText, Plus } from 'lucide-react';
 import {
-  listAdminJobs,
-  createAdminJob,
-  updateAdminJob,
-  deleteAdminJob,
-  listAdminApplications,
-  updateAdminApplicationStatus,
+  listAdminPlacements,
+  createAdminPlacement,
+  updateAdminPlacement,
+  generatePlacementInvoice,
+  listAdminAgreements,
 } from '../../services/adminService';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -14,35 +13,40 @@ import { DataTable } from '../../components/ui/DataTable';
 import { Modal } from '../../components/ui/Modal';
 import { InputField, SelectField, TextareaField } from '../../components/ui/FormFields';
 
-const APP_STAGES = ['APPLIED', 'SCREENING', 'SHORTLISTED', 'INTERVIEW', 'SELECTED', 'REJECTED'];
+const STATUSES = ['OFFER_ACCEPTED', 'JOINING_CONFIRMED', 'VERIFIED_PLACED', 'JOINING_DELAYED', 'DROPPED_OUT'];
 
 export function AdminPlacementsPage() {
-  const [tab, setTab] = useState('jobs');
-  const [jobs, setJobs] = useState([]);
-  const [applications, setApplications] = useState([]);
+  const [placements, setPlacements] = useState([]);
+  const [agreements, setAgreements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingJobId, setEditingJobId] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState('');
   const [error, setError] = useState('');
-  const [candidateSearch, setCandidateSearch] = useState('');
-  const [stageFilter, setStageFilter] = useState('ALL');
   const [form, setForm] = useState({
-    title: '',
+    candidateName: '',
+    candidateEmail: '',
     companyName: '',
-    type: 'FULL_TIME',
-    location: '',
-    mode: 'On-site',
-    stipendOrCtc: '',
-    description: '',
+    jobTitle: '',
+    agreement: '',
+    offeredAnnualCtc: '',
+    recruitmentFee: '',
+    joiningDate: '',
+    placementStatus: 'OFFER_ACCEPTED',
+    notes: '',
   });
+
+  const notify = (msg) => {
+    setError('');
+    setToast(msg);
+    window.setTimeout(() => setToast(''), 3500);
+  };
 
   const load = async () => {
     setLoading(true);
     try {
-      const [j, a] = await Promise.all([listAdminJobs(), listAdminApplications()]);
-      setJobs(j || []);
-      setApplications(a || []);
+      const [p, a] = await Promise.all([listAdminPlacements(), listAdminAgreements()]);
+      setPlacements(p || []);
+      setAgreements(a || []);
     } finally {
       setLoading(false);
     }
@@ -52,256 +56,186 @@ export function AdminPlacementsPage() {
     load();
   }, []);
 
-  const handleCreateJob = async (e) => {
+  const verifiedCount = placements.filter((p) => p.placementStatus === 'VERIFIED_PLACED').length;
+  const totalAgreedFees = placements.reduce((s, p) => s + Number(p.recruitmentFee || 0), 0);
+
+  const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.description.trim()) {
-      setError('Title and description are required.');
-      return;
-    }
     setError('');
-    setSaving(true);
     try {
-      if (editingJobId) {
-        await updateAdminJob(editingJobId, { ...form });
-      } else {
-        await createAdminJob({ ...form });
-      }
+      await createAdminPlacement({
+        ...form,
+        agreement: form.agreement || null,
+        offeredAnnualCtc: form.offeredAnnualCtc ? Number(form.offeredAnnualCtc) : null,
+        recruitmentFee: form.recruitmentFee ? Number(form.recruitmentFee) : 0,
+        joiningDate: form.joiningDate || null,
+      });
       setModalOpen(false);
-      setEditingJobId(null);
-      setForm({ title: '', companyName: '', type: 'FULL_TIME', location: '', mode: 'On-site', stipendOrCtc: '', description: '' });
+      setForm({ candidateName: '', candidateEmail: '', companyName: '', jobTitle: '', agreement: '', offeredAnnualCtc: '', recruitmentFee: '', joiningDate: '', placementStatus: 'OFFER_ACCEPTED', notes: '' });
+      notify('Placement record created.');
       await load();
     } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to save opportunity.');
-    } finally {
-      setSaving(false);
+      setError(err?.response?.data?.message || 'Unable to save placement.');
     }
   };
 
-  const handleEditJob = (job) => {
-    setEditingJobId(job._id);
-    setForm({
-      title: job.title || '',
-      companyName: job.companyName || '',
-      type: job.type || 'FULL_TIME',
-      location: job.location || '',
-      mode: job.mode || 'On-site',
-      stipendOrCtc: job.stipendOrCtc || '',
-      description: job.description || '',
-    });
-    setModalOpen(true);
-  };
-
-  const handleDeleteJob = async (jobId) => {
-    await deleteAdminJob(jobId);
+  const handleStatusChange = async (id, placementStatus) => {
+    await updateAdminPlacement(id, { placementStatus });
+    notify(`Placement marked ${placementStatus.replace(/_/g, ' ')}.`);
     await load();
   };
 
-  const handleStageChange = async (appId, status) => {
-    const updated = await updateAdminApplicationStatus(appId, { status });
-    setApplications((prev) => prev.map((a) => (a._id === appId ? { ...a, status: updated.status } : a)));
+  const handleInvoice = async (p) => {
+    setError('');
+    try {
+      const res = await generatePlacementInvoice(p._id);
+      notify(`Company invoice ${res.invoice.invoiceNumber} generated!`);
+      await load();
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Unable to generate invoice.');
+    }
   };
-
-  const filteredApplications = applications.filter((a) => {
-    const matchesStage = stageFilter === 'ALL' || a.status === stageFilter;
-    const q = candidateSearch.trim().toLowerCase();
-    const matchesQuery =
-      !q ||
-      (a.fullName || '').toLowerCase().includes(q) ||
-      (a.email || '').toLowerCase().includes(q) ||
-      (a.referenceId || '').toLowerCase().includes(q) ||
-      (a.job?.title || a.roleInterest || '').toLowerCase().includes(q);
-    return matchesStage && matchesQuery;
-  });
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display text-[1.45rem] font-semibold text-[#123B45]">
-            Placements, Internships &amp; Applications
+          <h1 className="font-display text-[1.45rem] font-semibold text-[#183B35]">
+            Placement Management
           </h1>
-          <p className="text-[0.86rem] text-[#718096]">
-            Publish active mandates and manage candidate hiring stages.
+          <p className="text-[0.86rem] text-[#5D645F]">
+            Only verified successful joinings (VERIFIED_PLACED) count as completed placements.
           </p>
         </div>
         <Button onClick={() => setModalOpen(true)}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Post Opportunity
+          <Plus className="h-4 w-4" />
+          Record Placement
         </Button>
       </div>
 
-      <div className="flex gap-2">
-        {[
-          ['jobs', `Opportunities (${jobs.length})`],
-          ['applications', `Applications (${applications.length})`],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={`min-h-[38px] rounded-full border px-4 text-[0.82rem] font-semibold transition-colors ${
-              tab === key
-                ? 'border-[#123B45] bg-[#123B45] text-white'
-                : 'border-[#E8EDF2] bg-white text-[#718096] hover:text-[#123B45]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-5">
+          <p className="text-[0.75rem] font-medium text-[#5D645F]">Completed Placements (Verified)</p>
+          <p className="mt-2 font-display text-[1.7rem] font-bold tabular-nums text-[#183B35]">{verifiedCount}</p>
+        </div>
+        <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-5">
+          <p className="text-[0.75rem] font-medium text-[#5D645F]">Total Pipeline Offers</p>
+          <p className="mt-2 font-display text-[1.7rem] font-bold tabular-nums text-[#183B35]">{placements.length}</p>
+        </div>
+        <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-5">
+          <p className="text-[0.75rem] font-medium text-[#5D645F]">Agreed Placement Fees</p>
+          <p className="mt-2 font-display text-[1.7rem] font-bold tabular-nums text-[#183B35]">₹{totalAgreedFees.toLocaleString('en-IN')}</p>
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-[16px] border border-[#E8EDF2] bg-white shadow-[0_1px_2px_rgba(18,59,69,0.03)]">
-        {tab === 'jobs' ? (
-          <DataTable
-            label="Jobs and internships table"
-            loading={loading}
-            rows={jobs}
-            rowKey={(j) => j._id}
-            emptyTitle="No job or internship mandates yet"
-            columns={[{ label: 'Role / Company' }, { label: 'Type' }, { label: 'Location' }, { label: 'Status' }, { label: 'Actions', className: 'text-right' }]}
-            renderRow={(j) => (
-              <tr key={j._id} className="hover:bg-[#F7F5EF]/70">
-                <td className="px-4 py-3.5">
-                  <p className="font-semibold text-[#183B35]">{j.title}</p>
-                  <p className="text-[0.78rem] text-[#5D645F]">{j.companyName}</p>
-                </td>
-                <td className="px-4 py-3.5"><Badge tone={j.type === 'INTERNSHIP' ? 'ivory' : 'gold'}>{j.type}</Badge></td>
-                <td className="px-4 py-3.5 text-[#252925]">{j.location || j.mode}</td>
-                <td className="px-4 py-3.5"><Badge tone={j.status === 'OPEN' ? 'emerald' : 'neutral'}>{j.status}</Badge></td>
-                <td className="px-4 py-3.5 text-right">
-                  <div className="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-label={`Edit ${j.title}`}
-                      onClick={() => handleEditJob(j)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E1D8] text-[#183B35] hover:bg-[#F7F5EF]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete ${j.title}`}
-                      onClick={() => handleDeleteJob(j._id)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E1D8] text-[#5D645F] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+      {toast && (
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-[#C6E2DA] bg-[#E6F4F0] px-4 py-3 text-sm font-semibold text-[#183B35]">
+          <CheckCircle2 className="h-4 w-4" />
+          {toast}
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b]">
+          {error}
+        </div>
+      )}
+
+      <div className="overflow-hidden rounded-[16px] border border-[#E5E1D8] bg-white">
+        <DataTable
+          label="Placements table"
+          loading={loading}
+          rows={placements}
+          rowKey={(p) => p._id}
+          emptyTitle="No verified placements yet"
+          emptyDescription="Offers converted from Applications or recorded here start with zero fabricated entries."
+          columns={[
+            { label: 'Candidate / Code' },
+            { label: 'Employer & Role' },
+            { label: 'Joining Date' },
+            { label: 'Recruitment Fee' },
+            { label: 'Status' },
+            { label: 'Billing', className: 'text-right' },
+          ]}
+          renderRow={(p) => (
+            <tr key={p._id}>
+              <td className="px-4 py-3.5">
+                <p className="font-semibold text-[#183B35]">{p.candidateName}</p>
+                <p className="font-mono text-[0.72rem] text-[#7C6330]">{p.placementCode}</p>
+              </td>
+              <td className="px-4 py-3.5 text-[0.83rem]">
+                <p className="font-medium text-[#252925]">{p.companyName}</p>
+                <p className="text-[0.74rem] text-[#5D645F]">{p.jobTitle}</p>
+              </td>
+              <td className="px-4 py-3.5 text-[0.82rem] text-[#5D645F]">
+                {p.joiningDate ? new Date(p.joiningDate).toLocaleDateString() : 'TBD'}
+              </td>
+              <td className="px-4 py-3.5 tabular-nums font-semibold text-[#183B35]">
+                ₹{Number(p.recruitmentFee || 0).toLocaleString('en-IN')}
+                <span className="block text-[0.7rem] font-normal text-[#5D645F]">
+                  {p.feeType}{p.feePercentage ? ` (${p.feePercentage}%)` : ''}
+                </span>
+              </td>
+              <td className="px-4 py-3.5">
+                <select
+                  value={p.placementStatus}
+                  onChange={(e) => handleStatusChange(p._id, e.target.value)}
+                  className="h-8 rounded-lg border border-[#E5E1D8] bg-[#F7F5EF] px-2 text-xs font-semibold text-[#183B35]"
+                >
+                  {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+                </select>
+              </td>
+              <td className="px-4 py-3.5 text-right">
+                {p.invoiceStatus === 'NOT_INVOICED' ? (
+                  <Button size="sm" variant="secondary" onClick={() => handleInvoice(p)}>
+                    <FileText className="h-3.5 w-3.5" />
+                    Generate Invoice
+                  </Button>
+                ) : (
+                  <div className="inline-flex flex-col items-end gap-1">
+                    <Badge tone={p.paymentStatus === 'PAID' ? 'emerald' : 'gold'}>
+                      {p.paymentStatus}
+                    </Badge>
+                    <span className="text-[0.68rem] text-[#5D645F]">Invoice: {p.invoiceStatus}</span>
                   </div>
-                </td>
-              </tr>
-            )}
-          />
-        ) : (
-          <div>
-            <div className="flex flex-col gap-3 border-b border-[#E8EDF2] bg-[#F7FAF9]/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative flex-1 max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
-                <input
-                  type="search"
-                  value={candidateSearch}
-                  onChange={(e) => setCandidateSearch(e.target.value)}
-                  placeholder="Search candidates by name, email, ref, or role..."
-                  aria-label="Search candidates"
-                  className="h-9 w-full rounded-[9px] border border-[#E8EDF2] bg-white pl-9 pr-3 text-[0.84rem] text-[#293638] placeholder:text-[#94a3b8] focus:border-[#123B45] focus:outline-none"
-                />
-              </div>
-              <select
-                aria-label="Filter applications by stage"
-                value={stageFilter}
-                onChange={(e) => setStageFilter(e.target.value)}
-                className="h-9 rounded-[9px] border border-[#E8EDF2] bg-white px-3 text-[0.82rem] font-medium text-[#123B45]"
-              >
-                <option value="ALL">All Stages ({applications.length})</option>
-                {APP_STAGES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <DataTable
-              label="Job applications table"
-              loading={loading}
-              rows={filteredApplications}
-              rowKey={(a) => a._id}
-              emptyTitle="No matching applications found"
-              columns={[
-                { label: 'Ref / Candidate' },
-                { label: 'Role & Qualification' },
-                { label: 'Type / Resume' },
-                { label: 'Stage' },
-              ]}
-              renderRow={(a) => (
-                <tr key={a._id} className="hover:bg-[#F7FAFC]/70">
-                  <td className="px-4 py-3.5">
-                    <p className="tabular-nums font-semibold text-[#123B45]">{a.referenceId}</p>
-                    <p className="text-[0.78rem] text-[#718096]">
-                      {a.fullName} &middot; {a.email}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <p className="text-[#293638]">
-                      {a.job?.title || a.roleInterest || 'General Profile'}
-                    </p>
-                    {a.qualification && (
-                      <p className="text-[0.74rem] text-[#718096]">{a.qualification}</p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="blue">{a.type}</Badge>
-                      {a.resumeUrl && (
-                        <a
-                          href={a.resumeUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[0.76rem] font-semibold text-[#0F766E] hover:text-[#123B45]"
-                        >
-                          Resume
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <select
-                      aria-label={`Stage for ${a.referenceId}`}
-                      value={a.status}
-                      onChange={(e) => handleStageChange(a._id, e.target.value)}
-                      className="rounded-lg border border-[#E8EDF2] bg-white px-2.5 py-1.5 text-[0.78rem] font-semibold text-[#123B45]"
-                    >
-                      {APP_STAGES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              )}
-            />
-          </div>
-        )}
+                )}
+              </td>
+            </tr>
+          )}
+        />
       </div>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Post Job / Internship">
-        <form onSubmit={handleCreateJob} className="space-y-4">
-          {error && <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] p-3 text-sm text-[#b91c1c]">{error}</div>}
-          <InputField id="j-title" label="Role Title" required value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
-          <InputField id="j-company" label="Company Name" value={form.companyName} onChange={(e) => setForm((p) => ({ ...p, companyName: e.target.value }))} />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <SelectField id="j-type" label="Type" options={['FULL_TIME', 'INTERNSHIP', 'CAREER']} value={form.type} onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))} />
-            <SelectField id="j-mode" label="Work Mode" options={['On-site', 'Hybrid', 'Remote']} value={form.mode} onChange={(e) => setForm((p) => ({ ...p, mode: e.target.value }))} />
-            <InputField id="j-loc" label="Location" value={form.location} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} />
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Record Placement">
+        <form onSubmit={handleCreate} className="space-y-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <InputField id="rp-cn" label="Candidate Name" required value={form.candidateName} onChange={(e) => setForm((p) => ({ ...p, candidateName: e.target.value }))} />
+            <InputField id="rp-ce" label="Candidate Email" type="email" value={form.candidateEmail} onChange={(e) => setForm((p) => ({ ...p, candidateEmail: e.target.value }))} />
           </div>
-          <InputField id="j-ctc" label="Stipend / CTC (optional)" value={form.stipendOrCtc} onChange={(e) => setForm((p) => ({ ...p, stipendOrCtc: e.target.value }))} />
-          <TextareaField id="j-desc" label="Description" required rows={3} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <InputField id="rp-co" label="Employer Name" required value={form.companyName} onChange={(e) => setForm((p) => ({ ...p, companyName: e.target.value }))} />
+            <InputField id="rp-jt" label="Job Title" required value={form.jobTitle} onChange={(e) => setForm((p) => ({ ...p, jobTitle: e.target.value }))} />
+          </div>
+          <SelectField
+            id="rp-ag"
+            label="Recruitment Agreement (Optional)"
+            options={[
+              { value: '', label: 'Explicit custom fee' },
+              ...agreements.map((a) => ({ value: a._id, label: `${a.companyName} — ${a.feeType === 'FIXED' ? `₹${a.fixedFeeAmount}` : `${a.percentageRate}%`}` })),
+            ]}
+            value={form.agreement}
+            onChange={(e) => setForm((p) => ({ ...p, agreement: e.target.value }))}
+          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <InputField id="rp-ctc" label="Offered Annual CTC (INR)" type="number" min="0" value={form.offeredAnnualCtc} onChange={(e) => setForm((p) => ({ ...p, offeredAnnualCtc: e.target.value }))} />
+            <InputField id="rp-fee" label="Agreed Fee (INR)" type="number" min="0" value={form.recruitmentFee} onChange={(e) => setForm((p) => ({ ...p, recruitmentFee: e.target.value }))} />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <InputField id="rp-jd" label="Joining Date" type="date" value={form.joiningDate} onChange={(e) => setForm((p) => ({ ...p, joiningDate: e.target.value }))} />
+            <SelectField id="rp-st" label="Status" options={STATUSES} value={form.placementStatus} onChange={(e) => setForm((p) => ({ ...p, placementStatus: e.target.value }))} />
+          </div>
+          <TextareaField id="rp-nt" label="Notes" rows={2} value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} />
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Publish Mandate
-            </Button>
+            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button type="submit"><Award className="h-4 w-4" />Save Placement</Button>
           </div>
         </form>
       </Modal>

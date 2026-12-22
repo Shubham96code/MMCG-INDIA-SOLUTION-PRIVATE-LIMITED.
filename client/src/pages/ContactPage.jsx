@@ -1,182 +1,146 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Mail, Phone, MapPin, MessageCircle } from 'lucide-react';
-import { BRAND, AUDIENCE_GATEWAYS } from '../data/siteData';
+import { CheckCircle2, Mail, MapPin, Phone, MessageCircle, ArrowRight } from 'lucide-react';
+import { BRAND } from '../data/siteData';
+import { submitEnquiry } from '../services/enquiryService';
+import { Container } from '../components/ui/LayoutPrimitives';
 import { Badge } from '../components/ui/Badge';
-import { Container, SectionHeader } from '../components/ui/LayoutPrimitives';
-import { Reveal } from '../components/ui/MotionPrimitives';
+import { Button } from '../components/ui/Button';
+import { InputField, TextareaField } from '../components/ui/FormFields';
 
 export function ContactPage() {
-  const whatsappDigits = BRAND.whatsappNumber.replace(/\D/g, '');
-  const whatsappHref = whatsappDigits
-    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-        'Hello MMCG India Solution team, I would like to connect regarding your services.'
-      )}`
-    : null;
+  const [form, setForm] = useState({ fullName: '', email: '', mobile: '', organizationName: '', message: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [successRef, setSuccessRef] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await submitEnquiry('GENERAL', { ...form, source: 'CONTACT_PAGE' });
+      setSuccessRef(res.referenceId);
+      setForm({ fullName: '', email: '', mobile: '', organizationName: '', message: '' });
+    } catch (err) {
+      setError(err?.message || 'Unable to send message.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="bg-white">
-      <section className="border-b border-[#E8EDF2] bg-[#F7FAFC]/70 py-16 lg:py-22">
+      <section className="border-b border-[#E5E1D8] bg-[#F7F5EF]/60 py-16 lg:py-20">
         <Container>
-          <div className="max-w-3xl">
-            <Badge tone="blue">Contact Us</Badge>
-            <h1 className="text-page-title mt-4 font-bold text-[#123B45]">
-              Direct Channels for Students, Colleges &amp; Corporate Teams.
-            </h1>
-            <p className="mt-5 text-[1.02rem] leading-[1.68] text-[#718096]">
-              Choose the dedicated enquiry form below for structured routing to our team, or reach
-              out through our configured business contact channels.
-            </p>
-          </div>
-        </Container>
-      </section>
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <Badge tone="gold">Contact Us</Badge>
+              <h1 className="text-page-title mt-4 font-bold text-[#183B35]">
+                Connect With MMCG Recruitment
+              </h1>
+              <p className="mt-4 text-[0.98rem] leading-relaxed text-[#5D645F]">
+                Reach our four-founder team for employer hiring mandates, recruitment agreements, or
+                candidate application support.
+              </p>
 
-      <section className="border-b border-[#E8EDF2] py-20">
-        <Container>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* Business Details Column */}
-            <div className="space-y-5 lg:col-span-5">
-              <SectionHeader
-                eyebrow="Business Information"
-                title={BRAND.shortName}
-                description="Official contact details are configured via environment settings to ensure verified accuracy."
-              />
-
-              <div className="space-y-3.5 pt-2">
-                <div className="flex items-start gap-3.5 rounded-[14px] border border-[#E8EDF2] bg-[#F7FAFC]/60 p-4">
-                  <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#123B45]" aria-hidden="true" />
-                  <div>
-                    <p className="text-[0.76rem] font-semibold uppercase tracking-[0.06em] text-[#718096]">
-                      Official Email
-                    </p>
-                    {BRAND.contactEmail ? (
-                      <a
-                        href={`mailto:${BRAND.contactEmail}`}
-                        className="mt-0.5 block text-[0.94rem] font-medium text-[#123B45] hover:text-[#19A987]"
-                      >
-                        {BRAND.contactEmail}
-                      </a>
-                    ) : (
-                      <p className="mt-0.5 text-[0.9rem] text-[#293638]">
-                        Use our structured enquiry forms to reach all four founders directly.
-                      </p>
-                    )}
+              <div className="mt-8 space-y-3 text-[0.9rem] text-[#252925]">
+                {BRAND.contactEmail && (
+                  <div className="flex items-center gap-3 rounded-xl border border-[#E5E1D8] bg-white px-4 py-3">
+                    <Mail className="h-4 w-4 text-[#C6A96B]" />
+                    <span>{BRAND.contactEmail}</span>
                   </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 rounded-[14px] border border-[#E8EDF2] bg-[#F7FAFC]/60 p-4">
-                  <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#123B45]" aria-hidden="true" />
-                  <div>
-                    <p className="text-[0.76rem] font-semibold uppercase tracking-[0.06em] text-[#718096]">
-                      Phone
-                    </p>
-                    {BRAND.contactPhone ? (
-                      <a
-                        href={`tel:${BRAND.contactPhone}`}
-                        className="mt-0.5 block text-[0.94rem] font-medium text-[#123B45] hover:text-[#19A987]"
-                      >
-                        {BRAND.contactPhone}
-                      </a>
-                    ) : (
-                      <p className="mt-0.5 text-[0.9rem] text-[#293638]">
-                        Submit an enquiry with your preferred time and our team will call you back.
-                      </p>
-                    )}
+                )}
+                {BRAND.contactPhone && (
+                  <div className="flex items-center gap-3 rounded-xl border border-[#E5E1D8] bg-white px-4 py-3">
+                    <Phone className="h-4 w-4 text-[#C6A96B]" />
+                    <span>{BRAND.contactPhone}</span>
                   </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 rounded-[14px] border border-[#E8EDF2] bg-[#F7FAFC]/60 p-4">
-                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#123B45]" aria-hidden="true" />
-                  <div>
-                    <p className="text-[0.76rem] font-semibold uppercase tracking-[0.06em] text-[#718096]">
-                      Office Location
-                    </p>
-                    <p className="mt-0.5 text-[0.9rem] text-[#293638]">
-                      {BRAND.officeLocation ||
-                        'Official office details available upon confirmed partnership enquiry.'}
-                    </p>
+                )}
+                {BRAND.officeLocation && (
+                  <div className="flex items-center gap-3 rounded-xl border border-[#E5E1D8] bg-white px-4 py-3">
+                    <MapPin className="h-4 w-4 text-[#C6A96B]" />
+                    <span>{BRAND.officeLocation}</span>
                   </div>
-                </div>
+                )}
+                {BRAND.whatsappNumber && (
+                  <a
+                    href={`https://wa.me/${BRAND.whatsappNumber.replace(/[^\d]/g, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 rounded-xl border border-[#C6E2DA] bg-[#E6F4F0] px-4 py-3 font-semibold text-[#183B35]"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Chat on WhatsApp
+                  </a>
+                )}
+              </div>
 
-                {/* WhatsApp Direct Connect */}
-                <div className="rounded-[14px] border border-[#c8eee2] bg-[#E6F7F2]/65 p-5">
-                  <div className="flex items-center gap-2.5 text-[#0F766E]">
-                    <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                    <h2 className="text-[0.98rem] font-semibold text-[#123B45]">
-                      WhatsApp Direct Connect
-                    </h2>
-                  </div>
-                  <p className="mt-2 text-[0.86rem] leading-relaxed text-[#293638]/85">
-                    {whatsappHref
-                      ? 'Prefer a quick message? Start a direct conversation on WhatsApp.'
-                      : 'Prefer messaging? Submit an enquiry with your phone number for a prompt team follow-up.'}
-                  </p>
-                  {whatsappHref ? (
-                    <a
-                      href={whatsappHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-[10px] bg-[#19A987] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#148e71]"
-                    >
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                      Chat on WhatsApp
-                    </a>
-                  ) : (
-                    <Link
-                      to="/enquire"
-                      className="mt-4 inline-flex items-center gap-1.5 text-[0.86rem] font-semibold text-[#0F766E] hover:text-[#123B45]"
-                    >
-                      Use Structured Enquiry Form
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  )}
+              <div className="mt-8 rounded-[16px] border border-[#E5E1D8] bg-white p-5">
+                <p className="text-[0.76rem] font-semibold uppercase tracking-wider text-[#7C6330]">
+                  Dedicated Journeys
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2.5">
+                  <Button as={Link} to="/for-employers" variant="primary" size="sm">
+                    Employer Hiring Enquiry
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button as={Link} to="/find-jobs" variant="secondary" size="sm">
+                    Find Jobs (Free)
+                  </Button>
                 </div>
               </div>
             </div>
 
-            {/* Structured Enquiry Router */}
-            <Reveal className="lg:col-span-7">
-              <div className="rounded-[18px] border border-[#E8EDF2] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.03)] sm:p-9">
-                <h2 className="text-[1.45rem] font-semibold text-[#123B45]">
-                  Select Your Enquiry Journey
+            <div className="lg:col-span-7">
+              <div className="rounded-[20px] border border-[#E5E1D8] bg-white p-7 shadow-[0_12px_36px_rgba(24,59,53,0.05)] sm:p-8">
+                <h2 className="font-display text-[1.35rem] font-semibold text-[#183B35]">
+                  Send a General Enquiry
                 </h2>
-                <p className="mt-2 text-[0.92rem] text-[#718096]">
-                  Every submission generates a unique tracking reference and routes immediately to
-                  the responsible MMCG founder role.
+                <p className="mt-1 text-[0.86rem] text-[#5D645F]">
+                  Saved directly to our CRM and routed to all four founders.
                 </p>
 
-                <div className="mt-7 space-y-3.5">
-                  {AUDIENCE_GATEWAYS.map((g) => (
-                    <Link
-                      key={g.id}
-                      to={g.to}
-                      className={`group flex flex-col justify-between gap-4 rounded-[14px] border border-[#E8EDF2] border-l-[4px] p-5 transition-all hover:bg-[#F7FAFC]/80 sm:flex-row sm:items-center ${
-                        g.id === 'student'
-                          ? 'border-l-[#3b82f6]'
-                          : g.id === 'college'
-                          ? 'border-l-[#19A987]'
-                          : 'border-l-[#db2777]'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-2.5">
-                          <h3 className="text-[1.06rem] font-semibold text-[#123B45]">{g.title}</h3>
-                          <Badge tone={g.tone}>{g.badge}</Badge>
-                        </div>
-                        <p className="mt-1.5 text-[0.87rem] text-[#718096]">{g.description}</p>
-                      </div>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 text-[0.86rem] font-semibold text-[#123B45] group-hover:text-[#19A987]">
-                        Open Form
-                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                      </span>
-                    </Link>
-                  ))}
-                </div>
+                {successRef ? (
+                  <div className="mt-6 rounded-[14px] border border-[#C6E2DA] bg-[#E6F4F0] p-6 text-center">
+                    <CheckCircle2 className="mx-auto h-9 w-9 text-[#183B35]" />
+                    <h3 className="mt-3 text-[1.08rem] font-semibold text-[#183B35]">Message Sent</h3>
+                    <p className="mt-2 inline-block rounded-lg border border-[#C6A96B] bg-white px-4 py-1.5 font-mono text-[0.95rem] font-bold text-[#183B35]">
+                      {successRef}
+                    </p>
+                    <div className="mt-4">
+                      <Button variant="secondary" size="sm" onClick={() => setSuccessRef('')}>
+                        Send Another Message
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                    {error && (
+                      <p className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-xs text-[#991b1b]">
+                        {error}
+                      </p>
+                    )}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <InputField id="cnt-name" label="Full Name" required value={form.fullName} onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))} />
+                      <InputField id="cnt-email" label="Email Address" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <InputField id="cnt-phone" label="Phone / Mobile" required value={form.mobile} onChange={(e) => setForm((p) => ({ ...p, mobile: e.target.value }))} />
+                      <InputField id="cnt-org" label="Company (if employer)" value={form.organizationName} onChange={(e) => setForm((p) => ({ ...p, organizationName: e.target.value }))} />
+                    </div>
+                    <TextareaField id="cnt-msg" label="How can we help?" required rows={4} value={form.message} onChange={(e) => setForm((p) => ({ ...p, message: e.target.value }))} />
+                    <Button type="submit" disabled={submitting} size="lg" className="w-full">
+                      {submitting ? 'Sending...' : 'Send Enquiry'}
+                    </Button>
+                  </form>
+                )}
               </div>
-            </Reveal>
+            </div>
           </div>
         </Container>
       </section>
     </div>
   );
 }
+export default ContactPage;

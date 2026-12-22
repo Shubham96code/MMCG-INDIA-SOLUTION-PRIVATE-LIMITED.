@@ -1,25 +1,49 @@
 import { PaymentOrder } from '../models/PaymentOrder.js';
 import { Invoice } from '../models/Invoice.js';
-import { TrainingRegistration } from '../models/TrainingRegistration.js';
+import { Placement } from '../models/Placement.js';
 import { FinancialTransaction } from '../models/FinancialTransaction.js';
 import { generateReferenceId } from './idGenerator.js';
 import { logActivity } from './activityService.js';
 import { sendPaymentEmails } from './emailService.js';
 
-function mapPaymentCategoryToFinanceCategory(payerType, paymentCategory) {
-  if (payerType === 'STUDENT') return 'TRAINING_REVENUE';
-  if (payerType === 'COLLEGE') return 'COLLEGE_CONTRACT';
-  if (String(paymentCategory || '').includes('RECRUITMENT')) return 'RECRUITMENT_REVENUE';
-  return 'CORPORATE_CONTRACT';
+function mapInvoiceCategoryToFinanceCategory(category) {
+  const c = String(category || '').toUpperCase();
+  if (c.includes('FIXED')) return 'FIXED_FEE_RECRUITMENT';
+  if (c.includes('PERCENTAGE')) return 'PERCENTAGE_FEE_RECRUITMENT';
+  if (c.includes('RETAINER')) return 'RETAINER_RECRUITMENT';
+  return 'PLACEMENT_SUCCESS_FEE';
+}
+
+export async function syncLinkedPlacementPayment(invoice) {
+  if (!invoice || !invoice.linkedPlacement) return;
+  const invoiceStatus =
+    invoice.status === 'PAID'
+      ? 'PAID'
+      : invoice.status === 'PARTIALLY_PAID'
+      ? 'PARTIALLY_PAID'
+      : invoice.status === 'REFUNDED'
+      ? 'REFUNDED'
+      : 'PENDING';
+  const paymentStatus =
+    invoice.status === 'PAID'
+      ? 'PAID'
+      : invoice.status === 'PARTIALLY_PAID'
+      ? 'PARTIALLY_PAID'
+      : invoice.status === 'REFUNDED'
+      ? 'REFUNDED'
+      : 'UNPAID';
+
+  await Placement.findByIdAndUpdate(invoice.linkedPlacement, {
+    $set: { invoiceStatus, paymentStatus },
+  });
 }
 
 /**
- * Idempotent fulfillment of a cryptographically verified Razorpay payment.
+ * Idempotent fulfillment of a cryptographically verified employer Razorpay payment.
  * Guarantees:
  * - No duplicate payment replay across different orders
  * - No duplicate FinancialTransaction revenue entries
- * - No duplicate TrainingRegistration enrollments
- * - Atomic update of linked Invoice paidAmount & status
+ * - Atomic update of linked Invoice & linked Placement payment status
  */
 export async function fulfillVerifiedPayment({
   paymentOrder,
@@ -27,7 +51,6 @@ export async function fulfillVerifiedPayment({
   viaWebhook = false,
   actorLabel = 'Razorpay Checkout Verification',
 }) {
-  // Idempotent return if already captured with the exact same paymentId
   if (
     ['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(paymentOrder.status) &&
     paymentOrder.razorpayPaymentId === razorpayPaymentId
@@ -35,7 +58,6 @@ export async function fulfillVerifiedPayment({
     return { paymentOrder, alreadyProcessed: true };
   }
 
-  // Duplicate replay guard: ensure no OTHER order already captured this razorpayPaymentId
   if (razorpayPaymentId) {
     const duplicate = await PaymentOrder.findOne({
       _id: { $ne: paymentOrder._id },
@@ -63,64 +85,36 @@ export async function fulfillVerifiedPayment({
     at: new Date(),
   });
 
-  // 1. Update linked Invoice (supports full & partial payments)
+  // 1. Update linked employer Invoice (supports full & partial payments)
+  let linkedInvoice = null;
   if (paymentOrder.invoice) {
-    const invoice = await Invoice.findById(paymentOrder.invoice);
-    if (invoice) {
-      const nextPaid = Math.min(invoice.totalAmount, (invoice.paidAmount || 0) + paymentOrder.amount);
-      invoice.paidAmount = nextPaid;
-      invoice.status = nextPaid >= invoice.totalAmount ? 'PAID' : 'PARTIALLY_PAID';
-      await invoice.save();
+    linkedInvoice = await Invoice.findById(paymentOrder.invoice);
+    if (linkedInvoice) {
+      const nextPaid = Math.min(linkedInvoice.totalAmount, (linkedInvoice.paidAmount || 0) + paymentOrder.amount);
+      linkedInvoice.paidAmount = nextPaid;
+      linkedInvoice.status = nextPaid >= linkedInvoice.totalAmount ? 'PAID' : 'PARTIALLY_PAID';
+      await linkedInvoice.save();
+      await syncLinkedPlacementPayment(linkedInvoice);
     }
   }
 
-  // 2. Automatically enroll student upon verified payment for a training course/workshop/cert
-  if (paymentOrder.course && paymentOrder.payerType === 'STUDENT') {
-    let reg = await TrainingRegistration.findOne({
-      course: paymentOrder.course,
-      portalUser: paymentOrder.payerUser,
-      status: { $ne: 'CANCELLED' },
-    });
-    if (!reg) {
-      reg = await TrainingRegistration.create({
-        referenceId: generateReferenceId('TRN'),
-        course: paymentOrder.course,
-        portalUser: paymentOrder.payerUser,
-        fullName: paymentOrder.payerName,
-        email: paymentOrder.payerEmail,
-        mobile: paymentOrder.payerPhone || 'Not provided',
-        collegeName: paymentOrder.organizationName || '',
-        status: 'ENROLLED',
-        paymentStatus: 'PAID',
-        paymentOrder: paymentOrder._id,
-      });
-    } else {
-      reg.status = 'ENROLLED';
-      reg.paymentStatus = 'PAID';
-      reg.paymentOrder = paymentOrder._id;
-      await reg.save();
-    }
-    paymentOrder.registration = reg._id;
-  }
-
-  // 3. Create exactly ONE verified FinancialTransaction revenue record
+  // 2. Create exactly ONE verified employer recruitment FinancialTransaction record
   if (!paymentOrder.financialTransaction) {
     const tx = await FinancialTransaction.create({
       transactionCode: generateReferenceId('FIN'),
-      invoiceNumber: paymentOrder.receiptNumber,
+      invoiceNumber: linkedInvoice?.invoiceNumber || paymentOrder.receiptNumber,
       type: 'REVENUE',
-      category: mapPaymentCategoryToFinanceCategory(
-        paymentOrder.payerType,
-        paymentOrder.paymentCategory
-      ),
+      category: mapInvoiceCategoryToFinanceCategory(paymentOrder.paymentCategory),
       amount: paymentOrder.amount,
       paidAmount: paymentOrder.amount,
       currency: paymentOrder.currency || 'INR',
       paymentStatus: 'RECEIVED',
       transactionDate: paymentOrder.paidAt,
       clientOrVendorName: paymentOrder.organizationName || paymentOrder.payerName,
+      linkedPlacement: linkedInvoice?.linkedPlacement || paymentOrder.placement || null,
+      linkedCompany: linkedInvoice?.linkedCompany || null,
       paymentMethod: `Razorpay (${paymentOrder.gatewayMode})`,
-      notes: `Verified payment ${paymentOrder.razorpayPaymentId} for ${paymentOrder.itemTitle}`,
+      notes: `Verified employer payment ${paymentOrder.razorpayPaymentId} for ${paymentOrder.itemTitle}`,
       recordedByName: actorLabel,
     });
     paymentOrder.financialTransaction = tx._id;
@@ -132,14 +126,13 @@ export async function fulfillVerifiedPayment({
     actorType: viaWebhook ? 'SYSTEM' : 'PORTAL_USER',
     actorId: paymentOrder.payerUser || null,
     actorName: paymentOrder.payerName,
-    actorRole: paymentOrder.payerType,
+    actorRole: 'EMPLOYER',
     action: 'PAYMENT_VERIFIED',
     targetType: 'PaymentOrder',
     targetId: paymentOrder.receiptNumber,
-    summary: `Verified Razorpay payment ${paymentOrder.receiptNumber} (INR ${paymentOrder.amount}) for ${paymentOrder.itemTitle}`,
+    summary: `Verified employer Razorpay payment ${paymentOrder.receiptNumber} (INR ${paymentOrder.amount}) for ${paymentOrder.itemTitle}`,
   });
 
-  // Resilient email receipt + 4-founder alert (never throws on SMTP failure)
   await sendPaymentEmails(paymentOrder).catch(() => {});
 
   return { paymentOrder, alreadyProcessed: false };

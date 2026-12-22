@@ -33,8 +33,15 @@ export function AdminUsersPage() {
     }));
   };
 
+  const normalizePortalRole = (role) => {
+    if (role === 'STUDENT' || role === 'CANDIDATE') return 'CANDIDATE';
+    if (role === 'INDUSTRY' || role === 'EMPLOYER' || role === 'COLLEGE') return 'EMPLOYER';
+    return role;
+  };
+
   const filteredPortalUsers = data.portalUsers.filter((u) => {
-    const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
+    const normalizedRole = normalizePortalRole(u.role);
+    const matchesRole = roleFilter === 'ALL' || normalizedRole === roleFilter;
     const q = userSearch.trim().toLowerCase();
     const matchesQuery =
       !q ||
@@ -48,11 +55,11 @@ export function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[1.45rem] font-semibold text-[#123B45]">
+        <h1 className="font-display text-[1.45rem] font-semibold text-[#183B35]">
           Users &amp; Role Governance
         </h1>
-        <p className="text-[0.86rem] text-[#718096]">
-          Manage the four founder CRM accounts and registered Student, College, and Industry portal users.
+        <p className="text-[0.86rem] text-[#5D645F]">
+          Manage the four equal founder SUPER_ADMIN accounts and registered Candidate and Employer portal users.
         </p>
       </div>
 
@@ -103,15 +110,15 @@ export function AdminUsersPage() {
               />
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {['ALL', 'STUDENT', 'COLLEGE', 'INDUSTRY'].map((role) => (
+              {['ALL', 'CANDIDATE', 'EMPLOYER'].map((role) => (
                 <button
                   key={role}
                   type="button"
                   onClick={() => setRoleFilter(role)}
                   className={`min-h-[34px] rounded-full border px-3 text-[0.74rem] font-semibold transition-colors ${
                     roleFilter === role
-                      ? 'border-[#123B45] bg-[#123B45] text-white'
-                      : 'border-[#E8EDF2] bg-white text-[#718096] hover:text-[#123B45]'
+                      ? 'border-[#183B35] bg-[#183B35] text-white'
+                      : 'border-[#E5E1D8] bg-white text-[#5D645F] hover:text-[#183B35]'
                   }`}
                 >
                   {role === 'ALL' ? 'All' : role}
@@ -140,9 +147,14 @@ export function AdminUsersPage() {
                 <p className="text-[0.76rem] text-[#718096]">{u.email}</p>
               </td>
               <td className="px-4 py-3.5">
-                <Badge tone={u.role === 'STUDENT' ? 'blue' : u.role === 'COLLEGE' ? 'emerald' : 'pink'}>
-                  {u.role}
-                </Badge>
+                {(() => {
+                  const normalized = normalizePortalRole(u.role);
+                  return (
+                    <Badge tone={normalized === 'CANDIDATE' ? 'emerald' : 'gold'}>
+                      {normalized}
+                    </Badge>
+                  );
+                })()}
               </td>
               <td className="px-4 py-3.5 text-[#293638]">
                 <p>{u.organizationName || '—'}</p>

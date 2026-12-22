@@ -3,17 +3,19 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { Admin } from '../models/Admin.js';
 import { PortalUser } from '../models/PortalUser.js';
-import { Course } from '../models/Course.js';
 import { Invoice } from '../models/Invoice.js';
 import { PaymentOrder } from '../models/PaymentOrder.js';
-import { TrainingRegistration } from '../models/TrainingRegistration.js';
-import { requireAdmin, requirePortal } from '../middleware/auth.js';
+import { Placement } from '../models/Placement.js';
+import { FinancialTransaction } from '../models/FinancialTransaction.js';
+import { requireAdmin, requirePortal, normalizePortalRole } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import {
   createPaymentOrderSchema,
   verifyPaymentSchema,
   failPaymentSchema,
   createInvoiceSchema,
+  bankTransferSchema,
+  invoiceAdjustmentSchema,
   refundRequestSchema,
   adminRefundSchema,
 } from '../validation/schemas.js';
@@ -24,15 +26,15 @@ import {
   verifyWebhookSignature,
   initiateGatewayRefund,
 } from '../services/razorpayService.js';
-import { fulfillVerifiedPayment } from '../services/paymentFulfillmentService.js';
+import {
+  fulfillVerifiedPayment,
+  syncLinkedPlacementPayment,
+} from '../services/paymentFulfillmentService.js';
 import { escapeCsvCell, generateReferenceId } from '../services/idGenerator.js';
 import { logActivity } from '../services/activityService.js';
 
 const router = Router();
 
-/**
- * Dual-scope auth helper strictly for receipt lookup (either payer owner OR any SUPER_ADMIN).
- */
 async function resolveActor(req, res, next) {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
@@ -70,7 +72,8 @@ router.get('/config', (_req, res) => {
 });
 
 /* ============================================================
-   PORTAL PAYMENT FLOWS (Student, College, Corporate)
+   EMPLOYER INVOICE PAYMENT FLOWS (Razorpay)
+   STRICT RULE: Candidates NEVER pay on MMCG.
    ============================================================ */
 router.post(
   '/orders',
@@ -79,9 +82,15 @@ router.post(
   async (req, res, next) => {
     try {
       const user = req.portalUser;
-      const data = req.validatedBody;
+      // Strict business rule: block any candidate payment attempt
+      if (normalizePortalRole(user.role) !== 'EMPLOYER') {
+        return res.status(403).json({
+          message:
+            'Candidates never pay to register or apply for jobs on MMCG. Online payments are strictly for employer recruitment invoices.',
+        });
+      }
 
-      // Idempotency guard: return existing order if same key was already submitted by this user
+      const data = req.validatedBody;
       if (data.idempotencyKey) {
         const existingOrder = await PaymentOrder.findOne({
           idempotencyKey: data.idempotencyKey,
@@ -96,88 +105,41 @@ router.post(
         }
       }
 
-      let amountInr = 0;
-      let itemTitle = '';
-      let paymentCategory = '';
-      let courseDoc = null;
-      let invoiceDoc = null;
-      let isPartialPayment = false;
-
-      if (data.purpose === 'COURSE') {
-        if (user.role !== 'STUDENT') {
-          return res.status(403).json({ message: 'Only student accounts can enroll in courses via checkout.' });
-        }
-        if (!data.courseId) {
-          return res.status(400).json({ message: 'courseId is required.' });
-        }
-        courseDoc = await Course.findOne({ _id: data.courseId, isActive: true });
-        if (!courseDoc) {
-          return res.status(404).json({ message: 'Training program not found.' });
-        }
-        // Authoritative backend fee calculation — never trust client-provided amount
-        if (!courseDoc.feeAmount || courseDoc.feeAmount <= 0) {
-          return res.status(400).json({ message: 'This course is free; please enroll directly.' });
-        }
-
-        const alreadyPaid = await TrainingRegistration.findOne({
-          course: courseDoc._id,
-          portalUser: user._id,
-          paymentStatus: 'PAID',
-          status: { $ne: 'CANCELLED' },
-        });
-        if (alreadyPaid) {
-          return res.status(409).json({ message: 'You have already paid and enrolled in this program.' });
-        }
-
-        amountInr = Number(courseDoc.feeAmount);
-        itemTitle = courseDoc.title;
-        paymentCategory = courseDoc.programType || 'TRAINING_PROGRAM';
-      } else {
-        // INVOICE payment (supports full and partial payments for College / Corporate / Student)
-        if (!data.invoiceId) {
-          return res.status(400).json({ message: 'invoiceId is required.' });
-        }
-        invoiceDoc = await Invoice.findById(data.invoiceId);
-        if (!invoiceDoc) {
-          return res.status(404).json({ message: 'Invoice not found.' });
-        }
-        // Ensure invoice belongs to this user or their email
-        const ownerMatch =
-          (invoiceDoc.payerUser && String(invoiceDoc.payerUser) === String(user._id)) ||
-          invoiceDoc.payerEmail === user.email;
-        if (!ownerMatch) {
-          return res.status(403).json({ message: 'You do not have permission to pay this invoice.' });
-        }
-        if (invoiceDoc.status === 'PAID' || invoiceDoc.status === 'CANCELLED') {
-          return res.status(409).json({ message: `Invoice is already ${invoiceDoc.status}.` });
-        }
-
-        const remaining = Math.max(0, Number(invoiceDoc.totalAmount) - Number(invoiceDoc.paidAmount || 0));
-        if (remaining <= 0) {
-          return res.status(409).json({ message: 'Invoice has no remaining balance.' });
-        }
-
-        if (data.amount !== undefined && data.amount !== null) {
-          if (data.amount > remaining) {
-            return res.status(400).json({
-              message: `Amount exceeds remaining balance of INR ${remaining}.`,
-            });
-          }
-          if (data.amount < remaining && !invoiceDoc.allowPartialPayment) {
-            return res.status(400).json({
-              message: 'This invoice requires full payment.',
-            });
-          }
-          amountInr = Number(data.amount);
-          isPartialPayment = amountInr < remaining;
-        } else {
-          amountInr = remaining;
-        }
-
-        itemTitle = `${invoiceDoc.invoiceNumber} — ${invoiceDoc.title}`;
-        paymentCategory = invoiceDoc.category;
+      const invoiceDoc = await Invoice.findById(data.invoiceId);
+      if (!invoiceDoc) {
+        return res.status(404).json({ message: 'Company invoice not found.' });
+      }
+      const ownerMatch =
+        (invoiceDoc.payerUser && String(invoiceDoc.payerUser) === String(user._id)) ||
+        invoiceDoc.payerEmail === user.email;
+      if (!ownerMatch) {
+        return res.status(403).json({ message: 'You do not have permission to pay this invoice.' });
+      }
+      if (invoiceDoc.status === 'PAID' || invoiceDoc.status === 'CANCELLED') {
+        return res.status(409).json({ message: `Invoice is already ${invoiceDoc.status}.` });
       }
 
+      const remaining = Math.max(0, Number(invoiceDoc.totalAmount) - Number(invoiceDoc.paidAmount || 0));
+      if (remaining <= 0) {
+        return res.status(409).json({ message: 'Invoice has no remaining balance.' });
+      }
+
+      let amountInr = remaining;
+      let isPartialPayment = false;
+      if (data.amount !== undefined && data.amount !== null) {
+        if (data.amount > remaining) {
+          return res.status(400).json({
+            message: `Amount exceeds remaining balance of INR ${remaining}.`,
+          });
+        }
+        if (data.amount < remaining && !invoiceDoc.allowPartialPayment) {
+          return res.status(400).json({ message: 'This invoice requires full payment.' });
+        }
+        amountInr = Number(data.amount);
+        isPartialPayment = amountInr < remaining;
+      }
+
+      const itemTitle = `${invoiceDoc.invoiceNumber} — ${invoiceDoc.title}`;
       const amountPaise = Math.round(amountInr * 100);
       const receiptNumber = generateReferenceId('RCP');
 
@@ -186,7 +148,8 @@ router.post(
         currency: 'INR',
         receipt: receiptNumber,
         notes: {
-          payerType: user.role === 'INDUSTRY' ? 'CORPORATE' : user.role,
+          payerType: 'CORPORATE',
+          invoiceNumber: invoiceDoc.invoiceNumber,
           itemTitle: itemTitle.slice(0, 120),
         },
       });
@@ -197,16 +160,16 @@ router.post(
         gateway: 'RAZORPAY',
         gatewayMode: gw.mode || 'TEST',
         razorpayOrderId: gw.orderId,
-        payerType: user.role === 'INDUSTRY' ? 'CORPORATE' : user.role,
+        payerType: 'CORPORATE',
         payerUser: user._id,
         payerName: user.fullName,
         payerEmail: user.email,
         payerPhone: user.phone || '',
-        organizationName: user.organizationName || '',
-        paymentCategory,
+        organizationName: user.organizationName || invoiceDoc.organizationName || '',
+        paymentCategory: invoiceDoc.category,
         itemTitle,
-        course: courseDoc?._id || null,
-        invoice: invoiceDoc?._id || null,
+        invoice: invoiceDoc._id,
+        placement: invoiceDoc.linkedPlacement || null,
         amount: amountInr,
         amountPaise,
         currency: 'INR',
@@ -215,17 +178,14 @@ router.post(
         auditLog: [
           {
             event: 'ORDER_CREATED',
-            actor: `${user.fullName} (${user.role})`,
+            actor: `${user.fullName} (EMPLOYER)`,
             details: `Created Razorpay order ${gw.orderId} for INR ${amountInr} (${gw.mode} mode)`,
             at: new Date(),
           },
         ],
       });
 
-      return res.status(201).json({
-        order,
-        razorpay: getPublicRazorpayConfig(),
-      });
+      return res.status(201).json({ order, razorpay: getPublicRazorpayConfig() });
     } catch (err) {
       return next(err);
     }
@@ -234,7 +194,7 @@ router.post(
 
 router.post(
   '/verify',
-  requirePortal(),
+  requirePortal('EMPLOYER'),
   validateBody(verifyPaymentSchema),
   async (req, res, next) => {
     try {
@@ -244,7 +204,7 @@ router.post(
         return res.status(404).json({ message: 'Payment order not found.' });
       }
       if (String(order.payerUser) !== String(req.portalUser._id)) {
-        return res.status(403).json({ message: 'You cannot verify another user payment order.' });
+        return res.status(403).json({ message: 'You cannot verify another company payment order.' });
       }
 
       const valid = verifyCheckoutSignature({
@@ -261,7 +221,9 @@ router.post(
           at: new Date(),
         });
         await order.save();
-        return res.status(400).json({ message: 'Payment signature verification failed. Payment NOT marked as received.' });
+        return res.status(400).json({
+          message: 'Payment signature verification failed. Payment NOT marked as received.',
+        });
       }
 
       const result = await fulfillVerifiedPayment({
@@ -284,7 +246,7 @@ router.post(
 
 router.post(
   '/orders/:id/fail',
-  requirePortal(),
+  requirePortal('EMPLOYER'),
   validateBody(failPaymentSchema),
   async (req, res, next) => {
     try {
@@ -309,7 +271,7 @@ router.post(
   }
 );
 
-router.post('/orders/:id/cancel', requirePortal(), async (req, res, next) => {
+router.post('/orders/:id/cancel', requirePortal('EMPLOYER'), async (req, res, next) => {
   try {
     const order = await PaymentOrder.findOne({ _id: req.params.id, payerUser: req.portalUser._id });
     if (!order) return res.status(404).json({ message: 'Payment order not found.' });
@@ -320,7 +282,7 @@ router.post('/orders/:id/cancel', requirePortal(), async (req, res, next) => {
     order.auditLog.push({
       event: 'PAYMENT_CANCELLED',
       actor: req.portalUser.fullName,
-      details: 'Checkout cancelled by user.',
+      details: 'Checkout cancelled by employer.',
       at: new Date(),
     });
     await order.save();
@@ -330,12 +292,13 @@ router.post('/orders/:id/cancel', requirePortal(), async (req, res, next) => {
   }
 });
 
-router.get('/my-history', requirePortal(), async (req, res, next) => {
+router.get('/my-history', requirePortal('EMPLOYER'), async (req, res, next) => {
   try {
     const user = req.portalUser;
     const [orders, invoices] = await Promise.all([
-      PaymentOrder.find({ payerUser: user._id })
-        .populate('course', 'title category')
+      PaymentOrder.find({
+        $or: [{ payerUser: user._id }, { payerEmail: user.email }],
+      })
         .populate('invoice', 'invoiceNumber title totalAmount paidAmount status')
         .sort({ createdAt: -1 })
         .lean(),
@@ -354,11 +317,14 @@ router.get('/my-history', requirePortal(), async (req, res, next) => {
 router.get('/receipt/:id', resolveActor, async (req, res, next) => {
   try {
     const order = await PaymentOrder.findById(req.params.id)
-      .populate('course', 'title category programType')
       .populate('invoice', 'invoiceNumber title totalAmount paidAmount status')
       .lean();
     if (!order) return res.status(404).json({ message: 'Receipt not found.' });
-    if (req.portalUser && String(order.payerUser) !== String(req.portalUser._id)) {
+    if (
+      req.portalUser &&
+      String(order.payerUser) !== String(req.portalUser._id) &&
+      order.payerEmail !== req.portalUser.email
+    ) {
       return res.status(403).json({ message: 'Access denied.' });
     }
     if (!['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(order.status)) {
@@ -372,7 +338,7 @@ router.get('/receipt/:id', resolveActor, async (req, res, next) => {
 
 router.post(
   '/orders/:id/refund-request',
-  requirePortal(),
+  requirePortal('EMPLOYER'),
   validateBody(refundRequestSchema),
   async (req, res, next) => {
     try {
@@ -455,7 +421,7 @@ router.post('/webhook', async (req, res, next) => {
 });
 
 /* ============================================================
-   EQUAL 4-FOUNDER SUPER_ADMIN PAYMENT MANAGEMENT
+   EQUAL 4-FOUNDER SUPER_ADMIN — COMPANY INVOICES, RAZORPAY & BANK TRANSFERS
    ============================================================ */
 router.get('/admin/overview', requireAdmin('SUPER_ADMIN'), async (_req, res, next) => {
   try {
@@ -466,40 +432,52 @@ router.get('/admin/overview', requireAdmin('SUPER_ADMIN'), async (_req, res, nex
 
     const capturedStatuses = new Set(['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED']);
     let collectedRevenue = 0;
+    let razorpayCollected = 0;
+    let bankTransferCollected = 0;
     let totalRefunded = 0;
     let successfulCount = 0;
     let failedCount = 0;
     let cancelledCount = 0;
-    let pendingOrdersCount = 0;
     let refundRequestsCount = 0;
 
     for (const o of orders) {
       if (capturedStatuses.has(o.status)) {
-        collectedRevenue += Number(o.amount) || 0;
+        const amt = Number(o.amount) || 0;
+        collectedRevenue += amt;
+        if (o.gateway === 'BANK_TRANSFER') bankTransferCollected += amt;
+        else razorpayCollected += amt;
         totalRefunded += Number(o.refundedAmount) || 0;
         successfulCount += 1;
       }
       if (o.status === 'FAILED') failedCount += 1;
       if (o.status === 'CANCELLED') cancelledCount += 1;
-      if (o.status === 'CREATED' || o.status === 'ATTEMPTED') pendingOrdersCount += 1;
       if (o.status === 'REFUND_REQUESTED' || (o.refunds || []).some((r) => r.status === 'REQUESTED')) {
         refundRequestsCount += 1;
       }
     }
 
-    const pendingInvoicesAmount = invoices
-      .filter((i) => ['PENDING', 'PARTIALLY_PAID'].includes(i.status))
-      .reduce((sum, i) => sum + Math.max(0, Number(i.totalAmount) - Number(i.paidAmount || 0)), 0);
+    const totalAdjustments = invoices.reduce(
+      (sum, inv) => sum + (inv.adjustments || []).reduce((s, a) => s + (Number(a.amount) || 0), 0),
+      0
+    );
+
+    const pendingInvoices = invoices.filter((i) => ['PENDING', 'PARTIALLY_PAID'].includes(i.status));
+    const pendingInvoicesAmount = pendingInvoices.reduce(
+      (sum, i) => sum + Math.max(0, Number(i.totalAmount) - Number(i.paidAmount || 0)),
+      0
+    );
 
     res.json({
       gateway: getPublicRazorpayConfig(),
       stats: {
         collectedRevenue,
+        razorpayCollected,
+        bankTransferCollected,
         netCollectedRevenue: Math.max(0, collectedRevenue - totalRefunded),
         totalRefunded,
+        totalAdjustments,
         successfulCount,
-        pendingOrdersCount,
-        pendingInvoicesCount: invoices.filter((i) => ['PENDING', 'PARTIALLY_PAID'].includes(i.status)).length,
+        pendingInvoicesCount: pendingInvoices.length,
         pendingInvoicesAmount,
         failedCount,
         cancelledCount,
@@ -515,7 +493,7 @@ router.get('/admin/orders', requireAdmin('SUPER_ADMIN'), async (req, res, next) 
   try {
     const filter = {};
     if (req.query.status && req.query.status !== 'ALL') filter.status = String(req.query.status);
-    if (req.query.payerType && req.query.payerType !== 'ALL') filter.payerType = String(req.query.payerType);
+    if (req.query.gateway && req.query.gateway !== 'ALL') filter.gateway = String(req.query.gateway);
     if (req.query.search) {
       const escaped = String(req.query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');
@@ -523,13 +501,14 @@ router.get('/admin/orders', requireAdmin('SUPER_ADMIN'), async (req, res, next) 
         { receiptNumber: regex },
         { razorpayOrderId: regex },
         { razorpayPaymentId: regex },
+        { 'bankTransferDetails.referenceNumber': regex },
         { payerName: regex },
+        { organizationName: regex },
         { payerEmail: regex },
         { itemTitle: regex },
       ];
     }
     const orders = await PaymentOrder.find(filter)
-      .populate('course', 'title category')
       .populate('invoice', 'invoiceNumber title totalAmount paidAmount status')
       .sort({ createdAt: -1 })
       .lean();
@@ -541,7 +520,11 @@ router.get('/admin/orders', requireAdmin('SUPER_ADMIN'), async (req, res, next) 
 
 router.get('/admin/invoices', requireAdmin('SUPER_ADMIN'), async (_req, res, next) => {
   try {
-    const invoices = await Invoice.find({}).sort({ createdAt: -1 }).lean();
+    const invoices = await Invoice.find({})
+      .populate('linkedPlacement', 'placementCode candidateName jobTitle placementStatus')
+      .populate('linkedAgreement', 'agreementCode title feeType fixedFeeAmount percentageRate')
+      .sort({ createdAt: -1 })
+      .lean();
     res.json({ invoices });
   } catch (err) {
     next(err);
@@ -563,12 +546,15 @@ router.post(
 
       const invoice = await Invoice.create({
         invoiceNumber: generateReferenceId('INV'),
-        payerType: data.payerType,
+        payerType: 'CORPORATE',
         category: data.category,
         payerUser,
+        linkedCompany: data.linkedCompany || null,
+        linkedAgreement: data.linkedAgreement || null,
+        linkedPlacement: data.linkedPlacement || null,
         payerName: data.payerName,
         payerEmail: data.payerEmail,
-        organizationName: data.organizationName || '',
+        organizationName: data.organizationName,
         title: data.title,
         description: data.description || '',
         totalAmount: data.totalAmount,
@@ -580,6 +566,12 @@ router.post(
         createdByName: req.admin.fullName,
       });
 
+      if (data.linkedPlacement) {
+        await Placement.findByIdAndUpdate(data.linkedPlacement, {
+          $set: { invoice: invoice._id, invoiceStatus: 'PENDING' },
+        });
+      }
+
       await logActivity({
         actorType: 'ADMIN',
         actorId: req.admin._id,
@@ -588,7 +580,168 @@ router.post(
         action: 'INVOICE_CREATED',
         targetType: 'Invoice',
         targetId: invoice.invoiceNumber,
-        summary: `${req.admin.fullName} issued invoice ${invoice.invoiceNumber} (INR ${invoice.totalAmount}) to ${invoice.organizationName || invoice.payerName}`,
+        summary: `${req.admin.fullName} issued company invoice ${invoice.invoiceNumber} (INR ${invoice.totalAmount}) to ${invoice.organizationName}`,
+      });
+
+      res.status(201).json({ invoice });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Record manually verified employer Bank Transfer (NEFT / RTGS / IMPS / WIRE / CHEQUE)
+router.post(
+  '/admin/invoices/:id/bank-transfer',
+  requireAdmin('SUPER_ADMIN'),
+  validateBody(bankTransferSchema),
+  async (req, res, next) => {
+    try {
+      const invoice = await Invoice.findById(req.params.id);
+      if (!invoice) return res.status(404).json({ message: 'Company invoice not found.' });
+      if (invoice.status === 'PAID' || invoice.status === 'CANCELLED') {
+        return res.status(409).json({ message: `Invoice is already ${invoice.status}.` });
+      }
+
+      const data = req.validatedBody;
+      const remaining = Math.max(0, Number(invoice.totalAmount) - Number(invoice.paidAmount || 0));
+      if (data.amount > remaining) {
+        return res.status(400).json({
+          message: `Transfer amount exceeds remaining invoice balance of INR ${remaining}.`,
+        });
+      }
+
+      const cleanRef = data.referenceNumber.trim().toUpperCase();
+      const dup = await PaymentOrder.findOne({ 'bankTransferDetails.referenceNumber': cleanRef }).lean();
+      if (dup) {
+        return res.status(409).json({
+          message: `Bank transfer reference "${cleanRef}" has already been recorded on receipt ${dup.receiptNumber}.`,
+        });
+      }
+
+      const paidAt = data.transferDate ? new Date(data.transferDate) : new Date();
+      const receiptNumber = generateReferenceId('RCP');
+
+      const order = await PaymentOrder.create({
+        receiptNumber,
+        gateway: 'BANK_TRANSFER',
+        gatewayMode: 'MANUAL',
+        bankTransferDetails: {
+          transferMode: data.transferMode,
+          referenceNumber: cleanRef,
+          bankName: data.bankName || '',
+          transferDate: paidAt,
+          verifiedByName: req.admin.fullName,
+          remarks: data.remarks || '',
+        },
+        payerType: 'CORPORATE',
+        payerUser: invoice.payerUser || null,
+        payerName: invoice.payerName,
+        payerEmail: invoice.payerEmail,
+        organizationName: invoice.organizationName || '',
+        paymentCategory: invoice.category,
+        itemTitle: `${invoice.invoiceNumber} — ${invoice.title}`,
+        invoice: invoice._id,
+        placement: invoice.linkedPlacement || null,
+        amount: data.amount,
+        amountPaise: Math.round(data.amount * 100),
+        currency: invoice.currency || 'INR',
+        isPartialPayment: data.amount < remaining,
+        status: 'CAPTURED',
+        paidAt,
+        auditLog: [
+          {
+            event: 'BANK_TRANSFER_VERIFIED',
+            actor: req.admin.fullName,
+            details: `Verified ${data.transferMode} transfer (Ref: ${cleanRef}) of INR ${data.amount}`,
+            at: new Date(),
+          },
+        ],
+      });
+
+      const tx = await FinancialTransaction.create({
+        transactionCode: generateReferenceId('FIN'),
+        invoiceNumber: invoice.invoiceNumber,
+        type: 'REVENUE',
+        category: String(invoice.category || '').includes('FIXED')
+          ? 'FIXED_FEE_RECRUITMENT'
+          : String(invoice.category || '').includes('PERCENTAGE')
+          ? 'PERCENTAGE_FEE_RECRUITMENT'
+          : 'PLACEMENT_SUCCESS_FEE',
+        amount: data.amount,
+        paidAmount: data.amount,
+        currency: invoice.currency || 'INR',
+        paymentStatus: 'RECEIVED',
+        transactionDate: paidAt,
+        clientOrVendorName: invoice.organizationName || invoice.payerName,
+        linkedPlacement: invoice.linkedPlacement || null,
+        linkedCompany: invoice.linkedCompany || null,
+        paymentMethod: `Bank Transfer (${data.transferMode}) · ${cleanRef}`,
+        notes: data.remarks || `Verified bank transfer against ${invoice.invoiceNumber}`,
+        recordedBy: req.admin._id,
+        recordedByName: req.admin.fullName,
+      });
+
+      order.financialTransaction = tx._id;
+      await order.save();
+
+      invoice.paidAmount = Math.min(invoice.totalAmount, (invoice.paidAmount || 0) + data.amount);
+      invoice.status = invoice.paidAmount >= invoice.totalAmount ? 'PAID' : 'PARTIALLY_PAID';
+      await invoice.save();
+      await syncLinkedPlacementPayment(invoice);
+
+      await logActivity({
+        actorType: 'ADMIN',
+        actorId: req.admin._id,
+        actorName: req.admin.fullName,
+        actorRole: req.admin.role,
+        action: 'BANK_TRANSFER_RECORDED',
+        targetType: 'Invoice',
+        targetId: invoice.invoiceNumber,
+        summary: `${req.admin.fullName} recorded verified ${data.transferMode} transfer (INR ${data.amount}, Ref ${cleanRef}) for ${invoice.organizationName}`,
+      });
+
+      return res.status(201).json({ order, invoice });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// Record Refund / Credit Note / Fee Adjustment on Company Invoice
+router.post(
+  '/admin/invoices/:id/adjustment',
+  requireAdmin('SUPER_ADMIN'),
+  validateBody(invoiceAdjustmentSchema),
+  async (req, res, next) => {
+    try {
+      const invoice = await Invoice.findById(req.params.id);
+      if (!invoice) return res.status(404).json({ message: 'Company invoice not found.' });
+
+      const adj = {
+        adjustmentCode: generateReferenceId('ADJ'),
+        type: req.validatedBody.type,
+        amount: req.validatedBody.amount,
+        reason: req.validatedBody.reason,
+        recordedByName: req.admin.fullName,
+        recordedAt: new Date(),
+      };
+      invoice.adjustments.push(adj);
+      if (req.validatedBody.type === 'REFUND' && req.validatedBody.amount >= (invoice.paidAmount || 0) && invoice.paidAmount > 0) {
+        invoice.status = 'REFUNDED';
+      }
+      await invoice.save();
+      await syncLinkedPlacementPayment(invoice);
+
+      await logActivity({
+        actorType: 'ADMIN',
+        actorId: req.admin._id,
+        actorName: req.admin.fullName,
+        actorRole: req.admin.role,
+        action: 'INVOICE_ADJUSTMENT_RECORDED',
+        targetType: 'Invoice',
+        targetId: invoice.invoiceNumber,
+        summary: `${req.admin.fullName} recorded ${adj.type} of INR ${adj.amount} on ${invoice.invoiceNumber}`,
       });
 
       res.status(201).json({ invoice });
@@ -605,7 +758,7 @@ router.post(
   async (req, res, next) => {
     try {
       const order = await PaymentOrder.findById(req.params.id);
-      if (!order) return res.status(404).json({ message: 'Payment order not found.' });
+      if (!order) return res.status(404).json({ message: 'Payment record not found.' });
       if (!['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED'].includes(order.status)) {
         return res.status(400).json({ message: 'Only captured payments can be refunded.' });
       }
@@ -617,17 +770,20 @@ router.post(
         });
       }
 
-      const gwRefund = await initiateGatewayRefund({
-        paymentId: order.razorpayPaymentId,
-        amountPaise: Math.round(refundAmount * 100),
-        notes: { reason: req.validatedBody.reason, founder: req.admin.fullName },
-      });
+      let refundRef = `MAN-RFD-${Date.now()}`;
+      if (order.gateway === 'RAZORPAY' && order.razorpayPaymentId) {
+        const gwRefund = await initiateGatewayRefund({
+          paymentId: order.razorpayPaymentId,
+          amountPaise: Math.round(refundAmount * 100),
+          notes: { reason: req.validatedBody.reason, founder: req.admin.fullName },
+        });
+        refundRef = gwRefund.refundId;
+      }
 
-      // Mark any matching pending refund request as PROCESSED or push new refund record
       const pendingReq = order.refunds.find((r) => r.status === 'REQUESTED');
       if (pendingReq) {
         pendingReq.amount = refundAmount;
-        pendingReq.razorpayRefundId = gwRefund.refundId;
+        pendingReq.razorpayRefundId = refundRef;
         pendingReq.status = 'PROCESSED';
         pendingReq.processedBy = req.admin._id;
         pendingReq.processedByName = req.admin.fullName;
@@ -635,7 +791,7 @@ router.post(
       } else {
         order.refunds.push({
           refundCode: generateReferenceId('RFD'),
-          razorpayRefundId: gwRefund.refundId,
+          razorpayRefundId: refundRef,
           amount: refundAmount,
           reason: req.validatedBody.reason,
           status: 'PROCESSED',
@@ -651,15 +807,18 @@ router.post(
       order.auditLog.push({
         event: 'PAYMENT_REFUNDED',
         actor: req.admin.fullName,
-        details: `Processed refund ${gwRefund.refundId} of INR ${refundAmount}: ${req.validatedBody.reason}`,
+        details: `Processed refund ${refundRef} of INR ${refundAmount}: ${req.validatedBody.reason}`,
         at: new Date(),
       });
       await order.save();
 
-      if (order.registration && order.status === 'REFUNDED') {
-        await TrainingRegistration.findByIdAndUpdate(order.registration, {
-          $set: { paymentStatus: 'REFUNDED', status: 'CANCELLED' },
-        });
+      if (order.invoice && order.status === 'REFUNDED') {
+        const invoice = await Invoice.findById(order.invoice);
+        if (invoice) {
+          invoice.status = 'REFUNDED';
+          await invoice.save();
+          await syncLinkedPlacementPayment(invoice);
+        }
       }
 
       await logActivity({
@@ -685,35 +844,35 @@ router.get('/admin/export/csv', requireAdmin('SUPER_ADMIN'), async (_req, res, n
     const orders = await PaymentOrder.find({}).sort({ createdAt: -1 }).lean();
     const headers = [
       'Receipt Number',
-      'Gateway Mode',
+      'Gateway',
+      'Mode',
       'Status',
-      'Payer Type',
-      'Payer Name',
+      'Company',
+      'Contact Name',
       'Email',
-      'Item / Invoice',
+      'Invoice / Item',
       'Amount (INR)',
       'Refunded (INR)',
       'Razorpay Order ID',
-      'Razorpay Payment ID',
-      'Signature Verified',
-      'Webhook Verified',
+      'Razorpay Payment / UTR Ref',
+      'Verified',
       'Date',
     ];
     const rows = orders.map((o) =>
       [
         o.receiptNumber,
+        o.gateway,
         o.gatewayMode,
         o.status,
-        o.payerType,
+        o.organizationName || '',
         o.payerName,
         o.payerEmail,
         o.itemTitle,
         o.amount,
         o.refundedAmount || 0,
-        o.razorpayOrderId,
-        o.razorpayPaymentId || '',
-        o.razorpaySignatureVerified ? 'Yes' : 'No',
-        o.webhookVerified ? 'Yes' : 'No',
+        o.razorpayOrderId || '',
+        o.razorpayPaymentId || o.bankTransferDetails?.referenceNumber || '',
+        o.razorpaySignatureVerified || o.webhookVerified || o.gateway === 'BANK_TRANSFER' ? 'Yes' : 'No',
         new Date(o.createdAt).toISOString(),
       ]
         .map(escapeCsvCell)
@@ -721,7 +880,7 @@ router.get('/admin/export/csv', requireAdmin('SUPER_ADMIN'), async (_req, res, n
     );
     const csv = [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="mmcg-payments-report.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="mmcg-company-payments.csv"');
     res.send(csv);
   } catch (err) {
     next(err);

@@ -41,18 +41,42 @@ const auditEntrySchema = new mongoose.Schema(
   { _id: true }
 );
 
+const bankTransferDetailsSchema = new mongoose.Schema(
+  {
+    transferMode: {
+      type: String,
+      enum: ['NEFT', 'RTGS', 'IMPS', 'WIRE', 'CHEQUE'],
+      default: 'NEFT',
+    },
+    // Sparse unique index on referenceNumber prevents duplicate UTR recording
+    referenceNumber: { type: String, trim: true, maxlength: 120 },
+    bankName: { type: String, trim: true, maxlength: 140, default: '' },
+    transferDate: { type: Date, default: null },
+    verifiedByName: { type: String, trim: true, maxlength: 120, default: '' },
+    remarks: { type: String, trim: true, maxlength: 800, default: '' },
+  },
+  { _id: false }
+);
+
 const paymentOrderSchema = new mongoose.Schema(
   {
     receiptNumber: { type: String, required: true, unique: true, index: true },
     idempotencyKey: { type: String, trim: true, unique: true, sparse: true, index: true },
-    gateway: { type: String, enum: ['RAZORPAY'], default: 'RAZORPAY' },
-    gatewayMode: { type: String, enum: ['TEST', 'LIVE'], default: 'TEST' },
-    razorpayOrderId: { type: String, required: true, unique: true, index: true },
+    gateway: { type: String, enum: ['RAZORPAY', 'BANK_TRANSFER'], default: 'RAZORPAY' },
+    gatewayMode: { type: String, enum: ['TEST', 'LIVE', 'MANUAL'], default: 'TEST' },
+    // Sparse unique so manual verified bank transfers don't require a Razorpay Order ID
+    razorpayOrderId: { type: String, trim: true, unique: true, sparse: true, index: true },
     razorpayPaymentId: { type: String, trim: true, unique: true, sparse: true, index: true },
     razorpaySignatureVerified: { type: Boolean, default: false },
     webhookVerified: { type: Boolean, default: false },
+    bankTransferDetails: { type: bankTransferDetailsSchema, default: undefined },
 
-    payerType: { type: String, enum: ['STUDENT', 'COLLEGE', 'CORPORATE'], required: true, index: true },
+    payerType: {
+      type: String,
+      enum: ['CORPORATE', 'COLLEGE', 'STUDENT'],
+      default: 'CORPORATE',
+      index: true,
+    },
     payerUser: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'PortalUser',
@@ -69,6 +93,7 @@ const paymentOrderSchema = new mongoose.Schema(
 
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', default: null },
     invoice: { type: mongoose.Schema.Types.ObjectId, ref: 'Invoice', default: null },
+    placement: { type: mongoose.Schema.Types.ObjectId, ref: 'Placement', default: null },
     registration: { type: mongoose.Schema.Types.ObjectId, ref: 'TrainingRegistration', default: null },
     financialTransaction: {
       type: mongoose.Schema.Types.ObjectId,
@@ -92,6 +117,10 @@ const paymentOrderSchema = new mongoose.Schema(
 );
 
 paymentOrderSchema.index({ createdAt: -1 });
+paymentOrderSchema.index(
+  { 'bankTransferDetails.referenceNumber': 1 },
+  { unique: true, sparse: true }
+);
 
 export const PaymentOrder =
   mongoose.models.PaymentOrder || mongoose.model('PaymentOrder', paymentOrderSchema);

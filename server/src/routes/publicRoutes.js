@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { Course } from '../models/Course.js';
 import { Job } from '../models/Job.js';
 import { JobApplication } from '../models/JobApplication.js';
 import { TeamMember } from '../models/TeamMember.js';
@@ -18,11 +17,12 @@ router.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'mmcg-india-solution-api',
+    model: 'placement-and-recruitment',
     timestamp: new Date().toISOString(),
   });
 });
 
-// Public Enquiry Submission (Student / College / Corporate / General)
+// Public Enquiry Submission (Employer Recruitment Enquiry / Candidate Support / General)
 router.post(
   '/enquiries',
   submissionLimiter,
@@ -62,29 +62,54 @@ router.post(
   }
 );
 
-// Public Active Courses
-router.get('/courses', async (req, res, next) => {
-  try {
-    const filter = { isActive: true };
-    if (req.query.category && req.query.category !== 'All') {
-      filter.category = String(req.query.category);
-    }
-    const courses = await Course.find(filter).sort({ createdAt: -1 }).lean();
-    res.json({ courses });
-  } catch (err) {
-    next(err);
-  }
+// Training programs retired — MMCG is exclusively a Placement & Recruitment company
+router.all('/courses*', (_req, res) => {
+  return res.status(410).json({
+    message:
+      'MMCG India Solution Private Limited is exclusively a Placement and Recruitment Services company. Training programs and courses are not offered.',
+  });
 });
 
-// Public Open Jobs / Internships / Careers
+// Public Published Jobs with filtering (PUBLISHED + legacy OPEN)
 router.get('/jobs', async (req, res, next) => {
   try {
-    const filter = { status: 'OPEN' };
-    if (req.query.type && ['FULL_TIME', 'INTERNSHIP', 'CAREER'].includes(String(req.query.type))) {
-      filter.type = String(req.query.type);
+    const filter = { status: { $in: ['PUBLISHED', 'OPEN'] } };
+    const { type, employmentType, mode, department, location, search } = req.query;
+
+    if (employmentType && ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP'].includes(String(employmentType))) {
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [{ employmentType: String(employmentType) }, { type: String(employmentType) }],
+      });
+    } else if (type && ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP', 'CAREER'].includes(String(type))) {
+      filter.type = String(type);
     }
+
+    if (mode && ['On-site', 'Hybrid', 'Remote'].includes(String(mode))) {
+      filter.mode = String(mode);
+    }
+    if (department && department !== 'ALL') {
+      filter.department = new RegExp(String(department).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    }
+    if (location && location !== 'ALL') {
+      filter.location = new RegExp(String(location).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    }
+    if (search && String(search).trim()) {
+      const regex = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { title: regex },
+          { companyName: regex },
+          { department: regex },
+          { location: regex },
+          { skills: regex },
+        ],
+      });
+    }
+
     const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+    const limit = Math.min(60, Math.max(1, Number(req.query.limit) || 24));
     const [jobs, total] = await Promise.all([
       Job.find(filter)
         .select('-postedByAdmin')
@@ -94,13 +119,29 @@ router.get('/jobs', async (req, res, next) => {
         .lean(),
       Job.countDocuments(filter),
     ]);
+
     res.json({ jobs, pagination: { page, limit, total, pages: Math.ceil(total / limit) || 1 } });
   } catch (err) {
     next(err);
   }
 });
 
-// Public Job / Internship / Career Application
+// Single Public Published Job Detail
+router.get('/jobs/:id', async (req, res, next) => {
+  try {
+    const job = await Job.findOne({ _id: req.params.id, status: { $in: ['PUBLISHED', 'OPEN'] } })
+      .select('-postedByAdmin')
+      .lean();
+    if (!job) {
+      return res.status(404).json({ message: 'Job listing is not available or has been closed.' });
+    }
+    res.json({ job });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public Free Job Application (Candidates never pay)
 router.post(
   '/applications',
   submissionLimiter,
@@ -111,9 +152,12 @@ router.post(
       const data = req.validatedBody;
       let linkedJob = null;
       if (data.jobId) {
-        linkedJob = await Job.findOne({ _id: data.jobId, status: 'OPEN' });
+        linkedJob = await Job.findOne({
+          _id: data.jobId,
+          status: { $in: ['PUBLISHED', 'OPEN'] },
+        });
         if (!linkedJob) {
-          return res.status(404).json({ message: 'Selected opportunity is no longer open.' });
+          return res.status(404).json({ message: 'Selected job listing is no longer open.' });
         }
       }
 
@@ -122,21 +166,22 @@ router.post(
         referenceId,
         job: linkedJob?._id || null,
         portalUser: req.portalUser?._id || null,
-        type: data.type,
+        type: data.type || 'PLACEMENT',
         fullName: data.fullName,
         email: data.email,
         mobile: data.mobile,
         qualification: data.qualification || '',
-        roleInterest: data.roleInterest || '',
+        roleInterest: data.roleInterest || linkedJob?.title || '',
         experience: data.experience || '',
         skills: data.skills || [],
-        resumeUrl: data.resumeUrl || '',
+        resumeUrl: data.resumeUrl || req.portalUser?.resumeUrl || '',
+        resumeFileName: req.portalUser?.resumeFile?.fileName || '',
         message: data.message || '',
         status: 'APPLIED',
         statusHistory: [
           {
             status: 'APPLIED',
-            note: 'Application submitted.',
+            note: 'Free candidate application submitted.',
             changedByLabel: data.fullName,
             changedAt: new Date(),
           },
@@ -147,17 +192,17 @@ router.post(
         actorType: req.portalUser ? 'PORTAL_USER' : 'SYSTEM',
         actorId: req.portalUser?._id || null,
         actorName: data.fullName,
-        actorRole: req.portalUser?.role || 'PUBLIC',
+        actorRole: req.portalUser?.role || 'CANDIDATE',
         action: 'APPLICATION_SUBMITTED',
         targetType: 'JobApplication',
         targetId: application.referenceId,
-        summary: `New ${application.type} application ${application.referenceId}`,
+        summary: `New free application ${application.referenceId} for ${linkedJob?.title || data.roleInterest || 'Open Role'}`,
       });
 
       return res.status(201).json({
         referenceId: application.referenceId,
         status: application.status,
-        message: 'Application received successfully.',
+        message: 'Application received successfully. Candidates are never charged.',
       });
     } catch (err) {
       return next(err);
@@ -170,8 +215,8 @@ router.get('/applications/track/:referenceId', async (req, res, next) => {
   try {
     const cleanRef = String(req.params.referenceId || '').trim().toUpperCase();
     const app = await JobApplication.findOne({ referenceId: cleanRef })
-      .select('referenceId type status createdAt updatedAt statusHistory job')
-      .populate('job', 'title companyName type')
+      .select('referenceId type status createdAt updatedAt statusHistory interviews job')
+      .populate('job', 'title companyName location mode')
       .lean();
     if (!app) {
       return res.status(404).json({
@@ -183,6 +228,8 @@ router.get('/applications/track/:referenceId', async (req, res, next) => {
       type: app.type,
       status: app.status,
       jobTitle: app.job?.title || null,
+      companyName: app.job?.companyName || null,
+      interviewsScheduled: (app.interviews || []).length,
       submittedAt: app.createdAt,
       updatedAt: app.updatedAt,
       history: (app.statusHistory || []).map((h) => ({

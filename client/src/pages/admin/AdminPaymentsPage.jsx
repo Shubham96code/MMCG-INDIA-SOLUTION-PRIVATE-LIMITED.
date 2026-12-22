@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import {
-  CreditCard,
+  CheckCircle2,
   Download,
-  FileText,
+  Landmark,
   Plus,
   RotateCcw,
-  Search,
-  CheckCircle2,
-  ShieldCheck,
 } from 'lucide-react';
 import {
   getAdminPaymentsOverview,
   listAdminPaymentOrders,
   listAdminInvoices,
   createAdminInvoice,
+  recordAdminBankTransfer,
+  recordAdminInvoiceAdjustment,
   initiateAdminRefund,
   exportPaymentsCsv,
 } from '../../services/paymentService';
@@ -26,81 +25,47 @@ import { PaymentReceiptModal } from '../../components/payments/PaymentReceiptMod
 
 const formatInr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
-const STATUS_TONE = {
-  CAPTURED: 'emerald',
-  CREATED: 'ivory',
-  ATTEMPTED: 'ivory',
-  FAILED: 'pink',
-  CANCELLED: 'neutral',
-  REFUND_REQUESTED: 'gold',
-  PARTIALLY_REFUNDED: 'gold',
-  REFUNDED: 'neutral',
-  PENDING: 'gold',
-  PARTIALLY_PAID: 'ivory',
-  PAID: 'emerald',
-};
-
-const INVOICE_CATEGORIES = [
-  'COLLEGE_TRAINING_CONTRACT',
-  'COLLEGE_WORKSHOP',
-  'COLLEGE_INSTITUTIONAL_INVOICE',
-  'CORPORATE_RECRUITMENT',
-  'CORPORATE_TRAINING',
-  'CORPORATE_PARTNERSHIP',
-  'STUDENT_TRAINING',
-  'COURSE_ENROLLMENT',
-  'WORKSHOP',
-  'CERTIFICATION',
-];
-
 export function AdminPaymentsPage() {
-  const [tab, setTab] = useState('orders');
   const [overview, setOverview] = useState({ gateway: { mode: 'TEST' }, stats: {} });
   const [orders, setOrders] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [tab, setTab] = useState('invoices');
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
 
-  const [receipt, setReceipt] = useState(null);
-  const [invModalOpen, setInvModalOpen] = useState(false);
+  const [invModal, setInvModal] = useState(false);
   const [invForm, setInvForm] = useState({
-    payerType: 'COLLEGE',
-    category: 'COLLEGE_TRAINING_CONTRACT',
-    payerName: '',
-    payerEmail: '',
-    organizationName: '',
-    title: '',
-    description: '',
-    totalAmount: '',
-    allowPartialPayment: true,
-    dueDate: '',
+    organizationName: '', payerName: '', payerEmail: '', category: 'RECRUITMENT_FEE', title: '', totalAmount: '', allowPartialPayment: true, description: '',
   });
+
+  const [bankTarget, setBankTarget] = useState(null);
+  const [bankForm, setBankForm] = useState({ amount: '', transferMode: 'NEFT', referenceNumber: '', bankName: '', transferDate: '', remarks: '' });
+
+  const [adjTarget, setAdjTarget] = useState(null);
+  const [adjForm, setAdjForm] = useState({ type: 'CREDIT_NOTE', amount: '', reason: '' });
 
   const [refundTarget, setRefundTarget] = useState(null);
   const [refundForm, setRefundForm] = useState({ amount: '', reason: '' });
+  const [receipt, setReceipt] = useState(null);
 
   const notify = (msg) => {
     setError('');
     setToast(msg);
-    window.setTimeout(() => setToast(''), 3200);
+    window.setTimeout(() => setToast(''), 4000);
   };
 
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [ov, os, invs] = await Promise.all([
+      const [ov, ord, inv] = await Promise.all([
         getAdminPaymentsOverview(),
-        listAdminPaymentOrders({ status: statusFilter, search: search.trim() || undefined }),
+        listAdminPaymentOrders(),
         listAdminInvoices(),
       ]);
-      setOverview(ov);
-      setOrders(os || []);
-      setInvoices(invs || []);
-    } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to load payment records.');
+      setOverview(ov || { gateway: { mode: 'TEST' }, stats: {} });
+      setOrders(ord || []);
+      setInvoices(inv || []);
     } finally {
       setLoading(false);
     }
@@ -108,41 +73,67 @@ export function AdminPaymentsPage() {
 
   useEffect(() => {
     loadAll();
-  }, [statusFilter]);
+  }, []);
 
   const handleCreateInvoice = async (e) => {
     e.preventDefault();
     setError('');
     try {
-      await createAdminInvoice({
-        ...invForm,
-        totalAmount: Number(invForm.totalAmount) || 0,
-        dueDate: invForm.dueDate || null,
-      });
-      setInvModalOpen(false);
-      setInvForm({
-        payerType: 'COLLEGE', category: 'COLLEGE_TRAINING_CONTRACT', payerName: '', payerEmail: '',
-        organizationName: '', title: '', description: '', totalAmount: '', allowPartialPayment: true, dueDate: '',
-      });
-      notify('Invoice issued successfully.');
+      await createAdminInvoice({ ...invForm, totalAmount: Number(invForm.totalAmount) });
+      setInvModal(false);
+      setInvForm({ organizationName: '', payerName: '', payerEmail: '', category: 'RECRUITMENT_FEE', title: '', totalAmount: '', allowPartialPayment: true, description: '' });
+      notify('Company recruitment invoice issued.');
       await loadAll();
     } catch (err) {
       setError(err?.response?.data?.message || 'Unable to create invoice.');
     }
   };
 
-  const handleProcessRefund = async (e) => {
+  const handleBankTransfer = async (e) => {
     e.preventDefault();
-    if (!refundTarget) return;
+    setError('');
+    try {
+      await recordAdminBankTransfer(bankTarget._id, {
+        ...bankForm,
+        amount: Number(bankForm.amount),
+      });
+      setBankTarget(null);
+      setBankForm({ amount: '', transferMode: 'NEFT', referenceNumber: '', bankName: '', transferDate: '', remarks: '' });
+      notify('Verified bank transfer recorded and synced to ledger.');
+      await loadAll();
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Unable to record bank transfer.');
+    }
+  };
+
+  const handleAdjustment = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await recordAdminInvoiceAdjustment(adjTarget._id, {
+        ...adjForm,
+        amount: Number(adjForm.amount),
+      });
+      setAdjTarget(null);
+      setAdjForm({ type: 'CREDIT_NOTE', amount: '', reason: '' });
+      notify('Invoice adjustment recorded.');
+      await loadAll();
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Unable to record adjustment.');
+    }
+  };
+
+  const handleRefund = async (e) => {
+    e.preventDefault();
     setError('');
     try {
       await initiateAdminRefund(refundTarget._id, {
-        amount: Number(refundForm.amount) || undefined,
+        amount: refundForm.amount ? Number(refundForm.amount) : undefined,
         reason: refundForm.reason,
       });
       setRefundTarget(null);
       setRefundForm({ amount: '', reason: '' });
-      notify('Refund processed and logged to audit trail.');
+      notify('Refund processed.');
       await loadAll();
     } catch (err) {
       setError(err?.response?.data?.message || 'Unable to process refund.');
@@ -150,51 +141,49 @@ export function AdminPaymentsPage() {
   };
 
   const stats = overview.stats || {};
-  const refundOrders = orders.filter(
-    (o) =>
-      ['REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(o.status) ||
-      (o.refunds || []).length > 0
-  );
-
-  const visibleOrders = orders.filter((o) => {
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      (o.receiptNumber || '').toLowerCase().includes(q) ||
-      (o.razorpayPaymentId || '').toLowerCase().includes(q) ||
-      (o.razorpayOrderId || '').toLowerCase().includes(q) ||
-      (o.payerName || '').toLowerCase().includes(q) ||
-      (o.itemTitle || '').toLowerCase().includes(q)
-    );
-  });
+  const modeLabel = (overview.gateway?.mode || 'TEST').toUpperCase();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-[1.45rem] font-semibold text-[#183B35]">
-              Razorpay Payments, Invoices &amp; Refunds
+              Company Invoices &amp; Payments
             </h1>
-            <Badge tone="gold">
-              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-              {overview.gateway?.mode || 'TEST'} MODE
-            </Badge>
+            <Badge tone="gold">{modeLabel} MODE</Badge>
           </div>
           <p className="mt-1 text-[0.86rem] text-[#5D645F]">
-            Equal SUPER_ADMIN access for all four co-founders. Verified payments only — pending, failed, and cancelled attempts are never counted as revenue.
+            Employer-paid recruitment revenue only — Razorpay checkout &amp; manually verified bank transfers. Candidates never pay.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={() => exportPaymentsCsv()}>
-            <Download className="h-4 w-4" aria-hidden="true" />
+          <Button variant="secondary" onClick={() => exportPaymentsCsv()}>
+            <Download className="h-4 w-4" />
             Export CSV
           </Button>
-          <Button size="sm" onClick={() => setInvModalOpen(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Issue Invoice
+          <Button onClick={() => setInvModal(true)}>
+            <Plus className="h-4 w-4" />
+            Issue Company Invoice
           </Button>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {[
+          { label: 'Collected Revenue', value: formatInr(stats.collectedRevenue) },
+          { label: 'Razorpay Online', value: formatInr(stats.razorpayCollected) },
+          { label: 'Bank Transfers', value: formatInr(stats.bankTransferCollected) },
+          { label: 'Pending Invoices', value: formatInr(stats.pendingInvoicesAmount) },
+          { label: 'Refunds & Adj.', value: formatInr((stats.totalRefunded || 0) + (stats.totalAdjustments || 0)) },
+        ].map((k) => (
+          <div key={k.label} className="min-w-0 rounded-[16px] border border-[#E5E1D8] bg-white p-4">
+            <p className="text-[0.72rem] font-medium text-[#5D645F]">{k.label}</p>
+            <p className="mt-1.5 font-display text-[1.4rem] font-bold leading-tight tabular-nums text-[#183B35] break-words">
+              {k.value}
+            </p>
+          </div>
+        ))}
       </div>
 
       {toast && (
@@ -204,282 +193,182 @@ export function AdminPaymentsPage() {
         </div>
       )}
       {error && (
-        <div role="alert" className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#b91c1c]">
+        <div role="alert" className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b]">
           {error}
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <div className="min-w-0 rounded-[16px] border border-[#183B35] bg-[#183B35] p-4 text-white">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#C6A96B]">Total Collected</p>
-          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight break-words">{formatInr(stats.collectedRevenue)}</p>
-          <p className="mt-1 text-[0.72rem] text-white/75">Net: {formatInr(stats.netCollectedRevenue)}</p>
-        </div>
-        <div className="min-w-0 rounded-[16px] border border-[#C6E2DA] bg-[#E6F4F0]/65 p-4">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#183B35]">Successful</p>
-          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight text-[#183B35]">{stats.successfulCount ?? 0}</p>
-        </div>
-        <div className="min-w-0 rounded-[16px] border border-[#E4D3AA] bg-[#F6F0E2]/70 p-4">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#7C6330]">Pending Invoices</p>
-          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight break-words text-[#183B35]">{formatInr(stats.pendingInvoicesAmount)}</p>
-          <p className="mt-1 text-[0.72rem] text-[#5D645F]">{stats.pendingInvoicesCount ?? 0} unpaid/partial</p>
-        </div>
-        <div className="min-w-0 rounded-[16px] border border-[#E5E1D8] bg-white p-4">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#5D645F]">Failed / Cancelled</p>
-          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight text-[#183B35]">
-            {(stats.failedCount ?? 0) + (stats.cancelledCount ?? 0)}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-[16px] border border-[#E5E1D8] bg-white p-4">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#8B2E4D]">Refunds</p>
-          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight break-words text-[#183B35]">{formatInr(stats.totalRefunded)}</p>
-          <p className="mt-1 text-[0.72rem] text-[#7C6330]">{stats.refundRequestsCount ?? 0} pending request(s)</p>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E5E1D8] pb-3">
+      <div className="flex gap-2">
         {[
-          { key: 'orders', label: `Payment History (${orders.length})`, icon: CreditCard },
-          { key: 'invoices', label: `Invoices (${invoices.length})`, icon: FileText },
-          { key: 'refunds', label: `Refund Management (${refundOrders.length})`, icon: RotateCcw },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-[10px] border px-4 text-[0.84rem] font-semibold transition-colors ${
-                tab === t.key ? 'border-[#183B35] bg-[#183B35] text-white' : 'border-[#E5E1D8] bg-white text-[#5D645F] hover:border-[#C6A96B]'
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {t.label}
-            </button>
-          );
-        })}
+          ['invoices', `Company Invoices (${invoices.length})`],
+          ['payments', `Payments & Transfers (${orders.length})`],
+        ].map(([key, label]) => (
+          <button key={key} type="button" onClick={() => setTab(key)} className={`min-h-[38px] rounded-full border px-4 text-[0.82rem] font-semibold ${tab === key ? 'border-[#183B35] bg-[#183B35] text-white' : 'border-[#E5E1D8] bg-white text-[#5D645F]'}`}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      {tab === 'orders' && (
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative max-w-sm flex-1">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#5D645F]" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search receipt, payment ID, customer..."
-                className="h-9 w-full rounded-[9px] border border-[#E5E1D8] bg-white pl-9 pr-3 text-[0.84rem] focus:border-[#183B35] focus:outline-none"
-              />
-            </div>
-            <select
-              aria-label="Filter payments by status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 rounded-[9px] border border-[#E5E1D8] bg-white px-3 text-[0.82rem] font-semibold text-[#183B35]"
-            >
-              {['ALL', 'CAPTURED', 'CREATED', 'FAILED', 'CANCELLED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED'].map((st) => (
-                <option key={st} value={st}>{st}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="overflow-hidden rounded-[16px] border border-[#E5E1D8] bg-white">
-            <DataTable
-              label="Payment orders history"
-              loading={loading}
-              rows={visibleOrders}
-              rowKey={(o) => o._id}
-              emptyTitle="No payment transactions yet"
-              emptyDescription="Verified Razorpay orders from Student, College, and Corporate portals appear here automatically."
-              columns={[
-                { label: 'Receipt / Razorpay ID' },
-                { label: 'Customer' },
-                { label: 'Program / Invoice' },
-                { label: 'Amount' },
-                { label: 'Status' },
-                { label: 'Actions', className: 'text-right' },
-              ]}
-              renderRow={(o) => (
-                <tr key={o._id}>
-                  <td className="px-4 py-3">
-                    <p className="tabular-nums font-semibold text-[#183B35]">{o.receiptNumber}</p>
-                    <p className="tabular-nums text-[0.72rem] text-[#5D645F]">{o.razorpayPaymentId || o.razorpayOrderId}</p>
-                  </td>
-                  <td className="px-4 py-3 text-[0.82rem]">
-                    <p className="font-medium text-[#183B35]">{o.payerName}</p>
-                    <p className="text-[0.72rem] text-[#5D645F]">{o.payerType} · {o.payerEmail}</p>
-                  </td>
-                  <td className="px-4 py-3 text-[0.82rem] text-[#252925]">{o.itemTitle}</td>
-                  <td className="px-4 py-3 tabular-nums font-bold text-[#183B35]">
-                    {formatInr(o.amount)}
-                    {o.refundedAmount > 0 && (
-                      <p className="text-[0.7rem] font-normal text-[#8B2E4D]">Ref: -{formatInr(o.refundedAmount)}</p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3"><Badge tone={STATUS_TONE[o.status] || 'neutral'}>{o.status}</Badge></td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex gap-1.5">
-                      {['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(o.status) && (
-                        <Button size="sm" variant="secondary" onClick={() => setReceipt(o)}>
-                          Receipt
-                        </Button>
-                      )}
-                      {['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED'].includes(o.status) && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => {
-                            const maxRef = Math.max(0, o.amount - (o.refundedAmount || 0));
-                            setRefundTarget(o);
-                            setRefundForm({ amount: String(maxRef), reason: '' });
-                          }}
-                        >
-                          Refund
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              )}
-            />
-          </div>
-        </div>
-      )}
-
-      {tab === 'invoices' && (
-        <div className="overflow-hidden rounded-[16px] border border-[#E5E1D8] bg-white">
+      <div className="overflow-hidden rounded-[16px] border border-[#E5E1D8] bg-white">
+        {tab === 'invoices' ? (
           <DataTable
-            label="Institutional and corporate invoices"
+            label="Company invoices table"
             loading={loading}
             rows={invoices}
             rowKey={(i) => i._id}
-            emptyTitle="No invoices issued yet"
+            emptyTitle="No company invoices yet"
             columns={[
-              { label: 'Invoice #' },
-              { label: 'Payer / Org' },
-              { label: 'Title' },
+              { label: 'Invoice / Company' },
+              { label: 'Description' },
               { label: 'Paid / Total' },
               { label: 'Status' },
+              { label: 'Actions', className: 'text-right' },
             ]}
-            renderRow={(inv) => (
-              <tr key={inv._id}>
-                <td className="px-4 py-3 tabular-nums font-semibold text-[#183B35]">{inv.invoiceNumber}</td>
-                <td className="px-4 py-3 text-[0.82rem]">
-                  <p className="font-medium text-[#183B35]">{inv.organizationName || inv.payerName}</p>
-                  <p className="text-[0.72rem] text-[#5D645F]">{inv.payerType} · {inv.payerEmail}</p>
-                </td>
-                <td className="px-4 py-3 text-[0.84rem] text-[#252925]">{inv.title}</td>
-                <td className="px-4 py-3 tabular-nums text-[0.84rem]">
-                  <span className="font-bold text-[#183B35]">{formatInr(inv.paidAmount)}</span> / {formatInr(inv.totalAmount)}
-                </td>
-                <td className="px-4 py-3"><Badge tone={STATUS_TONE[inv.status] || 'neutral'}>{inv.status}</Badge></td>
-              </tr>
-            )}
+            renderRow={(i) => {
+              const rem = Math.max(0, Number(i.totalAmount) - Number(i.paidAmount || 0));
+              return (
+                <tr key={i._id}>
+                  <td className="px-4 py-3.5">
+                    <p className="font-semibold text-[#183B35]">{i.organizationName}</p>
+                    <p className="font-mono text-[0.72rem] text-[#7C6330]">{i.invoiceNumber}</p>
+                  </td>
+                  <td className="px-4 py-3.5 text-[0.83rem] text-[#252925]">{i.title}</td>
+                  <td className="px-4 py-3.5 tabular-nums text-[0.83rem]">
+                    <span className="font-bold text-[#183B35]">{formatInr(i.paidAmount)}</span> / {formatInr(i.totalAmount)}
+                  </td>
+                  <td className="px-4 py-3.5"><Badge tone={i.status === 'PAID' ? 'emerald' : 'gold'}>{i.status}</Badge></td>
+                  <td className="px-4 py-3.5 text-right">
+                    <div className="inline-flex flex-wrap justify-end gap-1.5">
+                      {rem > 0 && (
+                        <Button size="sm" variant="primary" onClick={() => { setBankTarget(i); setBankForm((p) => ({ ...p, amount: String(rem) })); }}>
+                          <Landmark className="h-3.5 w-3.5" />
+                          Record Bank Transfer
+                        </Button>
+                      )}
+                      <Button size="sm" variant="secondary" onClick={() => setAdjTarget(i)}>
+                        Adjustment
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            }}
           />
-        </div>
-      )}
-
-      {tab === 'refunds' && (
-        <div className="overflow-hidden rounded-[16px] border border-[#E5E1D8] bg-white">
+        ) : (
           <DataTable
-            label="Refund management table"
+            label="Payment orders and transfers table"
             loading={loading}
-            rows={refundOrders}
+            rows={orders}
             rowKey={(o) => o._id}
-            emptyTitle="No refund requests or processed refunds"
+            emptyTitle="No verified payments recorded yet"
             columns={[
-              { label: 'Receipt / Payment' },
-              { label: 'Customer' },
-              { label: 'Refunded / Paid' },
+              { label: 'Receipt / Ref' },
+              { label: 'Company & Method' },
+              { label: 'Amount' },
               { label: 'Status' },
-              { label: 'Action', className: 'text-right' },
+              { label: 'Actions', className: 'text-right' },
             ]}
             renderRow={(o) => (
               <tr key={o._id}>
-                <td className="px-4 py-3">
-                  <p className="tabular-nums font-semibold text-[#183B35]">{o.receiptNumber}</p>
-                  <p className="text-[0.72rem] text-[#5D645F]">{o.refunds?.[0]?.reason || '—'}</p>
+                <td className="px-4 py-3.5">
+                  <p className="font-mono font-semibold text-[#183B35]">{o.receiptNumber}</p>
+                  <p className="text-[0.72rem] text-[#5D645F]">
+                    {o.gateway === 'BANK_TRANSFER'
+                      ? `UTR: ${o.bankTransferDetails?.referenceNumber}`
+                      : o.razorpayPaymentId || o.razorpayOrderId}
+                  </p>
                 </td>
-                <td className="px-4 py-3 text-[0.82rem] text-[#252925]">{o.payerName}</td>
-                <td className="px-4 py-3 tabular-nums text-[0.84rem]">
-                  {formatInr(o.refundedAmount)} / {formatInr(o.amount)}
+                <td className="px-4 py-3.5 text-[0.83rem]">
+                  <p className="font-medium text-[#252925]">{o.organizationName || o.payerName}</p>
+                  <p className="text-[0.72rem] text-[#7C6330]">{o.gateway} ({o.gatewayMode})</p>
                 </td>
-                <td className="px-4 py-3"><Badge tone={STATUS_TONE[o.status] || 'neutral'}>{o.status}</Badge></td>
-                <td className="px-4 py-3 text-right">
-                  {o.status !== 'REFUNDED' && (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        const maxRef = Math.max(0, o.amount - (o.refundedAmount || 0));
-                        setRefundTarget(o);
-                        setRefundForm({
-                          amount: String(o.refunds?.find((r) => r.status === 'REQUESTED')?.amount || maxRef),
-                          reason: o.refunds?.find((r) => r.status === 'REQUESTED')?.reason || 'Founder approved refund',
-                        });
-                      }}
-                    >
-                      Approve &amp; Refund
-                    </Button>
-                  )}
+                <td className="px-4 py-3.5 tabular-nums font-bold text-[#183B35]">{formatInr(o.amount)}</td>
+                <td className="px-4 py-3.5"><Badge tone={o.status === 'CAPTURED' ? 'emerald' : o.status === 'FAILED' ? 'pink' : 'gold'}>{o.status}</Badge></td>
+                <td className="px-4 py-3.5 text-right">
+                  <div className="inline-flex gap-1.5">
+                    {['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(o.status) && (
+                      <Button size="sm" variant="secondary" onClick={() => setReceipt(o)}>Receipt</Button>
+                    )}
+                    {['CAPTURED', 'REFUND_REQUESTED', 'PARTIALLY_REFUNDED'].includes(o.status) && (
+                      <Button size="sm" variant="ghost" onClick={() => { setRefundTarget(o); setRefundForm({ amount: String(o.amount - (o.refundedAmount || 0)), reason: '' }); }}>
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Refund
+                      </Button>
+                    )}
+                  </div>
                 </td>
               </tr>
             )}
           />
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Issue Invoice Modal */}
-      <Modal open={invModalOpen} onClose={() => setInvModalOpen(false)} title="Issue Payment Invoice">
-        <form onSubmit={handleCreateInvoice} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <SelectField id="iv-pt" label="Payer Type" options={['COLLEGE', 'CORPORATE', 'STUDENT']} value={invForm.payerType} onChange={(e) => setInvForm((p) => ({ ...p, payerType: e.target.value }))} />
-            <SelectField id="iv-cat" label="Category" options={INVOICE_CATEGORIES} value={invForm.category} onChange={(e) => setInvForm((p) => ({ ...p, category: e.target.value }))} />
+      {/* Create Company Invoice Modal */}
+      <Modal open={invModal} onClose={() => setInvModal(false)} title="Issue Company Recruitment Invoice">
+        <form onSubmit={handleCreateInvoice} className="space-y-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <InputField id="ci-org" label="Company Name" required value={invForm.organizationName} onChange={(e) => setInvForm((p) => ({ ...p, organizationName: e.target.value }))} />
+            <SelectField id="ci-cat" label="Category" options={['RECRUITMENT_FEE', 'FIXED_FEE_PLACEMENT', 'PERCENTAGE_FEE_PLACEMENT', 'RETAINER_RECRUITMENT']} value={invForm.category} onChange={(e) => setInvForm((p) => ({ ...p, category: e.target.value }))} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <InputField id="iv-name" label="Contact Name" required value={invForm.payerName} onChange={(e) => setInvForm((p) => ({ ...p, payerName: e.target.value }))} />
-            <InputField id="iv-email" label="Portal Email" type="email" required value={invForm.payerEmail} onChange={(e) => setInvForm((p) => ({ ...p, payerEmail: e.target.value }))} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <InputField id="ci-nm" label="Billing Contact" required value={invForm.payerName} onChange={(e) => setInvForm((p) => ({ ...p, payerName: e.target.value }))} />
+            <InputField id="ci-em" label="Billing Email" type="email" required value={invForm.payerEmail} onChange={(e) => setInvForm((p) => ({ ...p, payerEmail: e.target.value }))} />
           </div>
-          <InputField id="iv-org" label="College / Company Name" value={invForm.organizationName} onChange={(e) => setInvForm((p) => ({ ...p, organizationName: e.target.value }))} />
-          <InputField id="iv-title" label="Invoice Title" required value={invForm.title} onChange={(e) => setInvForm((p) => ({ ...p, title: e.target.value }))} />
-          <div className="grid grid-cols-2 gap-3">
-            <InputField id="iv-amt" label="Total Amount (INR)" type="number" required value={invForm.totalAmount} onChange={(e) => setInvForm((p) => ({ ...p, totalAmount: e.target.value }))} />
-            <InputField id="iv-due" label="Due Date" type="date" value={invForm.dueDate} onChange={(e) => setInvForm((p) => ({ ...p, dueDate: e.target.value }))} />
-          </div>
-          <label className="flex items-center gap-2 text-[0.84rem] text-[#183B35]">
-            <input
-              type="checkbox"
-              checked={invForm.allowPartialPayment}
-              onChange={(e) => setInvForm((p) => ({ ...p, allowPartialPayment: e.target.checked }))}
-            />
-            Allow partial payments via Razorpay
-          </label>
-          <TextareaField id="iv-desc" label="Description" rows={2} value={invForm.description} onChange={(e) => setInvForm((p) => ({ ...p, description: e.target.value }))} />
+          <InputField id="ci-ti" label="Invoice Title" required value={invForm.title} onChange={(e) => setInvForm((p) => ({ ...p, title: e.target.value }))} />
+          <InputField id="ci-amt" label="Amount (INR)" type="number" min="1" required value={invForm.totalAmount} onChange={(e) => setInvForm((p) => ({ ...p, totalAmount: e.target.value }))} />
+          <TextareaField id="ci-desc" label="Notes / Placement Reference" rows={2} value={invForm.description} onChange={(e) => setInvForm((p) => ({ ...p, description: e.target.value }))} />
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setInvModalOpen(false)}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={() => setInvModal(false)}>Cancel</Button>
             <Button type="submit">Issue Invoice</Button>
           </div>
         </form>
       </Modal>
 
+      {/* Record Verified Bank Transfer Modal */}
+      <Modal open={Boolean(bankTarget)} onClose={() => setBankTarget(null)} title={`Record Verified Bank Transfer — ${bankTarget?.invoiceNumber || ''}`}>
+        <form onSubmit={handleBankTransfer} className="space-y-3.5">
+          <div className="grid grid-cols-2 gap-3">
+            <InputField id="bt-amt" label="Amount Received (INR)" type="number" min="1" required value={bankForm.amount} onChange={(e) => setBankForm((p) => ({ ...p, amount: e.target.value }))} />
+            <SelectField id="bt-mode" label="Transfer Mode" options={['NEFT', 'RTGS', 'IMPS', 'WIRE', 'CHEQUE']} value={bankForm.transferMode} onChange={(e) => setBankForm((p) => ({ ...p, transferMode: e.target.value }))} />
+          </div>
+          <InputField id="bt-ref" label="UTR / Reference Number" required placeholder="Unique bank UTR reference" value={bankForm.referenceNumber} onChange={(e) => setBankForm((p) => ({ ...p, referenceNumber: e.target.value }))} />
+          <div className="grid grid-cols-2 gap-3">
+            <InputField id="bt-bank" label="Bank Name" value={bankForm.bankName} onChange={(e) => setBankForm((p) => ({ ...p, bankName: e.target.value }))} />
+            <InputField id="bt-date" label="Transfer Date" type="date" value={bankForm.transferDate} onChange={(e) => setBankForm((p) => ({ ...p, transferDate: e.target.value }))} />
+          </div>
+          <TextareaField id="bt-rem" label="Verification Remarks" rows={2} value={bankForm.remarks} onChange={(e) => setBankForm((p) => ({ ...p, remarks: e.target.value }))} />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setBankTarget(null)}>Cancel</Button>
+            <Button type="submit">Verify &amp; Record Payment</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Invoice Adjustment Modal */}
+      <Modal open={Boolean(adjTarget)} onClose={() => setAdjTarget(null)} title={`Adjustment — ${adjTarget?.invoiceNumber || ''}`}>
+        <form onSubmit={handleAdjustment} className="space-y-3.5">
+          <div className="grid grid-cols-2 gap-3">
+            <SelectField id="ad-ty" label="Type" options={['CREDIT_NOTE', 'FEE_ADJUSTMENT', 'REFUND']} value={adjForm.type} onChange={(e) => setAdjForm((p) => ({ ...p, type: e.target.value }))} />
+            <InputField id="ad-am" label="Amount (INR)" type="number" min="1" required value={adjForm.amount} onChange={(e) => setAdjForm((p) => ({ ...p, amount: e.target.value }))} />
+          </div>
+          <TextareaField id="ad-rs" label="Reason" required rows={2} value={adjForm.reason} onChange={(e) => setAdjForm((p) => ({ ...p, reason: e.target.value }))} />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setAdjTarget(null)}>Cancel</Button>
+            <Button type="submit">Record Adjustment</Button>
+          </div>
+        </form>
+      </Modal>
+
       {/* Refund Modal */}
-      <Modal open={Boolean(refundTarget)} onClose={() => setRefundTarget(null)} title={`Initiate Refund — ${refundTarget?.receiptNumber || ''}`}>
-        {refundTarget && (
-          <form onSubmit={handleProcessRefund} className="space-y-4">
-            <p className="text-[0.84rem] text-[#5D645F]">
-              Max refundable: <strong className="text-[#183B35]">{formatInr(refundTarget.amount - (refundTarget.refundedAmount || 0))}</strong>
-            </p>
-            <InputField id="rf-amt" label="Refund Amount (INR)" type="number" required value={refundForm.amount} onChange={(e) => setRefundForm((p) => ({ ...p, amount: e.target.value }))} />
-            <TextareaField id="rf-rsn" label="Refund Reason" required rows={3} value={refundForm.reason} onChange={(e) => setRefundForm((p) => ({ ...p, reason: e.target.value }))} />
-            <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setRefundTarget(null)}>Cancel</Button>
-              <Button type="submit">Process Razorpay Refund</Button>
-            </div>
-          </form>
-        )}
+      <Modal open={Boolean(refundTarget)} onClose={() => setRefundTarget(null)} title={`Refund — ${refundTarget?.receiptNumber || ''}`}>
+        <form onSubmit={handleRefund} className="space-y-3.5">
+          <InputField id="rf-am" label="Refund Amount (INR)" type="number" min="1" required value={refundForm.amount} onChange={(e) => setRefundForm((p) => ({ ...p, amount: e.target.value }))} />
+          <TextareaField id="rf-rs" label="Reason" required rows={2} value={refundForm.reason} onChange={(e) => setRefundForm((p) => ({ ...p, reason: e.target.value }))} />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setRefundTarget(null)}>Cancel</Button>
+            <Button type="submit">Process Refund</Button>
+          </div>
+        </form>
       </Modal>
 
       <PaymentReceiptModal open={Boolean(receipt)} onClose={() => setReceipt(null)} receipt={receipt} />
