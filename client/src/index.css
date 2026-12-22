@@ -1,45 +1,55 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 
+  /* White + Gold Minimal Luxury Palette */
   --color-mmcg-white: #ffffff;
-  --color-mmcg-surface: #f7faf9;
-  --color-mmcg-border: #e4ece9;
-  --color-mmcg-blue: #eaf3ff;
-  --color-mmcg-blue-ink: #1e40af;
-  --color-mmcg-pink: #fce7f3;
-  --color-mmcg-pink-ink: #9d174d;
-  --color-mmcg-emerald: #19a987;
-  --color-mmcg-emerald-soft: #e6f7f2;
-  --color-mmcg-emerald-ink: #0f766e;
-  --color-mmcg-teal: #123b45;
-  --color-mmcg-teal-hover: #0e2f38;
-  --color-mmcg-text: #293638;
-  --color-mmcg-muted: #718096;
+  --color-mmcg-ivory: #faf8f2;
+  --color-mmcg-gold: #c6a96b;
+  --color-mmcg-gold-ink: #8a6f36;
+  --color-mmcg-forest: #263f35;
+  --color-mmcg-forest-hover: #1d3129;
+  --color-mmcg-charcoal: #292b29;
+  --color-mmcg-warm-grey: #eae8e2;
+  --color-mmcg-muted: #666661;
 
-  --shadow-card: 0 1px 2px rgba(18, 59, 69, 0.04), 0 8px 24px rgba(18, 59, 69, 0.04);
-  --shadow-card-hover: 0 2px 6px rgba(18, 59, 69, 0.05), 0 14px 32px rgba(18, 59, 69, 0.08);
-  --shadow-modal: 0 24px 64px rgba(18, 59, 69, 0.16);
+  /* Compatibility aliases mapped to luxury system */
+  --color-mmcg-surface: #faf8f2;
+  --color-mmcg-border: #eae8e2;
+  --color-mmcg-blue: #faf8f2;
+  --color-mmcg-blue-ink: #263f35;
+  --color-mmcg-pink: #f6f1e6;
+  --color-mmcg-pink-ink: #7d6330;
+  --color-mmcg-emerald: #263f35;
+  --color-mmcg-emerald-soft: #eef2ef;
+  --color-mmcg-emerald-ink: #263f35;
+  --color-mmcg-teal: #263f35;
+  --color-mmcg-teal-hover: #1d3129;
+  --color-mmcg-text: #292b29;
+
+  --shadow-card: 0 1px 2px rgba(38, 63, 53, 0.03), 0 10px 30px rgba(41, 43, 41, 0.035);
+  --shadow-card-hover: 0 2px 6px rgba(38, 63, 53, 0.04), 0 16px 38px rgba(41, 43, 41, 0.06);
+  --shadow-modal: 0 24px 64px rgba(41, 43, 41, 0.14);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     background-color: #ffffff;
-    color: #293638;
+    color: #292b29;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    line-height: 1.55;
+    line-height: 1.62;
     text-align: start;
     overflow-x: clip;
     background-color: #ffffff;
-    color: #293638;
+    color: #292b29;
   }
 
   h1,
@@ -47,8 +57,9 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    color: #123b45;
-    letter-spacing: -0.025em;
+    color: #263f35;
+    font-weight: 600;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
 
@@ -58,7 +69,7 @@
 
   /* High-contrast visible focus indicators */
   :focus-visible {
-    outline: 2px solid #123b45;
+    outline: 2px solid #263f35;
     outline-offset: 2px;
   }
 
@@ -72,13 +83,13 @@
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: #123b45;
+    accent-color: #263f35;
   }
 
   /* Interactive error state deferred until user interaction */
   :is(input, select, textarea):is(:user-invalid, [aria-invalid="true"]) {
-    border-color: #b91c1c;
-    background-color: #fef2f2;
+    border-color: #9e3535;
+    background-color: #fdf6f6;
   }
 }
 
@@ -94,31 +105,35 @@
   text-wrap: pretty;
 }
 
-/* Fluid typography caps stay <= 2.5x min for WCAG 200% zoom */
+/* Editorial Fluid Typography tuned for Cormorant Garamond */
 .text-hero {
-  font-size: clamp(2.15rem, 1.45rem + 2.4vw, 3.75rem);
-  line-height: 1.07;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: clamp(2.55rem, 1.7rem + 2.85vw, 4.45rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  font-weight: 600;
 }
 
 .text-section {
-  font-size: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.35rem + 1.8vw, 3.05rem);
+  line-height: 1.1;
+  letter-spacing: -0.018em;
+  font-weight: 600;
 }
 
 .text-page-title {
-  font-size: clamp(1.95rem, 1.35rem + 2vw, 3.1rem);
-  line-height: 1.1;
-  letter-spacing: -0.028em;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.5rem + 2.4vw, 3.6rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  font-weight: 600;
 }
 
-/* Subtle architectural dot/grid texture for light hero panels */
-.bg-subtle-grid {
-  background-image:
-    linear-gradient(to right, rgba(18, 59, 69, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(18, 59, 69, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
+/* Architectural hairline utilities */
+.gold-rule {
+  height: 1px;
+  background-color: #c6a96b;
 }
 
 /* Canonical visually-hidden utility */
@@ -134,7 +149,7 @@
   white-space: nowrap !important;
 }
 
-/* Smooth reduced-motion-safe skeleton shimmer */
+/* Smooth reduced-motion-safe Warm Ivory skeleton shimmer */
 @keyframes mmcg-shimmer {
   0% {
     background-position: 200% 0;
@@ -145,7 +160,7 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #f1f5f9 25%, #f8fafc 50%, #f1f5f9 75%);
+  background: linear-gradient(90deg, #faf8f2 25%, #f1eee6 50%, #faf8f2 75%);
   background-size: 200% 100%;
 }
 
@@ -153,4 +168,120 @@
   .skeleton-shimmer {
     animation: mmcg-shimmer 1.6s ease-in-out infinite;
   }
+}
+
+/*
+ * Scoped White + Gold Minimal Luxury harmonization so ALL existing inner pages,
+ * stakeholder portals, and admin CRM modules seamlessly adopt:
+ * White #FFFFFF, Warm Ivory #FAF8F2, Champagne Gold #C6A96B,
+ * Deep Forest Green #263F35, Charcoal #292B29, Warm Grey #EAE8E2.
+ */
+.mmcg-luxury-scope .bg-\[\#F7FAFC\],
+.mmcg-luxury-scope .bg-\[\#F7FAFC\]\/80,
+.mmcg-luxury-scope .bg-\[\#F7FAFC\]\/70,
+.mmcg-luxury-scope .bg-\[\#F7FAFC\]\/65,
+.mmcg-luxury-scope .bg-\[\#F7FAFC\]\/60,
+.mmcg-luxury-scope .bg-\[\#F7FAFC\]\/55,
+.mmcg-luxury-scope .bg-\[\#F7FAFC\]\/45,
+.mmcg-luxury-scope .bg-\[\#F7FAF9\],
+.mmcg-luxury-scope .bg-\[\#F7FAF9\]\/75,
+.mmcg-luxury-scope .bg-\[\#F7FAF9\]\/70,
+.mmcg-luxury-scope .bg-\[\#F7FAF9\]\/60,
+.mmcg-luxury-scope .bg-\[\#F7FAF9\]\/55,
+.mmcg-luxury-scope .bg-\[\#F7FAF9\]\/50 {
+  background-color: #faf8f2;
+}
+.mmcg-luxury-scope .bg-\[\#EAF3FF\],
+.mmcg-luxury-scope .bg-\[\#EAF3FF\]\/65,
+.mmcg-luxury-scope .bg-\[\#EAF3FF\]\/60,
+.mmcg-luxury-scope .bg-\[\#EAF3FF\]\/45,
+.mmcg-luxury-scope .bg-\[\#EAF3FF\]\/35 {
+  background-color: #faf8f2;
+}
+.mmcg-luxury-scope .bg-\[\#E6F7F2\],
+.mmcg-luxury-scope .bg-\[\#E6F7F2\]\/45 {
+  background-color: #eef2ef;
+}
+.mmcg-luxury-scope .bg-\[\#FCE7F3\],
+.mmcg-luxury-scope .bg-\[\#FCE7F3\]\/55 {
+  background-color: #f6f1e6;
+}
+.mmcg-luxury-scope .bg-\[\#F1F5F9\] {
+  background-color: #f1eee6;
+}
+
+.mmcg-luxury-scope .bg-\[\#123B45\] {
+  background-color: #263f35;
+}
+.mmcg-luxury-scope .hover\:bg-\[\#0e2f38\]:hover {
+  background-color: #1d3129;
+}
+.mmcg-luxury-scope .bg-\[\#19A987\] {
+  background-color: #263f35;
+}
+.mmcg-luxury-scope .bg-\[\#60a5fa\] {
+  background-color: #6b8579;
+}
+.mmcg-luxury-scope .bg-\[\#db2777\] {
+  background-color: #c6a96b;
+}
+
+/* Text harmonization */
+.mmcg-luxury-scope .text-\[\#123B45\],
+.mmcg-luxury-scope .text-\[\#123B45\]\/80,
+.mmcg-luxury-scope .text-\[\#123B45\]\/70 {
+  color: #263f35;
+}
+.mmcg-luxury-scope .text-\[\#293638\],
+.mmcg-luxury-scope .text-\[\#293638\]\/80 {
+  color: #292b29;
+}
+.mmcg-luxury-scope .text-\[\#718096\],
+.mmcg-luxury-scope .text-\[\#64748b\],
+.mmcg-luxury-scope .text-\[\#94a3b8\] {
+  color: #666661;
+}
+.mmcg-luxury-scope .text-\[\#0F766E\],
+.mmcg-luxury-scope .text-\[\#0f766e\],
+.mmcg-luxury-scope .text-\[\#19A987\] {
+  color: #8a6f36;
+}
+.mmcg-luxury-scope .text-\[\#9D174D\],
+.mmcg-luxury-scope .text-\[\#db2777\],
+.mmcg-luxury-scope .text-\[\#3b82f6\] {
+  color: #8a6f36;
+}
+.mmcg-luxury-scope .hover\:text-\[\#123B45\]:hover {
+  color: #263f35;
+}
+.mmcg-luxury-scope .hover\:text-\[\#19A987\]:hover {
+  color: #8a6f36;
+}
+
+/* Borders & Dividers */
+.mmcg-luxury-scope .border-\[\#E8EDF2\],
+.mmcg-luxury-scope .border-\[\#E4ECE9\],
+.mmcg-luxury-scope .border-\[\#F1F5F9\],
+.mmcg-luxury-scope .border-\[\#cbd5e1\],
+.mmcg-luxury-scope .divide-\[\#E8EDF2\] > :not(:first-child),
+.mmcg-luxury-scope .divide-\[\#E4ECE9\] > :not(:first-child),
+.mmcg-luxury-scope .divide-\[\#F1F5F9\] > :not(:first-child) {
+  border-color: #eae8e2;
+}
+.mmcg-luxury-scope .border-\[\#d6e6ff\],
+.mmcg-luxury-scope .border-\[\#c8eee2\],
+.mmcg-luxury-scope .border-\[\#f9d0e6\] {
+  border-color: #ded6c1;
+}
+.mmcg-luxury-scope .border-\[\#123B45\] {
+  border-color: #263f35;
+}
+
+/* Subtle hover washes */
+.mmcg-luxury-scope .hover\:bg-\[\#F7FAFC\]:hover,
+.mmcg-luxury-scope .hover\:bg-\[\#F7FAFC\]\/80:hover,
+.mmcg-luxury-scope .hover\:bg-\[\#F7FAFC\]\/70:hover,
+.mmcg-luxury-scope .hover\:bg-\[\#F7FAF9\]:hover,
+.mmcg-luxury-scope .hover\:bg-\[\#EAF3FF\]:hover {
+  background-color: #faf8f2;
 }

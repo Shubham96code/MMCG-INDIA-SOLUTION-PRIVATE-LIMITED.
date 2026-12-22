@@ -97,12 +97,12 @@ export function PortalAuthPage({ mode = 'login' }) {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#F7FAFC] px-5 py-12">
+    <div className="mmcg-luxury-scope flex min-h-dvh items-center justify-center bg-[#FAF8F2] px-5 py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: EASE_PREMIUM }}
-        className="w-full max-w-[500px] rounded-[18px] border border-[#E8EDF2] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.04),0_16px_40px_rgba(18,59,69,0.06)] sm:p-9"
+        className="w-full max-w-[500px] rounded-[4px] border border-[#EAE8E2] border-t-2 border-t-[#C6A96B] bg-white p-7 shadow-[0_12px_36px_rgba(41,43,41,0.05)] sm:p-9"
       >
         <div className="text-center">
           <Link to="/" className="inline-flex justify-center" aria-label="Return to MMCG Home">

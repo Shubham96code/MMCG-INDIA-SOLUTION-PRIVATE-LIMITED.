@@ -37,8 +37,8 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#F7FAFC] px-5 py-12">
-      <div className="w-full max-w-[440px] rounded-[18px] border border-[#E8EDF2] bg-white p-8 shadow-[0_1px_2px_rgba(18,59,69,0.04),0_16px_40px_rgba(18,59,69,0.06)]">
+    <div className="mmcg-luxury-scope flex min-h-dvh flex-col items-center justify-center bg-[#FAF8F2] px-5 py-12">
+      <div className="w-full max-w-[440px] rounded-[4px] border border-[#EAE8E2] border-t-2 border-t-[#C6A96B] bg-white p-8 shadow-[0_12px_36px_rgba(41,43,41,0.05)]">
         <div className="text-center">
           <Link to="/" className="inline-flex justify-center" aria-label="Return to MMCG Home">
             <img

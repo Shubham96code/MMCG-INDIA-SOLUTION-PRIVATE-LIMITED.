@@ -2,9 +2,6 @@ import React from 'react';
 import { Inbox } from 'lucide-react';
 import { SkeletonBlock } from './MotionPrimitives';
 
-/**
- * Accessible Light-Theme responsive data table wrapper (Modern Web Guidance).
- */
 export function DataTable({
   label,
   columns,
@@ -29,11 +26,11 @@ export function DataTable({
   if (!rows || rows.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E8EDF2] bg-[#F7FAFC] text-[#718096]">
+        <span className="flex h-11 w-11 items-center justify-center rounded-[3px] border border-[#EAE8E2] bg-[#FAF8F2] text-[#8A6F36]">
           <Inbox className="h-5 w-5" aria-hidden="true" />
         </span>
-        <p className="mt-3.5 text-[0.95rem] font-semibold text-[#123B45]">{emptyTitle}</p>
-        <p className="mt-1 max-w-sm text-[0.84rem] text-[#718096]">{emptyDescription}</p>
+        <p className="mt-3.5 font-display text-[1.15rem] font-semibold text-[#263F35]">{emptyTitle}</p>
+        <p className="mt-1 max-w-sm text-[0.84rem] text-[#666661]">{emptyDescription}</p>
       </div>
     );
   }
@@ -46,13 +43,13 @@ export function DataTable({
       className="max-w-full overflow-x-auto focus-visible:outline-offset-[-2px]"
     >
       <table className="w-full min-w-[680px] border-separate border-spacing-0 text-left text-[0.86rem]">
-        <thead className="sticky top-0 z-10 bg-[#F7FAFC]">
+        <thead className="sticky top-0 z-10 bg-[#FAF8F2]">
           <tr>
             {columns.map((col) => (
               <th
                 key={col.key || col.label}
                 scope="col"
-                className={`whitespace-nowrap border-b border-[#E8EDF2] px-4 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.07em] text-[#718096] ${
+                className={`whitespace-nowrap border-b border-[#EAE8E2] px-4 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[#666661] ${
                   col.className || ''
                 }`}
               >
@@ -61,7 +58,7 @@ export function DataTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#F1F5F9] bg-white">
+        <tbody className="divide-y divide-[#EAE8E2] bg-white">
           {rows.map((row, idx) => (
             <React.Fragment key={rowKey ? rowKey(row, idx) : idx}>
               {renderRow(row, idx)}

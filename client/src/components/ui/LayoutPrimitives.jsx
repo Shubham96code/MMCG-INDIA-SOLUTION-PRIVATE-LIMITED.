@@ -10,27 +10,37 @@ export function SectionHeader({
   description,
   align = 'left',
   className = '',
-  accent = 'emerald',
+  tone = 'light',
 }) {
   const isCentered = align === 'center';
-  const dotColor =
-    accent === 'blue' ? 'bg-[#3b82f6]' : accent === 'pink' ? 'bg-[#db2777]' : 'bg-[#19A987]';
+  const isDark = tone === 'dark';
 
   return (
     <div className={`${isCentered ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'} ${className}`}>
       {eyebrow && (
         <p
-          className={`mb-3 inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#0f766e] ${
-            isCentered ? 'justify-center' : ''
-          }`}
+          className={`mb-3.5 inline-flex items-center gap-3 text-[0.7rem] font-semibold uppercase tracking-[0.16em] ${
+            isDark ? 'text-[#DFCAA0]' : 'text-[#8A6F36]'
+          } ${isCentered ? 'justify-center' : ''}`}
         >
-          <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+          <span className="h-[1px] w-7 bg-[#C6A96B]" aria-hidden="true" />
           {eyebrow}
+          {isCentered && <span className="h-[1px] w-7 bg-[#C6A96B]" aria-hidden="true" />}
         </p>
       )}
-      <h2 className="text-section font-semibold text-[#123B45] text-balance">{title}</h2>
+      <h2
+        className={`text-section ${
+          isDark ? 'text-[#FAF8F2]' : 'text-[#263F35]'
+        } text-balance`}
+      >
+        {title}
+      </h2>
       {description && (
-        <p className={`mt-4 text-[1rem] leading-[1.65] text-[#718096] text-pretty ${isCentered ? 'mx-auto max-w-[60ch]' : 'max-w-[62ch]'}`}>
+        <p
+          className={`mt-4 text-[0.98rem] leading-[1.72] text-pretty ${
+            isDark ? 'text-[#D6D3CB]' : 'text-[#666661]'
+          } ${isCentered ? 'mx-auto max-w-[58ch]' : 'max-w-[58ch]'}`}
+        >
           {description}
         </p>
       )}

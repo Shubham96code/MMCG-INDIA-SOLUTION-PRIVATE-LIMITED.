@@ -1,28 +1,17 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import {
-  ArrowRight,
-  GraduationCap,
-  Briefcase,
-  Building2,
-  Handshake,
-  CheckCircle2,
-  BookOpen,
-  TrendingUp,
-  ChevronRight,
-} from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import {
   BRAND,
   ECOSYSTEM_TRACKS,
   AUDIENCE_GATEWAYS,
   CORE_SERVICES,
-  INDUSTRY_WORKFLOW,
-  WHY_CHOOSE_PILLARS,
+  TRAINING_PROGRAMS,
+  PLACEMENT_PROCESS,
   LEADERSHIP_ROLES,
 } from '../data/siteData';
 import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
 import { Container, SectionHeader } from '../components/ui/LayoutPrimitives';
 import {
   Reveal,
@@ -32,75 +21,83 @@ import {
   EASE_PREMIUM,
 } from '../components/ui/MotionPrimitives';
 
-const TRACK_ICONS = {
-  training: BookOpen,
-  placement: TrendingUp,
-  industry: Handshake,
-};
+const ROMAN = ['I', 'II', 'III'];
 
-const GATEWAY_ICONS = {
-  student: GraduationCap,
-  college: Building2,
-  corporate: Briefcase,
-};
-
-const TONE_ICON_BG = {
-  blue: 'bg-[#EAF3FF] text-[#123B45] border-[#d6e6ff]',
-  emerald: 'bg-[#E6F7F2] text-[#0F766E] border-[#c8eee2]',
-  pink: 'bg-[#FCE7F3] text-[#9D174D] border-[#f9d0e6]',
-  neutral: 'bg-[#F7FAFC] text-[#123B45] border-[#E8EDF2]',
-};
+const COMMITMENTS = [
+  {
+    index: '01',
+    audience: 'For Students',
+    quote:
+      'Preparation should feel structured, honest, and directly relevant to the roles you aspire to earn.',
+    principle: 'Applied Skill Readiness & Clear Tracking',
+  },
+  {
+    index: '02',
+    audience: 'For Educational Institutions',
+    quote:
+      'Academic leadership deserves dependable delivery aligned with semester calendars and transparent communication.',
+    principle: 'Disciplined Campus Coordination',
+  },
+  {
+    index: '03',
+    audience: 'For Corporate HR Teams',
+    quote:
+      'Early-career hiring succeeds when role calibration, screening rigor, and scheduling respect your team’s time.',
+    principle: 'Single-Point Talent Alignment',
+  },
+];
 
 export function HomePage() {
   const [activeTrack, setActiveTrack] = useState('training');
+  const [activeProgramIdx, setActiveProgramIdx] = useState(0);
+
+  const selectedTrack =
+    ECOSYSTEM_TRACKS.find((t) => t.id === activeTrack) || ECOSYSTEM_TRACKS[0];
+  const activeProgram = TRAINING_PROGRAMS[activeProgramIdx] || TRAINING_PROGRAMS[0];
 
   return (
-    <div className="bg-white">
-      {/* 1. HERO — Concept 1 Asymmetric Architectural Editorial Split */}
-      <section className="relative overflow-hidden border-b border-[#E8EDF2] bg-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-[38%] bg-[#F7FAF9]/85 lg:block"
-        />
-        <Container className="relative py-16 sm:py-20 lg:py-24">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+    <div className="bg-white text-[#292B29]">
+      {/* 1. MINIMAL LUXURY EDITORIAL HERO */}
+      <section className="border-b border-[#EAE8E2] bg-white">
+        <Container className="py-14 sm:py-20 lg:py-24">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
             {/* Left Editorial Column */}
-            <div className="lg:col-span-7">
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
+            <div className="lg:col-span-6">
+              <motion.p
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: EASE_PREMIUM }}
-                className="inline-flex items-center gap-2 rounded-full border border-[#E8EDF2] bg-[#F7FAFC] px-3.5 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-[#123B45]"
+                className="inline-flex items-center gap-3 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#8A6F36]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#19A987]" aria-hidden="true" />
+                <span className="h-[1px] w-8 bg-[#C6A96B]" aria-hidden="true" />
                 {BRAND.tagline}
-              </motion.div>
+              </motion.p>
 
               <motion.h1
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.06, ease: EASE_PREMIUM }}
-                className="text-hero mt-6 max-w-[15ch] font-bold text-[#123B45]"
+                className="text-hero mt-6 max-w-[13ch] text-[#263F35]"
               >
                 Structured Talent Readiness for Campuses and Corporates.
               </motion.h1>
 
               <motion.p
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.52, delay: 0.14, ease: EASE_PREMIUM }}
-                className="mt-5 max-w-[58ch] text-[1.03rem] leading-[1.68] text-[#718096]"
+                transition={{ duration: 0.5, delay: 0.14, ease: EASE_PREMIUM }}
+                className="mt-6 max-w-[50ch] text-[0.98rem] leading-[1.78] text-[#666661]"
               >
-                {BRAND.name} builds direct, accountable pathways between students, educational
-                institutions, and corporate hiring teams through disciplined skill training,
-                placement support, and industry-aligned programs.
+                {BRAND.name} builds disciplined, accountable pathways connecting students,
+                educational institutions, and corporate hiring teams through structured skill
+                training, placement coordination, and industry partnerships.
               </motion.p>
 
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.48, delay: 0.22, ease: EASE_PREMIUM }}
-                className="mt-8 flex flex-wrap items-center gap-3.5"
+                className="mt-9 flex flex-wrap items-center gap-3.5"
               >
                 <Button as={Link} to="/#services" variant="primary" size="lg">
                   Explore Our Services
@@ -110,108 +107,104 @@ export function HomePage() {
                   Connect With Us
                 </Button>
               </motion.div>
-            </div>
 
-            {/* Right Structured Light-Theme Ecosystem Preview */}
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.18, ease: EASE_PREMIUM }}
-              className="lg:col-span-5"
-            >
-              <div className="rounded-[18px] border border-[#E8EDF2] bg-white p-5 shadow-[0_1px_2px_rgba(18,59,69,0.04),0_12px_36px_rgba(18,59,69,0.06)] sm:p-6">
-                <div className="flex items-center justify-between gap-3 border-b border-[#E8EDF2] pb-4">
-                  <div>
-                    <p className="text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#718096]">
-                      MMCG Ecosystem
-                    </p>
-                    <h2 className="mt-0.5 text-[1.05rem] font-semibold text-[#123B45]">
-                      Core Operational Tracks
-                    </h2>
-                  </div>
-                  <Badge tone="emerald">Active Framework</Badge>
-                </div>
-
-                <div className="mt-4 space-y-2.5">
-                  {ECOSYSTEM_TRACKS.map((track) => {
-                    const Icon = TRACK_ICONS[track.id];
+              {/* Minimal Architectural 3-Track Switcher */}
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.52, delay: 0.3, ease: EASE_PREMIUM }}
+                className="mt-12 border-t border-[#EAE8E2] pt-6"
+              >
+                <div className="flex flex-wrap gap-x-6 gap-y-2" role="tablist" aria-label="Operational tracks">
+                  {ECOSYSTEM_TRACKS.map((track, idx) => {
                     const isSelected = activeTrack === track.id;
                     return (
-                      <div
+                      <button
                         key={track.id}
-                        className={`rounded-[12px] border transition-all duration-200 ${
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => setActiveTrack(track.id)}
+                        className={`relative pb-2 text-[0.8rem] font-semibold tracking-[0.04em] transition-colors ${
                           isSelected
-                            ? 'border-[#cbd5e1] bg-[#F7FAF9] shadow-[0_2px_10px_rgba(18,59,69,0.05)]'
-                            : 'border-[#E4ECE9] bg-white hover:bg-[#F7FAF9]/70'
+                            ? 'text-[#263F35]'
+                            : 'text-[#666661] hover:text-[#263F35]'
                         }`}
                       >
-                        <button
-                          type="button"
-                          onClick={() => setActiveTrack(track.id)}
-                          aria-expanded={isSelected}
-                          className="w-full p-3.5 text-left"
-                        >
-                          <div className="flex items-start gap-3">
-                            <span
-                              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
-                                TONE_ICON_BG[track.tone]
-                              }`}
-                            >
-                              <Icon className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[0.92rem] font-semibold text-[#123B45]">
-                                  {track.title}
-                                </span>
-                                <Badge tone={track.tone}>{track.audience}</Badge>
-                              </div>
-                              <p className="mt-1 text-[0.82rem] leading-relaxed text-[#718096]">
-                                {track.summary}
-                              </p>
-                              {isSelected && (
-                                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                                  {track.deliverables.map((d) => (
-                                    <span
-                                      key={d}
-                                      className="rounded-md border border-[#E4ECE9] bg-white px-2 py-0.5 text-[0.72rem] font-medium text-[#293638]"
-                                    >
-                                      {d}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </button>
+                        <span className="mr-1.5 tabular-nums text-[#C6A96B]">0{idx + 1}</span>
+                        {track.title}
                         {isSelected && (
-                          <div className="border-t border-[#E4ECE9] px-3.5 py-2.5">
-                            <Link
-                              to={track.to}
-                              className="group inline-flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#123B45] transition-colors hover:text-[#19A987]"
-                            >
-                              Explore {track.title}
-                              <ArrowRight
-                                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                                aria-hidden="true"
-                              />
-                            </Link>
-                          </div>
+                          <motion.span
+                            layoutId="mmcg-hero-track"
+                            transition={{ duration: 0.26, ease: EASE_PREMIUM }}
+                            className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C6A96B]"
+                          />
                         )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
-              </div>
+                <div className="mt-4">
+                  <p className="text-[0.88rem] leading-[1.68] text-[#666661]">
+                    {selectedTrack.summary}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.76rem] font-medium text-[#263F35]">
+                      {selectedTrack.deliverables.map((item) => (
+                        <span key={item} className="inline-flex items-center gap-1.5">
+                          <span className="h-1 w-1 rounded-full bg-[#C6A96B]" aria-hidden="true" />
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                    <Link
+                      to={selectedTrack.to}
+                      className="group inline-flex items-center gap-1.5 text-[0.8rem] font-semibold uppercase tracking-[0.08em] text-[#263F35] transition-colors hover:text-[#8A6F36]"
+                    >
+                      Explore {selectedTrack.title}
+                      <ArrowRight
+                        className="h-3.5 w-3.5 text-[#C6A96B] transition-transform duration-200 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Right Framed Architectural Editorial Photograph */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.16, ease: EASE_PREMIUM }}
+              className="lg:col-span-6"
+            >
+              <figure className="relative border border-[#EAE8E2] bg-[#FAF8F2] p-3 sm:p-4">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-0 top-0 h-[2px] w-20 bg-[#C6A96B]"
+                />
+                <div className="aspect-[3/4] w-full overflow-hidden bg-[#F1EEE6]">
+                  <img
+                    src="/editorial/hero-architecture.jpg"
+                    alt="Minimalist sunlit white and ivory architectural atrium with sculpted forest-green foliage and brushed gold line detail"
+                    className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.02]"
+                  />
+                </div>
+                <figcaption className="mt-3 flex items-center justify-between gap-4 border-t border-[#EAE8E2] pt-3 text-[0.72rem] uppercase tracking-[0.12em] text-[#666661]">
+                  <span>MMCG India Solution</span>
+                  <span className="text-[#8A6F36]">Est. Institutional Standard</span>
+                </figcaption>
+              </figure>
             </motion.div>
           </div>
         </Container>
       </section>
 
-      {/* PLATFORM ARCHITECTURE & CAPABILITIES STRIP (Factual Framework Metrics) */}
-      <section aria-label="Platform capabilities overview" className="border-b border-[#E4ECE9] bg-[#F7FAF9]">
-        <Container className="py-10">
-          <div className="grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-0 md:divide-x md:divide-[#E4ECE9]">
+      {/* 2. FACTUAL CAPABILITIES INDEX — Warm Ivory Architectural Grid */}
+      <section aria-label="Platform capabilities overview" className="border-b border-[#EAE8E2] bg-[#FAF8F2]">
+        <Container className="py-12 lg:py-14">
+          <div className="grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-0 md:divide-x md:divide-[#EAE8E2]">
             {[
               {
                 value: 6,
@@ -238,308 +231,299 @@ export function HomePage() {
                 sub: 'Unique ID, Routing & Status Audit',
               },
             ].map((item, idx) => (
-              <Reveal key={item.label} delay={idx * 0.04} y={8} className={idx > 0 ? 'md:pl-8 md:pr-4' : 'md:pr-4'}>
-                <p className="font-display text-[2rem] font-bold leading-none tracking-tight text-[#123B45] sm:text-[2.25rem]">
+              <Reveal
+                key={item.label}
+                delay={idx * 0.04}
+                y={8}
+                className={idx > 0 ? 'md:pl-8 md:pr-4' : 'md:pr-4'}
+              >
+                <p className="font-display text-[2.4rem] font-semibold leading-none text-[#263F35] sm:text-[2.85rem]">
                   <AnimatedCounter value={item.value} suffix={item.suffix} />
                 </p>
-                <p className="mt-2 text-[0.88rem] font-semibold text-[#123B45]">{item.label}</p>
-                <p className="mt-0.5 text-[0.78rem] leading-snug text-[#718096]">{item.sub}</p>
+                <div className="mt-3 h-[1px] w-7 bg-[#C6A96B]" aria-hidden="true" />
+                <p className="mt-3 text-[0.86rem] font-semibold text-[#263F35]">{item.label}</p>
+                <p className="mt-1 text-[0.78rem] leading-snug text-[#666661]">{item.sub}</p>
               </Reveal>
             ))}
           </div>
         </Container>
       </section>
 
-      {/* 2. THREE-AUDIENCE ECOSYSTEM GATEWAY (from Concept 2) */}
-      <section className="border-b border-[#E4ECE9] bg-white py-16 lg:py-20">
-        <Container>
-          <Reveal>
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#0f766e]">
-                  Choose Your Pathway
-                </p>
-                <h2 className="mt-2 text-section font-semibold text-[#123B45]">
-                  One Unified Gateway for Three Stakeholders
-                </h2>
-              </div>
-              <p className="max-w-md text-[0.9rem] text-[#718096]">
-                Every enquiry routes directly to the dedicated MMCG team responsible for your track.
-              </p>
-            </div>
-          </Reveal>
-
-          <StaggerGroup className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-3">
-            {AUDIENCE_GATEWAYS.map((item) => {
-              const Icon = GATEWAY_ICONS[item.id];
-              return (
-                <StaggerItem key={item.id}>
-                  <Link
-                    to={item.to}
-                    className={`group flex h-full flex-col justify-between rounded-[14px] border border-[#E8EDF2] border-t-[3px] ${item.accentBorder} bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(18,59,69,0.07)]`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span
-                          className={`flex h-10 w-10 items-center justify-center rounded-[10px] border ${
-                            TONE_ICON_BG[item.tone]
-                          }`}
-                        >
-                          <Icon className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        <Badge tone={item.tone}>{item.badge}</Badge>
-                      </div>
-                      <h3 className="mt-5 text-[1.2rem] font-semibold text-[#123B45]">
-                        {item.title}
-                      </h3>
-                      <p className="mt-2.5 text-[0.9rem] leading-relaxed text-[#718096]">
-                        {item.description}
-                      </p>
-                      <div className="mt-4 flex flex-wrap gap-1.5">
-                        {item.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-md bg-[#F7FAFC] border border-[#E8EDF2] px-2.5 py-0.5 text-[0.73rem] font-medium text-[#293638]"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="mt-6 flex items-center gap-1.5 border-t border-[#F1F5F9] pt-4 text-[0.875rem] font-semibold text-[#123B45] transition-colors group-hover:text-[#19A987]">
-                      <span>{item.ctaLabel}</span>
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </Link>
-                </StaggerItem>
-              );
-            })}
-          </StaggerGroup>
-        </Container>
-      </section>
-
-      {/* 3. CORE BUSINESS SERVICES — Numbered Editorial Directory (Concept 1) */}
-      <section id="services" className="scroll-mt-24 border-b border-[#E4ECE9] bg-[#F7FAF9]/55 py-20 lg:py-24">
+      {/* 3. MINIMAL SERVICE PRESENTATION — Stakeholder Table & 6 Mandates Ledger */}
+      <section id="services" className="scroll-mt-24 border-b border-[#EAE8E2] bg-white py-20 lg:py-28">
         <Container>
           <Reveal>
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
               <SectionHeader
-                eyebrow="Core Business Services"
-                title="Six Integrated Mandates Across the Talent Lifecycle"
+                eyebrow="Our Services"
+                title="Three Stakeholder Gateways. Six Integrated Mandates."
               />
-              <p className="max-w-sm text-[0.9rem] leading-relaxed text-[#718096]">
-                Every service operates under a unified quality framework connecting learners,
-                academic institutions, and hiring organizations.
+              <p className="max-w-sm text-[0.9rem] leading-[1.7] text-[#666661]">
+                Every service operates under one disciplined framework connecting learners,
+                institutions, and hiring organizations.
               </p>
             </div>
           </Reveal>
 
-          <div className="mt-12 divide-y divide-[#E8EDF2] border-y border-[#E8EDF2]">
-            {CORE_SERVICES.map((service, idx) => (
-              <Reveal key={service.num} delay={idx * 0.04} y={10}>
+          {/* Architectural 3-Column Hairline Grid (No bubbly rounded cards) */}
+          <StaggerGroup className="mt-14 grid grid-cols-1 border-y border-[#EAE8E2] md:grid-cols-3 md:divide-x md:divide-[#EAE8E2]">
+            {AUDIENCE_GATEWAYS.map((item, idx) => (
+              <StaggerItem key={item.id}>
                 <Link
-                  to={service.to}
-                  className="group grid grid-cols-1 items-center gap-3 py-5 transition-colors hover:bg-[#F7FAFC]/80 sm:grid-cols-12 sm:gap-6 sm:px-3"
+                  to={item.to}
+                  className="group flex h-full flex-col justify-between border-b border-[#EAE8E2] bg-white py-9 transition-colors hover:bg-[#FAF8F2] md:border-b-0 md:px-8 first:md:pl-0 last:md:pr-0"
                 >
-                  <span className="tabular-nums text-[0.82rem] font-semibold text-[#718096] sm:col-span-1">
-                    {service.num}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2.5 sm:col-span-4">
-                    <h3 className="text-[1.08rem] font-semibold text-[#123B45] transition-colors group-hover:text-[#19A987]">
-                      {service.title}
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-display text-[1.45rem] italic text-[#C6A96B]">
+                        {ROMAN[idx]}
+                      </span>
+                      <span className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[#666661]">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <h3 className="mt-6 font-display text-[1.75rem] font-semibold text-[#263F35]">
+                      {item.title}
                     </h3>
-                    <Badge tone={service.tone}>{service.tag}</Badge>
+                    <p className="mt-3 text-[0.9rem] leading-[1.72] text-[#666661]">
+                      {item.description}
+                    </p>
                   </div>
-                  <p className="text-[0.9rem] leading-relaxed text-[#718096] sm:col-span-6">
-                    {service.description}
-                  </p>
-                  <div className="hidden justify-end sm:col-span-1 sm:flex">
+                  <div className="mt-8 inline-flex items-center gap-2 text-[0.8rem] font-semibold uppercase tracking-[0.1em] text-[#263F35] transition-colors group-hover:text-[#8A6F36]">
+                    <span>{item.ctaLabel}</span>
                     <ArrowRight
-                      className="h-4 w-4 text-[#718096] transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#123B45]"
+                      className="h-3.5 w-3.5 text-[#C6A96B] transition-transform duration-200 group-hover:translate-x-1"
                       aria-hidden="true"
                     />
                   </div>
                 </Link>
-              </Reveal>
+              </StaggerItem>
             ))}
+          </StaggerGroup>
+
+          {/* Six Core Mandates Editorial Ledger */}
+          <div className="mt-20">
+            <p className="mb-4 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#8A6F36]">
+              Complete Service Directory
+            </p>
+            <div className="divide-y divide-[#EAE8E2] border-y border-[#EAE8E2]">
+              {CORE_SERVICES.map((service, idx) => (
+                <Reveal key={service.num} delay={idx * 0.03} y={8}>
+                  <Link
+                    to={service.to}
+                    className="group grid grid-cols-1 items-center gap-3 py-6 transition-colors hover:bg-[#FAF8F2] sm:grid-cols-12 sm:gap-6 sm:px-4"
+                  >
+                    <span className="tabular-nums font-display text-[1.1rem] font-semibold text-[#C6A96B] sm:col-span-1">
+                      {service.num}
+                    </span>
+                    <div className="sm:col-span-4">
+                      <h3 className="font-display text-[1.5rem] font-semibold text-[#263F35] transition-colors group-hover:text-[#8A6F36]">
+                        {service.title}
+                      </h3>
+                    </div>
+                    <p className="text-[0.9rem] leading-[1.68] text-[#666661] sm:col-span-6">
+                      {service.description}
+                    </p>
+                    <div className="hidden justify-end sm:col-span-1 sm:flex">
+                      <ArrowRight
+                        className="h-4 w-4 text-[#C6A96B] transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </Link>
+                </Reveal>
+              ))}
+            </div>
           </div>
         </Container>
       </section>
 
-      {/* 4. ABOUT MMCG — Split Narrative */}
-      <section className="border-b border-[#E4ECE9] bg-white py-20 lg:py-24">
+      {/* 4. EDITORIAL ABOUT SECTION — Warm Ivory Split with Bespoke Studio Photography */}
+      <section className="border-b border-[#EAE8E2] bg-[#FAF8F2] py-20 lg:py-28">
         <Container>
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-            <Reveal className="lg:col-span-5">
-              <p className="mb-3 inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#0f766e]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#19A987]" aria-hidden="true" />
-                About MMCG
-              </p>
-              <h2 className="text-section font-semibold text-[#123B45]">
-                Built to Close the Campus-to-Corporate Execution Gap.
-              </h2>
-              <div className="mt-6">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
+            <Reveal className="lg:col-span-6">
+              <div className="relative border border-[#EAE8E2] bg-white p-3 sm:p-4">
+                <div className="aspect-[16/9] w-full overflow-hidden bg-[#F1EEE6]">
+                  <img
+                    src="/editorial/mentorship-studio.jpg"
+                    alt="Minimalist sunlit executive mentorship studio with warm ivory travertine table and brushed gold linear lighting"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.08} className="lg:col-span-6">
+              <SectionHeader
+                eyebrow="About MMCG"
+                title="Built to Close the Campus-to-Corporate Execution Gap."
+                description={`${BRAND.name} is an India-focused talent readiness, training, and placement organization uniting students, colleges, and corporates through calm precision and transparent execution.`}
+              />
+
+              <div className="mt-8 grid grid-cols-1 gap-6 border-t border-[#EAE8E2] pt-7 sm:grid-cols-3">
+                {[
+                  ['Clarity', 'Honest expectations without inflated claims.'],
+                  ['Accountability', 'Dedicated functional leads on every track.'],
+                  ['Continuity', 'Structured multi-semester coordination.'],
+                ].map(([title, copy]) => (
+                  <div key={title}>
+                    <h3 className="font-display text-[1.25rem] font-semibold text-[#263F35]">
+                      {title}
+                    </h3>
+                    <p className="mt-1.5 text-[0.84rem] leading-relaxed text-[#666661]">
+                      {copy}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-9">
                 <Button as={Link} to="/about" variant="secondary" size="md">
-                  Learn About Our Mission
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  Read Our Story &amp; Values
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </Reveal>
-
-            <Reveal delay={0.08} className="lg:col-span-7">
-              <p className="text-[1.03rem] leading-[1.7] text-[#293638]">
-                {BRAND.name} is an India-focused talent readiness, training, and placement
-                organization. We work across three interdependent pillars—Students, Colleges, and
-                Corporates—to replace fragmented hiring with structured preparation and transparent
-                institutional coordination.
-              </p>
-              <div className="mt-8 grid grid-cols-1 gap-6 border-t border-[#E8EDF2] pt-7 sm:grid-cols-3">
-                <div>
-                  <h3 className="text-[0.95rem] font-semibold text-[#123B45]">For Students</h3>
-                  <p className="mt-1.5 text-[0.86rem] leading-relaxed text-[#718096]">
-                    Focused skill development, internship access, and structured interview
-                    readiness.
-                  </p>
-                </div>
-                <div>
-                  <h3 className="text-[0.95rem] font-semibold text-[#123B45]">For Colleges</h3>
-                  <p className="mt-1.5 text-[0.86rem] leading-relaxed text-[#718096]">
-                    Curriculum-aligned training delivery and coordinated placement cell support.
-                  </p>
-                </div>
-                <div>
-                  <h3 className="text-[0.95rem] font-semibold text-[#123B45]">For Corporates</h3>
-                  <p className="mt-1.5 text-[0.86rem] leading-relaxed text-[#718096]">
-                    Dependable talent sourcing aligned with real operational and technical
-                    requirements.
-                  </p>
-                </div>
-              </div>
-            </Reveal>
           </div>
         </Container>
       </section>
 
-      {/* 5. TRAINING & PLACEMENT SPOTLIGHT */}
-      <section className="border-b border-[#E8EDF2] bg-white py-20 lg:py-24">
-        <Container>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {/* Training Panel */}
-            <Reveal>
-              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E4ECE9] bg-[#F7FAF9]/75 p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)] sm:p-9">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <Badge tone="blue">Training &amp; Skill Development</Badge>
-                    <BookOpen className="h-5 w-5 text-[#123B45]" aria-hidden="true" />
-                  </div>
-                  <h2 className="mt-5 text-[1.65rem] font-semibold leading-tight text-[#123B45]">
-                    Practical Readiness Before Day One.
-                  </h2>
-                  <p className="mt-3 text-[0.94rem] leading-relaxed text-[#718096]">
-                    Our training programs are structured around real workplace expectations—combining
-                    domain fundamentals, problem-solving, and professional communication.
-                  </p>
-                  <div className="mt-6 divide-y divide-[#E8EDF2] border-y border-[#E8EDF2] bg-white/80 px-4 rounded-xl">
-                    {[
-                      ['Technical & Domain Foundation', 'Core Track'],
-                      ['Aptitude & Analytical Reasoning', 'Assessment Prep'],
-                      ['Workplace & Interview Communication', 'Soft Skills'],
-                    ].map(([label, meta]) => (
-                      <div key={label} className="flex items-center justify-between gap-4 py-3.5 text-[0.875rem]">
-                        <span className="font-medium text-[#123B45]">{label}</span>
-                        <span className="shrink-0 text-[0.68rem] font-semibold uppercase tracking-[0.06em] text-[#718096]">
-                          {meta}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="mt-6">
-                  <Button as={Link} to="/training" variant="secondary" size="md">
-                    Explore Training Programs
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            </Reveal>
-
-            {/* Placement Panel */}
-            <Reveal delay={0.08}>
-              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E4ECE9] bg-[#F7FAF9]/75 p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)] sm:p-9">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <Badge tone="emerald">Placement &amp; Career Opportunities</Badge>
-                    <TrendingUp className="h-5 w-5 text-[#19A987]" aria-hidden="true" />
-                  </div>
-                  <h2 className="mt-5 text-[1.65rem] font-semibold leading-tight text-[#123B45]">
-                    Direct Pathways to Internships &amp; Roles.
-                  </h2>
-                  <p className="mt-3 text-[0.94rem] leading-relaxed text-[#718096]">
-                    We coordinate structured placement drives and internship opportunities so
-                    qualified candidates connect with verified corporate hiring mandates.
-                  </p>
-                  <div className="mt-6 divide-y divide-[#E8EDF2] border-y border-[#E8EDF2] bg-white/80 px-4 rounded-xl">
-                    {[
-                      ['Structured Campus & Pool Drives', 'Placement Desk'],
-                      ['Guided Internship Opportunities', 'Work Exposure'],
-                      ['Candidate Profiling & Role Matching', 'HR Alignment'],
-                    ].map(([label, meta]) => (
-                      <div key={label} className="flex items-center justify-between gap-4 py-3.5 text-[0.875rem]">
-                        <span className="font-medium text-[#123B45]">{label}</span>
-                        <span className="shrink-0 text-[0.68rem] font-semibold uppercase tracking-[0.06em] text-[#0F766E]">
-                          {meta}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="mt-6">
-                  <Button as={Link} to="/placement" variant="secondary" size="md">
-                    View Placement Services
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            </Reveal>
-          </div>
-        </Container>
-      </section>
-
-      {/* 6. INDUSTRY CONNECT — 4-Stage Workflow Bridge (Concept 2) */}
-      <section className="border-b border-[#E4ECE9] bg-[#F7FAF9] py-20 lg:py-24">
+      {/* 5. PREMIUM TRAINING SECTION — Minimalist Track Ledger */}
+      <section className="border-b border-[#EAE8E2] bg-white py-20 lg:py-28">
         <Container>
           <Reveal>
-            <SectionHeader
-              eyebrow="Industry Connect Workflow"
-              title="How MMCG Bridges Academia and Enterprise"
-              description="A repeatable four-stage operating model keeping students, institutions, and corporate HR teams aligned from baseline readiness to hiring."
-              align="center"
-            />
+            <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+              <SectionHeader
+                eyebrow="Training & Skill Development"
+                title="Practical Readiness Before Day One."
+                description="Select a program below to review its core modules, skills covered, and eligibility."
+              />
+              <Button as={Link} to="/training" variant="emerald" size="md">
+                View All Training
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
           </Reveal>
 
-          <StaggerGroup className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {INDUSTRY_WORKFLOW.map((item, idx) => (
-              <StaggerItem key={item.stage} className="relative flex">
-                <div className="flex w-full flex-col rounded-[14px] border border-[#E4ECE9] bg-white p-6 shadow-[0_1px_2px_rgba(18,59,69,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-[#0F766E]">
-                      {item.stage}
-                    </span>
-                    {idx < INDUSTRY_WORKFLOW.length - 1 && (
-                      <ArrowRight
-                        className="hidden h-4 w-4 text-[#94a3b8] lg:block"
+          <div className="mt-14 grid grid-cols-1 border-t border-[#EAE8E2] lg:grid-cols-12">
+            {/* Left Index Rail */}
+            <div className="divide-y divide-[#EAE8E2] border-b border-[#EAE8E2] lg:col-span-5 lg:border-b-0 lg:border-r">
+              {TRAINING_PROGRAMS.map((prog, idx) => {
+                const selected = idx === activeProgramIdx;
+                return (
+                  <button
+                    key={prog.id}
+                    type="button"
+                    onClick={() => setActiveProgramIdx(idx)}
+                    className={`relative flex w-full flex-col py-6 pr-6 text-left transition-colors ${
+                      selected ? 'bg-[#FAF8F2] pl-5' : 'bg-white pl-1 hover:bg-[#FAF8F2]/60'
+                    }`}
+                  >
+                    {selected && (
+                      <span
                         aria-hidden="true"
+                        className="absolute inset-y-0 left-0 w-[2px] bg-[#C6A96B]"
                       />
                     )}
-                  </div>
-                  <h3 className="mt-3 text-[1.08rem] font-semibold text-[#123B45]">
+                    <span className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[#8A6F36]">
+                      0{idx + 1} &middot; {prog.category}
+                    </span>
+                    <span className="mt-1.5 font-display text-[1.45rem] font-semibold leading-tight text-[#263F35]">
+                      {prog.title}
+                    </span>
+                    <span className="mt-1 text-[0.78rem] text-[#666661]">{prog.format}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right Detail Sheet */}
+            <motion.div
+              key={activeProgram.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: EASE_PREMIUM }}
+              className="bg-[#FAF8F2] p-8 sm:p-11 lg:col-span-7"
+            >
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#8A6F36]">
+                {activeProgram.category} &middot; {activeProgram.format}
+              </p>
+              <h3 className="mt-3 font-display text-[2rem] font-semibold leading-tight text-[#263F35]">
+                {activeProgram.title}
+              </h3>
+              <p className="mt-4 text-[0.95rem] leading-[1.75] text-[#666661]">
+                {activeProgram.summary}
+              </p>
+
+              <p className="mt-8 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[#263F35]">
+                Curriculum Modules
+              </p>
+              <ol className="mt-3 divide-y divide-[#EAE8E2] border-y border-[#EAE8E2]">
+                {activeProgram.modules.map((mod, idx) => (
+                  <li
+                    key={mod}
+                    className="flex items-baseline gap-4 py-3 text-[0.89rem] text-[#292B29]"
+                  >
+                    <span className="tabular-nums font-display text-[1rem] font-semibold text-[#C6A96B]">
+                      0{idx + 1}
+                    </span>
+                    <span>{mod}</span>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-[0.78rem] font-medium text-[#263F35]">
+                {activeProgram.skills.map((skill) => (
+                  <span key={skill} className="inline-flex items-center gap-1.5">
+                    <span className="h-1 w-1 rounded-full bg-[#C6A96B]" aria-hidden="true" />
+                    {skill}
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#EAE8E2] pt-6">
+                <p className="text-[0.8rem] text-[#666661]">
+                  <strong className="text-[#263F35]">Eligibility:</strong> {activeProgram.eligibility}
+                </p>
+                <Button as={Link} to="/enquire/student" variant="primary" size="sm">
+                  Enquire for Track
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        </Container>
+      </section>
+
+      {/* 6. PREMIUM PLACEMENT SOLUTIONS — Horizontal Architectural Timeline */}
+      <section className="border-b border-[#EAE8E2] bg-[#FAF8F2] py-20 lg:py-28">
+        <Container>
+          <Reveal>
+            <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+              <SectionHeader
+                eyebrow="Placement & Internships"
+                title="A Disciplined Four-Stage Hiring Framework."
+                description="Coordinating campus drives, candidate readiness, and employer feedback with quiet precision."
+              />
+              <Button as={Link} to="/placement" variant="secondary" size="md">
+                Explore Placement Services
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </Reveal>
+
+          <StaggerGroup className="mt-14 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {PLACEMENT_PROCESS.map((item) => (
+              <StaggerItem key={item.step}>
+                <div className="border-t border-[#C6A96B] pt-6">
+                  <span className="tabular-nums font-display text-[1.25rem] italic text-[#8A6F36]">
+                    {item.step}
+                  </span>
+                  <h3 className="mt-3 font-display text-[1.5rem] font-semibold text-[#263F35]">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-[0.875rem] leading-relaxed text-[#718096]">
+                  <p className="mt-2.5 text-[0.88rem] leading-[1.7] text-[#666661]">
                     {item.description}
                   </p>
                 </div>
@@ -549,81 +533,77 @@ export function HomePage() {
         </Container>
       </section>
 
-      {/* 7. COLLEGE & CORPORATE PARTNERSHIPS */}
-      <section className="border-b border-[#E8EDF2] bg-white py-20 lg:py-24">
+      {/* 7. PARTNERSHIPS DIPTYCH — Ivory & Deep Forest Contrast Panels */}
+      <section className="border-b border-[#EAE8E2] bg-white py-20 lg:py-28">
         <Container>
-          <Reveal>
-            <SectionHeader
-              eyebrow="Institutional & Enterprise Collaboration"
-              title="College & Corporate Partnerships"
-            />
-          </Reveal>
-
-          <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* College Partnerships — Warm Ivory */}
             <Reveal>
-              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E4ECE9] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)] sm:p-8">
+              <div className="flex h-full flex-col justify-between border border-[#EAE8E2] bg-[#FAF8F2] p-8 sm:p-11">
                 <div>
-                  <Badge tone="emerald">College Partnerships</Badge>
-                  <h3 className="mt-4 text-[1.45rem] font-semibold text-[#123B45]">
+                  <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#8A6F36]">
+                    College Partnerships
+                  </p>
+                  <h2 className="mt-3 font-display text-[2.1rem] font-semibold leading-[1.12] text-[#263F35]">
                     For Educational Institutions &amp; Placement Cells
-                  </h3>
-                  <p className="mt-3 text-[0.92rem] leading-relaxed text-[#718096]">
+                  </h2>
+                  <p className="mt-4 text-[0.94rem] leading-[1.72] text-[#666661]">
                     Partner with MMCG to strengthen student employability outcomes through
                     structured on-campus training and corporate drive coordination.
                   </p>
-                  <ul className="mt-5 space-y-2.5">
+                  <ul className="mt-6 space-y-3 border-t border-[#EAE8E2] pt-6">
                     {[
                       'Dedicated campus training schedules aligned to semester calendars',
                       'Coordinated corporate outreach for placement and internship drives',
                       'Transparent cohort readiness communication for institutional leadership',
                     ].map((point) => (
-                      <li key={point} className="flex items-start gap-2.5 text-[0.89rem] text-[#293638]">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#19A987]" aria-hidden="true" />
+                      <li key={point} className="flex items-start gap-3 text-[0.89rem] text-[#292B29]">
+                        <Check className="mt-1 h-4 w-4 shrink-0 text-[#8A6F36]" aria-hidden="true" />
                         <span>{point}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="mt-7">
-                  <Link
-                    to="/enquire/college"
-                    className="inline-flex items-center gap-1.5 text-[0.9rem] font-semibold text-[#123B45] transition-colors hover:text-[#19A987]"
-                  >
+                <div className="mt-9">
+                  <Button as={Link} to="/enquire/college" variant="primary" size="md">
                     Initiate College Partnership
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
+                  </Button>
                 </div>
               </div>
             </Reveal>
 
+            {/* Corporate Partnerships — Deep Forest Green Luxury Contrast */}
             <Reveal delay={0.08}>
-              <div className="flex h-full flex-col justify-between rounded-[16px] border border-[#E4ECE9] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)] sm:p-8">
+              <div className="flex h-full flex-col justify-between border border-[#263F35] bg-[#263F35] p-8 text-[#FAF8F2] sm:p-11">
                 <div>
-                  <Badge tone="pink">Corporate Partnerships</Badge>
-                  <h3 className="mt-4 text-[1.45rem] font-semibold text-[#123B45]">
+                  <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#C6A96B]">
+                    Corporate Partnerships
+                  </p>
+                  <h2 className="mt-3 font-display text-[2.1rem] font-semibold leading-[1.12] text-[#FAF8F2]">
                     For Companies &amp; Corporate HR Teams
-                  </h3>
-                  <p className="mt-3 text-[0.92rem] leading-relaxed text-[#718096]">
+                  </h2>
+                  <p className="mt-4 text-[0.94rem] leading-[1.72] text-[#D6D3CB]">
                     Streamline early-career hiring with pre-trained, role-assessed candidates
                     sourced across our partner academic network.
                   </p>
-                  <ul className="mt-5 space-y-2.5">
+                  <ul className="mt-6 space-y-3 border-t border-white/15 pt-6">
                     {[
                       'Pre-screened talent aligned to your role and domain criteria',
                       'Structured internship-to-hire pipelines for reduced onboarding friction',
                       'Single-point coordination for campus drives and assessment logistics',
                     ].map((point) => (
-                      <li key={point} className="flex items-start gap-2.5 text-[0.89rem] text-[#293638]">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#db2777]" aria-hidden="true" />
+                      <li key={point} className="flex items-start gap-3 text-[0.89rem] text-[#FAF8F2]">
+                        <Check className="mt-1 h-4 w-4 shrink-0 text-[#C6A96B]" aria-hidden="true" />
                         <span>{point}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="mt-7">
+                <div className="mt-9">
                   <Link
                     to="/enquire/corporate"
-                    className="inline-flex items-center gap-1.5 text-[0.9rem] font-semibold text-[#123B45] transition-colors hover:text-[#db2777]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[3px] border border-[#C6A96B] bg-transparent px-6 py-2.5 text-[0.84rem] font-medium tracking-[0.02em] text-[#FAF8F2] transition-colors hover:bg-[#C6A96B] hover:text-[#263F35]"
                   >
                     Explore Corporate Hiring
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -635,70 +615,67 @@ export function HomePage() {
         </Container>
       </section>
 
-      {/* 8. WHY CHOOSE MMCG — Architectural Pillars */}
-      <section className="border-b border-[#E4ECE9] bg-[#F7FAF9]/70 py-20 lg:py-24">
+      {/* 8. EDITORIAL STAKEHOLDER COMMITMENTS (Honest Perspectives — Zero Fabricated Reviews) */}
+      <section className="border-b border-[#EAE8E2] bg-[#FAF8F2] py-20 lg:py-28">
         <Container>
           <Reveal>
             <SectionHeader
-              eyebrow="Why Choose MMCG"
-              title="Operational Discipline at Every Step"
+              eyebrow="Institutional Standards"
+              title="Our Commitments to Every Stakeholder"
+              description="Built on clarity rather than hype—each principle defines how we engage with learners, educators, and employers."
+              align="center"
             />
           </Reveal>
 
-          <StaggerGroup className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {WHY_CHOOSE_PILLARS.map((pillar) => (
-              <StaggerItem key={pillar.num}>
-                <div className={`border-t-2 ${pillar.accent} pt-5`}>
-                  <p className="text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#718096]">
-                    {pillar.num}
-                  </p>
-                  <h3 className="mt-2.5 text-[1.05rem] font-semibold text-[#123B45]">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2 text-[0.88rem] leading-relaxed text-[#718096]">
-                    {pillar.description}
-                  </p>
-                </div>
+          <StaggerGroup className="mt-14 grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[#EAE8E2]">
+            {COMMITMENTS.map((item) => (
+              <StaggerItem key={item.index} className="md:px-8 first:md:pl-0 last:md:pr-0">
+                <span className="tabular-nums text-[0.7rem] font-semibold tracking-[0.14em] text-[#C6A96B]">
+                  {item.index} &middot; {item.audience}
+                </span>
+                <blockquote className="mt-4 font-display text-[1.45rem] font-medium italic leading-[1.42] text-[#263F35]">
+                  &ldquo;{item.quote}&rdquo;
+                </blockquote>
+                <div className="mt-5 h-[1px] w-8 bg-[#C6A96B]" aria-hidden="true" />
+                <p className="mt-3 text-[0.76rem] font-semibold uppercase tracking-[0.1em] text-[#666661]">
+                  {item.principle}
+                </p>
               </StaggerItem>
             ))}
           </StaggerGroup>
         </Container>
       </section>
 
-      {/* 9. FOUNDERS & LEADERSHIP — 4 Honest Role Columns */}
-      <section className="border-b border-[#E8EDF2] bg-white py-20 lg:py-24">
+      {/* 9. FOUR-TRACK EXECUTIVE GOVERNANCE */}
+      <section className="border-b border-[#EAE8E2] bg-white py-20 lg:py-24">
         <Container>
           <Reveal>
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <SectionHeader
-                eyebrow="Founders & Leadership"
-                title="Executive & Operational Governance"
+                eyebrow="Leadership & Governance"
+                title="Four-Track Accountability"
               />
               <Button as={Link} to="/team" variant="secondary" size="sm">
-                View Full Leadership Structure
+                Full Leadership Structure
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </Reveal>
 
-          <StaggerGroup className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <StaggerGroup className="mt-12 grid grid-cols-1 gap-8 border-t border-[#EAE8E2] pt-10 sm:grid-cols-2 lg:grid-cols-4">
             {LEADERSHIP_ROLES.map((leader) => (
               <StaggerItem key={leader.initials}>
-                <div className="flex h-full flex-col rounded-[14px] border border-[#E4ECE9] bg-[#F7FAF9]/55 p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(18,59,69,0.06)]">
-                  <span
-                    className={`flex h-11 w-11 items-center justify-center rounded-[10px] border text-[0.85rem] font-bold tracking-wide ${
-                      TONE_ICON_BG[leader.tone]
-                    }`}
-                  >
+                <div className="flex h-full flex-col">
+                  <span className="inline-flex h-11 w-11 items-center justify-center border border-[#C6A96B] bg-[#FAF8F2] font-display text-[1.05rem] font-semibold text-[#263F35]">
                     {leader.initials}
                   </span>
-                  <h3 className="mt-4 text-[1.02rem] font-semibold text-[#123B45]">
+                  <h3 className="mt-5 font-display text-[1.4rem] font-semibold text-[#263F35]">
                     {leader.role}
                   </h3>
-                  <p className="mt-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#0F766E]">
+                  <p className="mt-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[#8A6F36]">
                     {leader.focus}
                   </p>
-                  <p className="mt-3 text-[0.85rem] leading-relaxed text-[#718096]">
+                  <p className="mt-3 text-[0.85rem] leading-[1.68] text-[#666661]">
                     {leader.summary}
                   </p>
                 </div>
@@ -708,54 +685,57 @@ export function HomePage() {
         </Container>
       </section>
 
-      {/* 10. CONTACT CTA — Soft Baby Blue Conversion Band */}
-      <section className="bg-white py-16 lg:py-20">
+      {/* 10. MINIMALIST CONVERSION BAND — Deep Forest Green + Champagne Gold */}
+      <section className="bg-white py-16 lg:py-24">
         <Container>
           <Reveal>
-            <div className="rounded-[20px] border border-[#d6e6ff] bg-[#EAF3FF] p-8 sm:p-10 lg:p-12">
-              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div className="border border-[#263F35] border-t-2 border-t-[#C6A96B] bg-[#263F35] p-8 sm:p-12 lg:p-14">
+              <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
                 <div className="lg:col-span-6">
-                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#123B45]/80">
+                  <p className="inline-flex items-center gap-3 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#C6A96B]">
+                    <span className="h-[1px] w-7 bg-[#C6A96B]" aria-hidden="true" />
                     Connect With Us
                   </p>
-                  <h2 className="mt-2 text-section font-semibold text-[#123B45]">
-                    Start a Conversation with MMCG India Solution.
+                  <h2 className="mt-3 font-display text-[2.2rem] font-semibold leading-[1.1] text-[#FAF8F2] sm:text-[2.7rem]">
+                    Begin a Conversation with MMCG India Solution.
                   </h2>
-                  <p className="mt-3 max-w-lg text-[0.94rem] leading-relaxed text-[#293638]/80">
-                    Select the enquiry track that matches your organization or career goal. Every
+                  <p className="mt-4 max-w-lg text-[0.94rem] leading-[1.72] text-[#D6D3CB]">
+                    Select the enquiry track matching your career or institutional objective. Every
                     request receives a unique reference number and routes directly to our team.
                   </p>
                 </div>
 
-                <div className="flex flex-col gap-3 lg:col-span-6">
+                <div className="divide-y divide-white/15 border-y border-white/15 lg:col-span-6">
                   {[
                     {
+                      num: '01',
                       label: 'Student Training & Placement Enquiry',
-                      dot: 'bg-[#123B45]',
                       to: '/enquire/student',
                     },
                     {
+                      num: '02',
                       label: 'College Partnership Enquiry',
-                      dot: 'bg-[#19A987]',
                       to: '/enquire/college',
                     },
                     {
+                      num: '03',
                       label: 'Corporate Hiring & Connect Enquiry',
-                      dot: 'bg-[#db2777]',
                       to: '/enquire/corporate',
                     },
                   ].map((item) => (
                     <Link
                       key={item.to}
                       to={item.to}
-                      className="group flex min-h-[52px] items-center justify-between rounded-[12px] border border-white/80 bg-white px-5 py-3 text-[0.9rem] font-semibold text-[#123B45] shadow-[0_1px_4px_rgba(18,59,69,0.06)] transition-all hover:border-[#cbd5e1] hover:shadow-[0_6px_18px_rgba(18,59,69,0.09)]"
+                      className="group flex min-h-[60px] items-center justify-between gap-4 py-4 text-[0.94rem] font-medium text-[#FAF8F2] transition-colors hover:text-[#DFCAA0]"
                     >
-                      <span className="flex items-center gap-3">
-                        <span className={`h-2 w-2 rounded-full ${item.dot}`} aria-hidden="true" />
+                      <span className="flex items-center gap-4">
+                        <span className="tabular-nums font-display text-[1rem] text-[#C6A96B]">
+                          {item.num}
+                        </span>
                         {item.label}
                       </span>
                       <ArrowRight
-                        className="h-4 w-4 text-[#718096] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#123B45]"
+                        className="h-4 w-4 text-[#C6A96B] transition-transform duration-200 group-hover:translate-x-1"
                         aria-hidden="true"
                       />
                     </Link>
