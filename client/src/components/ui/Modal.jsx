@@ -54,7 +54,7 @@ export function Modal({ open, onClose, title, subtitle, maxWidth = 'max-w-xl', c
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.99 }}
             transition={{ duration: 0.24, ease: EASE_PREMIUM }}
-            className={`relative z-10 max-h-[90dvh] w-full ${maxWidth} overflow-y-auto rounded-[4px] border border-[#EAE8E2] border-t-2 border-t-[#C6A96B] bg-white shadow-[0_24px_64px_rgba(41,43,41,0.14)]`}
+            className={`relative z-10 max-h-[90dvh] w-full ${maxWidth} overflow-y-auto rounded-[4px] border border-[#E5E1D8] border-t-2 border-t-[#C6A96B] bg-white shadow-[0_24px_64px_rgba(37,41,37,0.14)]`}
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#EAE8E2] bg-white px-6 py-5">
               <div>

@@ -1,55 +1,56 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* White + Gold Minimal Luxury Palette */
+  /* Experimental Luxury Palette (First Reference — ARBOR Language) */
   --color-mmcg-white: #ffffff;
-  --color-mmcg-ivory: #faf8f2;
+  --color-mmcg-ivory: #f7f5ef;
   --color-mmcg-gold: #c6a96b;
   --color-mmcg-gold-ink: #8a6f36;
-  --color-mmcg-forest: #263f35;
-  --color-mmcg-forest-hover: #1d3129;
-  --color-mmcg-charcoal: #292b29;
-  --color-mmcg-warm-grey: #eae8e2;
-  --color-mmcg-muted: #666661;
+  --color-mmcg-forest: #183b35;
+  --color-mmcg-forest-hover: #252925;
+  --color-mmcg-graphite: #252925;
+  --color-mmcg-hairline: #e5e1d8;
+  --color-mmcg-muted: #636762;
 
-  /* Compatibility aliases mapped to luxury system */
-  --color-mmcg-surface: #faf8f2;
-  --color-mmcg-border: #eae8e2;
-  --color-mmcg-blue: #faf8f2;
-  --color-mmcg-blue-ink: #263f35;
-  --color-mmcg-pink: #f6f1e6;
-  --color-mmcg-pink-ink: #7d6330;
-  --color-mmcg-emerald: #263f35;
+  /* Compatibility aliases */
+  --color-mmcg-surface: #f7f5ef;
+  --color-mmcg-border: #e5e1d8;
+  --color-mmcg-blue: #f7f5ef;
+  --color-mmcg-blue-ink: #183b35;
+  --color-mmcg-pink: #f4efe4;
+  --color-mmcg-pink-ink: #8a6f36;
+  --color-mmcg-emerald: #183b35;
   --color-mmcg-emerald-soft: #eef2ef;
-  --color-mmcg-emerald-ink: #263f35;
-  --color-mmcg-teal: #263f35;
-  --color-mmcg-teal-hover: #1d3129;
-  --color-mmcg-text: #292b29;
+  --color-mmcg-emerald-ink: #183b35;
+  --color-mmcg-teal: #183b35;
+  --color-mmcg-teal-hover: #252925;
+  --color-mmcg-text: #252925;
 
-  --shadow-card: 0 1px 2px rgba(38, 63, 53, 0.03), 0 10px 30px rgba(41, 43, 41, 0.035);
-  --shadow-card-hover: 0 2px 6px rgba(38, 63, 53, 0.04), 0 16px 38px rgba(41, 43, 41, 0.06);
-  --shadow-modal: 0 24px 64px rgba(41, 43, 41, 0.14);
+  --shadow-card: 0 1px 2px rgba(37, 41, 37, 0.03), 0 12px 32px rgba(37, 41, 37, 0.04);
+  --shadow-card-hover: 0 2px 6px rgba(37, 41, 37, 0.04), 0 18px 42px rgba(37, 41, 37, 0.07);
+  --shadow-modal: 0 24px 64px rgba(37, 41, 37, 0.14);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     background-color: #ffffff;
-    color: #292b29;
+    color: #252925;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    line-height: 1.62;
+    line-height: 1.58;
     text-align: start;
     overflow-x: clip;
     background-color: #ffffff;
-    color: #292b29;
+    color: #252925;
   }
 
   h1,
@@ -57,9 +58,8 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    color: #263f35;
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    color: #252925;
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
 
@@ -69,7 +69,7 @@
 
   /* High-contrast visible focus indicators */
   :focus-visible {
-    outline: 2px solid #263f35;
+    outline: 2px solid #183b35;
     outline-offset: 2px;
   }
 
@@ -83,10 +83,9 @@
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: #263f35;
+    accent-color: #183b35;
   }
 
-  /* Interactive error state deferred until user interaction */
   :is(input, select, textarea):is(:user-invalid, [aria-invalid="true"]) {
     border-color: #9e3535;
     background-color: #fdf6f6;
@@ -97,43 +96,44 @@
   font-variant-numeric: tabular-nums;
 }
 
-.text-balance {
-  text-wrap: balance;
+.font-mono-spec {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.text-pretty {
-  text-wrap: pretty;
+/* Sunlit gallery studio backdrop matching ARBOR reference */
+.mmcg-studio-canvas {
+  background: radial-gradient(ellipse 72% 62% at 50% 38%, #ffffff 0%, #f7f5ef 72%, #efece3 100%);
 }
 
-/* Editorial Fluid Typography tuned for Cormorant Garamond */
+/* Fluid neo-grotesk display typography */
 .text-hero {
   font-family: var(--font-display);
-  font-size: clamp(2.55rem, 1.7rem + 2.85vw, 4.45rem);
+  font-size: clamp(2.35rem, 1.55rem + 2.85vw, 4.25rem);
   line-height: 1.04;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  letter-spacing: -0.038em;
 }
 
 .text-section {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 1.35rem + 1.8vw, 3.05rem);
-  line-height: 1.1;
-  letter-spacing: -0.018em;
-  font-weight: 600;
+  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.85rem);
+  line-height: 1.09;
+  letter-spacing: -0.03em;
 }
 
 .text-page-title {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 1.5rem + 2.4vw, 3.6rem);
+  font-size: clamp(2.1rem, 1.4rem + 2.2vw, 3.3rem);
   line-height: 1.06;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  letter-spacing: -0.032em;
 }
 
-/* Architectural hairline utilities */
-.gold-rule {
-  height: 1px;
-  background-color: #c6a96b;
+/* Vertical architectural rail copy */
+.writing-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
 }
 
 /* Canonical visually-hidden utility */
@@ -149,7 +149,7 @@
   white-space: nowrap !important;
 }
 
-/* Smooth reduced-motion-safe Warm Ivory skeleton shimmer */
+/* Warm Ivory skeleton shimmer */
 @keyframes mmcg-shimmer {
   0% {
     background-position: 200% 0;
@@ -160,7 +160,7 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #faf8f2 25%, #f1eee6 50%, #faf8f2 75%);
+  background: linear-gradient(90deg, #f7f5ef 25%, #ede9df 50%, #f7f5ef 75%);
   background-size: 200% 100%;
 }
 
@@ -171,10 +171,10 @@
 }
 
 /*
- * Scoped White + Gold Minimal Luxury harmonization so ALL existing inner pages,
- * stakeholder portals, and admin CRM modules seamlessly adopt:
- * White #FFFFFF, Warm Ivory #FAF8F2, Champagne Gold #C6A96B,
- * Deep Forest Green #263F35, Charcoal #292B29, Warm Grey #EAE8E2.
+ * Scoped harmonization so ALL existing inner pages, stakeholder portals,
+ * and Admin CRM views consistently share:
+ * White #FFFFFF, Ivory #F7F5EF, Champagne Gold #C6A96B,
+ * Forest Green #183B35, Graphite #252925, Hairline #E5E1D8.
  */
 .mmcg-luxury-scope .bg-\[\#F7FAFC\],
 .mmcg-luxury-scope .bg-\[\#F7FAFC\]\/80,
@@ -188,15 +188,16 @@
 .mmcg-luxury-scope .bg-\[\#F7FAF9\]\/70,
 .mmcg-luxury-scope .bg-\[\#F7FAF9\]\/60,
 .mmcg-luxury-scope .bg-\[\#F7FAF9\]\/55,
-.mmcg-luxury-scope .bg-\[\#F7FAF9\]\/50 {
-  background-color: #faf8f2;
+.mmcg-luxury-scope .bg-\[\#F7FAF9\]\/50,
+.mmcg-luxury-scope .bg-\[\#FAF8F2\] {
+  background-color: #f7f5ef;
 }
 .mmcg-luxury-scope .bg-\[\#EAF3FF\],
 .mmcg-luxury-scope .bg-\[\#EAF3FF\]\/65,
 .mmcg-luxury-scope .bg-\[\#EAF3FF\]\/60,
 .mmcg-luxury-scope .bg-\[\#EAF3FF\]\/45,
 .mmcg-luxury-scope .bg-\[\#EAF3FF\]\/35 {
-  background-color: #faf8f2;
+  background-color: #f7f5ef;
 }
 .mmcg-luxury-scope .bg-\[\#E6F7F2\],
 .mmcg-luxury-scope .bg-\[\#E6F7F2\]\/45 {
@@ -204,84 +205,86 @@
 }
 .mmcg-luxury-scope .bg-\[\#FCE7F3\],
 .mmcg-luxury-scope .bg-\[\#FCE7F3\]\/55 {
-  background-color: #f6f1e6;
+  background-color: #f4efe4;
 }
 .mmcg-luxury-scope .bg-\[\#F1F5F9\] {
-  background-color: #f1eee6;
+  background-color: #ede9df;
 }
-
-.mmcg-luxury-scope .bg-\[\#123B45\] {
-  background-color: #263f35;
-}
-.mmcg-luxury-scope .hover\:bg-\[\#0e2f38\]:hover {
-  background-color: #1d3129;
-}
+.mmcg-luxury-scope .bg-\[\#123B45\],
+.mmcg-luxury-scope .bg-\[\#263F35\],
 .mmcg-luxury-scope .bg-\[\#19A987\] {
-  background-color: #263f35;
+  background-color: #183b35;
+}
+.mmcg-luxury-scope .hover\:bg-\[\#0e2f38\]:hover,
+.mmcg-luxury-scope .hover\:bg-\[\#1d3129\]:hover {
+  background-color: #252925;
 }
 .mmcg-luxury-scope .bg-\[\#60a5fa\] {
-  background-color: #6b8579;
+  background-color: #5a7870;
 }
 .mmcg-luxury-scope .bg-\[\#db2777\] {
   background-color: #c6a96b;
 }
 
-/* Text harmonization */
 .mmcg-luxury-scope .text-\[\#123B45\],
 .mmcg-luxury-scope .text-\[\#123B45\]\/80,
-.mmcg-luxury-scope .text-\[\#123B45\]\/70 {
-  color: #263f35;
+.mmcg-luxury-scope .text-\[\#123B45\]\/70,
+.mmcg-luxury-scope .text-\[\#263F35\] {
+  color: #183b35;
 }
 .mmcg-luxury-scope .text-\[\#293638\],
-.mmcg-luxury-scope .text-\[\#293638\]\/80 {
-  color: #292b29;
+.mmcg-luxury-scope .text-\[\#293638\]\/80,
+.mmcg-luxury-scope .text-\[\#292B29\] {
+  color: #252925;
 }
 .mmcg-luxury-scope .text-\[\#718096\],
 .mmcg-luxury-scope .text-\[\#64748b\],
-.mmcg-luxury-scope .text-\[\#94a3b8\] {
-  color: #666661;
+.mmcg-luxury-scope .text-\[\#94a3b8\],
+.mmcg-luxury-scope .text-\[\#666661\] {
+  color: #636762;
 }
 .mmcg-luxury-scope .text-\[\#0F766E\],
 .mmcg-luxury-scope .text-\[\#0f766e\],
-.mmcg-luxury-scope .text-\[\#19A987\] {
-  color: #8a6f36;
-}
+.mmcg-luxury-scope .text-\[\#19A987\],
 .mmcg-luxury-scope .text-\[\#9D174D\],
 .mmcg-luxury-scope .text-\[\#db2777\],
 .mmcg-luxury-scope .text-\[\#3b82f6\] {
   color: #8a6f36;
 }
 .mmcg-luxury-scope .hover\:text-\[\#123B45\]:hover {
-  color: #263f35;
+  color: #183b35;
 }
 .mmcg-luxury-scope .hover\:text-\[\#19A987\]:hover {
   color: #8a6f36;
 }
 
-/* Borders & Dividers */
 .mmcg-luxury-scope .border-\[\#E8EDF2\],
 .mmcg-luxury-scope .border-\[\#E4ECE9\],
+.mmcg-luxury-scope .border-\[\#EAE8E2\],
 .mmcg-luxury-scope .border-\[\#F1F5F9\],
 .mmcg-luxury-scope .border-\[\#cbd5e1\],
 .mmcg-luxury-scope .divide-\[\#E8EDF2\] > :not(:first-child),
 .mmcg-luxury-scope .divide-\[\#E4ECE9\] > :not(:first-child),
+.mmcg-luxury-scope .divide-\[\#EAE8E2\] > :not(:first-child),
 .mmcg-luxury-scope .divide-\[\#F1F5F9\] > :not(:first-child) {
-  border-color: #eae8e2;
+  border-color: #e5e1d8;
 }
 .mmcg-luxury-scope .border-\[\#d6e6ff\],
 .mmcg-luxury-scope .border-\[\#c8eee2\],
-.mmcg-luxury-scope .border-\[\#f9d0e6\] {
-  border-color: #ded6c1;
+.mmcg-luxury-scope .border-\[\#f9d0e6\],
+.mmcg-luxury-scope .border-\[\#3b82f6\],
+.mmcg-luxury-scope .border-\[\#db2777\] {
+  border-color: #c6a96b;
 }
-.mmcg-luxury-scope .border-\[\#123B45\] {
-  border-color: #263f35;
+.mmcg-luxury-scope .border-\[\#123B45\],
+.mmcg-luxury-scope .border-\[\#263F35\] {
+  border-color: #183b35;
 }
-
-/* Subtle hover washes */
 .mmcg-luxury-scope .hover\:bg-\[\#F7FAFC\]:hover,
 .mmcg-luxury-scope .hover\:bg-\[\#F7FAFC\]\/80:hover,
 .mmcg-luxury-scope .hover\:bg-\[\#F7FAFC\]\/70:hover,
 .mmcg-luxury-scope .hover\:bg-\[\#F7FAF9\]:hover,
-.mmcg-luxury-scope .hover\:bg-\[\#EAF3FF\]:hover {
-  background-color: #faf8f2;
+.mmcg-luxury-scope .hover\:bg-\[\#EAF3FF\]:hover,
+.mmcg-luxury-scope .hover\:bg-\[\#FAF8F2\]:hover {
+  background-color: #f7f5ef;
 }

@@ -2,7 +2,7 @@ import React from 'react';
 import { AlertCircle } from 'lucide-react';
 
 const baseControlClasses =
-  'w-full min-h-[48px] rounded-[3px] border border-[#DDD9CE] bg-white px-3.5 py-2.5 text-[#292B29] placeholder:text-[#8E8B82] transition-colors duration-150 hover:border-[#C6A96B] focus:border-[#263F35] focus:outline-none focus:ring-1 focus:ring-[#263F35]/20';
+  'w-full min-h-[48px] rounded-[3px] border border-[#DDD9CE] bg-white px-3.5 py-2.5 text-[#252925] placeholder:text-[#8E8B82] transition-colors duration-150 hover:border-[#C6A96B] focus:border-[#183B35] focus:outline-none focus:ring-1 focus:ring-[#183B35]/20';
 
 function FieldError({ id, message }) {
   if (!message) return null;

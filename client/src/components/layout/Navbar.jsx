@@ -40,12 +40,12 @@ export function Navbar() {
     <header
       className={`sticky top-0 z-40 w-full border-b transition-colors duration-200 ${
         scrolled
-          ? 'border-[#EAE8E2] bg-white/95 backdrop-blur-md'
-          : 'border-[#EAE8E2] bg-white'
+          ? 'border-[#E5E1D8] bg-white/92 backdrop-blur-md'
+          : 'border-[#E5E1D8]/80 bg-[#F7F5EF]/80 backdrop-blur-sm'
       }`}
     >
       <Container>
-        <div className="flex h-[82px] items-center justify-between gap-4">
+        <div className="flex h-[78px] items-center justify-between gap-4">
           {/* Official unmodified MMCG horizontal logo */}
           <Link
             to="/"
@@ -61,17 +61,17 @@ export function Navbar() {
             />
           </Link>
 
-          {/* Minimal Editorial Navigation */}
+          {/* Minimal Widely-Spaced Editorial Links */}
           <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
             {NAV_LINKS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `relative px-3.5 py-2 text-[0.82rem] font-medium tracking-[0.02em] transition-colors ${
+                  `relative px-3.5 py-2 text-[0.83rem] font-medium tracking-[0.01em] transition-colors ${
                     isActive
-                      ? 'text-[#263F35]'
-                      : 'text-[#666661] hover:text-[#263F35]'
+                      ? 'text-[#183B35]'
+                      : 'text-[#636762] hover:text-[#252925]'
                   }`
                 }
               >
@@ -81,7 +81,7 @@ export function Navbar() {
                     {isActive && (
                       <motion.span
                         layoutId="mmcg-nav-active"
-                        transition={{ duration: 0.28, ease: EASE_PREMIUM }}
+                        transition={{ duration: 0.26, ease: EASE_PREMIUM }}
                         className="absolute inset-x-3.5 bottom-0.5 h-[1.5px] bg-[#C6A96B]"
                       />
                     )}
@@ -91,11 +91,14 @@ export function Navbar() {
             ))}
           </nav>
 
-          {/* Minimal Action Controls */}
-          <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
-            <Button as={Link} to="/portal/login" variant="secondary" size="sm">
+          {/* Subtle Portal link + ARBOR-style Forest Green Pill CTA */}
+          <div className="hidden shrink-0 items-center gap-3 lg:flex">
+            <Link
+              to="/portal/login"
+              className="text-[0.82rem] font-medium text-[#636762] transition-colors hover:text-[#183B35]"
+            >
               Portal Login
-            </Button>
+            </Link>
             <Button as={Link} to="/enquire" variant="primary" size="sm">
               Enquire Now
             </Button>
@@ -108,7 +111,7 @@ export function Navbar() {
             aria-expanded={mobileOpen}
             aria-controls="mmcg-mobile-nav"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[3px] border border-[#EAE8E2] bg-white text-[#263F35] transition-colors hover:border-[#C6A96B] hover:bg-[#FAF8F2] lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E5E1D8] bg-white text-[#183B35] transition-colors hover:border-[#C6A96B] lg:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -125,7 +128,7 @@ export function Navbar() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-x-0 bottom-0 top-[82px] z-30 bg-[#292B29]/20 backdrop-blur-[1px]"
+              className="fixed inset-x-0 bottom-0 top-[78px] z-30 bg-[#252925]/20 backdrop-blur-[1px]"
             />
             <motion.nav
               aria-label="Mobile navigation"
@@ -133,15 +136,15 @@ export function Navbar() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22, ease: EASE_PREMIUM }}
-              className="fixed inset-x-0 top-[82px] z-40 max-h-[calc(100dvh-82px)] overflow-y-auto border-b border-[#EAE8E2] bg-white px-5 pb-8 pt-4"
+              className="fixed inset-x-0 top-[78px] z-40 max-h-[calc(100dvh-78px)] overflow-y-auto border-b border-[#E5E1D8] bg-white px-5 pb-8 pt-4"
             >
-              <div className="flex flex-col divide-y divide-[#EAE8E2]">
+              <div className="flex flex-col divide-y divide-[#E5E1D8]">
                 <NavLink
                   to="/"
                   end
                   className={({ isActive }) =>
                     `flex min-h-[50px] items-center justify-between text-[0.94rem] font-medium ${
-                      isActive ? 'text-[#263F35]' : 'text-[#292B29]'
+                      isActive ? 'text-[#183B35]' : 'text-[#252925]'
                     }`
                   }
                 >
@@ -154,7 +157,7 @@ export function Navbar() {
                     to={item.to}
                     className={({ isActive }) =>
                       `flex min-h-[50px] items-center justify-between text-[0.94rem] font-medium ${
-                        isActive ? 'text-[#263F35]' : 'text-[#292B29]'
+                        isActive ? 'text-[#183B35]' : 'text-[#252925]'
                       }`
                     }
                   >
@@ -174,7 +177,7 @@ export function Navbar() {
               </div>
               <Link
                 to="/admin/login"
-                className="mt-4 block text-center text-[0.78rem] font-medium uppercase tracking-[0.08em] text-[#666661] hover:text-[#263F35]"
+                className="font-mono-spec mt-4 block text-center text-[#636762] hover:text-[#183B35]"
               >
                 Founder Admin CRM
               </Link>

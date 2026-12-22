@@ -34,7 +34,7 @@ const CAT_BADGE = {
   GENERAL: 'neutral',
 };
 
-const DONUT_COLORS = ['#263F35', '#C6A96B', '#6B8579', '#B8AFA0'];
+const DONUT_COLORS = ['#183B35', '#C6A96B', '#5A7870', '#B8B0A0'];
 
 export function AdminDashboardPage() {
   const [data, setData] = useState(null);
@@ -207,7 +207,7 @@ export function AdminDashboardPage() {
             </div>
             <div className="flex items-center gap-4 text-[0.76rem] font-medium text-[#718096]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#263F35]" /> Total
+                <span className="h-2 w-2 rounded-full bg-[#183B35]" /> Total
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-[#C6A96B]" /> Converted
@@ -219,31 +219,31 @@ export function AdminDashboardPage() {
               <AreaChart data={trendData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
                 <defs>
                   <linearGradient id="mmcgTotalFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#263F35" stopOpacity={0.14} />
-                    <stop offset="95%" stopColor="#263F35" stopOpacity={0.01} />
+                    <stop offset="5%" stopColor="#183B35" stopOpacity={0.14} />
+                    <stop offset="95%" stopColor="#183B35" stopOpacity={0.01} />
                   </linearGradient>
                   <linearGradient id="mmcgConvFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#C6A96B" stopOpacity={0.28} />
                     <stop offset="95%" stopColor="#C6A96B" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EAE8E2" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: '#666661', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: '#666661', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5E1D8" vertical={false} />
+                <XAxis dataKey="label" tick={{ fill: '#636762', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fill: '#636762', fontSize: 12 }} axisLine={false} tickLine={false} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#FFFFFF',
-                    border: '1px solid #EAE8E2',
+                    border: '1px solid #E5E1D8',
                     borderRadius: '3px',
                     fontSize: '12px',
-                    color: '#263F35',
+                    color: '#183B35',
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="total"
                   name="Enquiries"
-                  stroke="#263F35"
+                  stroke="#183B35"
                   strokeWidth={2}
                   fill="url(#mmcgTotalFill)"
                   dot={{ r: 3, strokeWidth: 2, fill: '#FFFFFF' }}

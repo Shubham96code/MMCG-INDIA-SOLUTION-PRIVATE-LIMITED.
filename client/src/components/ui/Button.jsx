@@ -3,21 +3,21 @@ import { motion } from 'motion/react';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-[#263F35] text-white hover:bg-[#1d3129] border border-[#263F35]',
+    'bg-[#183B35] text-white hover:bg-[#252925] border border-[#183B35]',
   emerald:
-    'bg-[#FAF8F2] text-[#263F35] border border-[#C6A96B] hover:bg-[#263F35] hover:text-white hover:border-[#263F35]',
+    'bg-[#F7F5EF] text-[#183B35] border border-[#C6A96B] hover:bg-[#183B35] hover:text-white hover:border-[#183B35]',
   secondary:
-    'bg-white text-[#263F35] border border-[#EAE8E2] hover:border-[#C6A96B] hover:bg-[#FAF8F2]',
+    'bg-white text-[#252925] border border-[#DFDBD0] hover:border-[#C6A96B] hover:bg-[#F7F5EF]',
   softBlue:
-    'bg-[#FAF8F2] text-[#263F35] border border-[#EAE8E2] hover:border-[#C6A96B]',
+    'bg-[#F7F5EF] text-[#183B35] border border-[#E5E1D8] hover:border-[#C6A96B]',
   ghost:
-    'bg-transparent text-[#263F35] hover:bg-[#FAF8F2] border border-transparent',
+    'bg-transparent text-[#252925] hover:bg-[#F7F5EF] border border-transparent',
 };
 
 const SIZE_CLASSES = {
-  sm: 'min-h-[40px] px-4 py-2 text-[0.82rem] tracking-[0.02em]',
-  md: 'min-h-[44px] px-5 py-2.5 text-[0.84rem] tracking-[0.02em]',
-  lg: 'min-h-[50px] px-7 py-3 text-[0.88rem] tracking-[0.025em]',
+  sm: 'min-h-[40px] px-4 py-2 text-[0.82rem]',
+  md: 'min-h-[44px] px-5 py-2.5 text-[0.84rem]',
+  lg: 'min-h-[48px] px-6 py-3 text-[0.88rem]',
 };
 
 export function Button({
@@ -29,7 +29,7 @@ export function Button({
   ...props
 }) {
   const classes = [
-    'inline-flex items-center justify-center gap-2 rounded-[3px] font-medium transition-all duration-200 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed select-none',
+    'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-200 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed select-none tracking-[0.01em]',
     VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,
     SIZE_CLASSES[size] || SIZE_CLASSES.md,
     className,
@@ -39,7 +39,7 @@ export function Button({
     return (
       <motion.button
         whileHover={{ y: -1 }}
-        whileTap={{ scale: 0.99 }}
+        whileTap={{ scale: 0.985 }}
         transition={{ duration: 0.16 }}
         className={classes}
         type={props.type || 'button'}
@@ -51,7 +51,7 @@ export function Button({
   }
 
   return (
-    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.16 }} className="inline-flex">
+    <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.985 }} transition={{ duration: 0.16 }} className="inline-flex">
       <Component className={classes} {...props}>
         {children}
       </Component>

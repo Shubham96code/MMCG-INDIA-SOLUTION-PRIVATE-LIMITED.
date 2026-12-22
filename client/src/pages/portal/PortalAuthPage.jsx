@@ -17,9 +17,9 @@ import { InputField } from '../../components/ui/FormFields';
 import { EASE_PREMIUM } from '../../components/ui/MotionPrimitives';
 
 const ROLES = [
-  { key: 'STUDENT', label: 'Student', icon: GraduationCap, activeBg: 'bg-[#EAF3FF] border-[#3b82f6] text-[#123B45]' },
-  { key: 'COLLEGE', label: 'College / TPO', icon: Building2, activeBg: 'bg-[#E6F7F2] border-[#19A987] text-[#0F766E]' },
-  { key: 'INDUSTRY', label: 'Industry / HR', icon: Briefcase, activeBg: 'bg-[#FCE7F3] border-[#db2777] text-[#9D174D]' },
+  { key: 'STUDENT', label: 'Student', icon: GraduationCap, activeBg: 'bg-[#F7F5EF] border-[#C6A96B] text-[#183B35]' },
+  { key: 'COLLEGE', label: 'College / TPO', icon: Building2, activeBg: 'bg-[#EEF2EF] border-[#183B35] text-[#183B35]' },
+  { key: 'INDUSTRY', label: 'Industry / HR', icon: Briefcase, activeBg: 'bg-[#F4EFE4] border-[#C6A96B] text-[#8A6F36]' },
 ];
 
 function homePathForRole(role) {

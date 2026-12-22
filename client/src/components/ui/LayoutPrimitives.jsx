@@ -1,7 +1,7 @@
 import React from 'react';
 
 export function Container({ children, className = '' }) {
-  return <div className={`mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-10 ${className}`}>{children}</div>;
+  return <div className={`mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10 ${className}`}>{children}</div>;
 }
 
 export function SectionHeader({
@@ -10,6 +10,7 @@ export function SectionHeader({
   description,
   align = 'left',
   className = '',
+  indexLabel,
   tone = 'light',
 }) {
   const isCentered = align === 'center';
@@ -19,26 +20,26 @@ export function SectionHeader({
     <div className={`${isCentered ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'} ${className}`}>
       {eyebrow && (
         <p
-          className={`mb-3.5 inline-flex items-center gap-3 text-[0.7rem] font-semibold uppercase tracking-[0.16em] ${
+          className={`font-mono-spec mb-3.5 inline-flex items-center gap-2.5 ${
             isDark ? 'text-[#DFCAA0]' : 'text-[#8A6F36]'
           } ${isCentered ? 'justify-center' : ''}`}
         >
-          <span className="h-[1px] w-7 bg-[#C6A96B]" aria-hidden="true" />
-          {eyebrow}
-          {isCentered && <span className="h-[1px] w-7 bg-[#C6A96B]" aria-hidden="true" />}
+          {indexLabel && <span className="text-[#C6A96B]">[{indexLabel}]</span>}
+          <span className="h-[1px] w-6 bg-[#C6A96B]" aria-hidden="true" />
+          <span>{eyebrow}</span>
         </p>
       )}
       <h2
-        className={`text-section ${
-          isDark ? 'text-[#FAF8F2]' : 'text-[#263F35]'
+        className={`text-section font-medium ${
+          isDark ? 'text-[#F7F5EF]' : 'text-[#252925]'
         } text-balance`}
       >
         {title}
       </h2>
       {description && (
         <p
-          className={`mt-4 text-[0.98rem] leading-[1.72] text-pretty ${
-            isDark ? 'text-[#D6D3CB]' : 'text-[#666661]'
+          className={`mt-4 text-[0.96rem] leading-[1.68] text-pretty ${
+            isDark ? 'text-[#D6D3CB]' : 'text-[#636762]'
           } ${isCentered ? 'mx-auto max-w-[58ch]' : 'max-w-[58ch]'}`}
         >
           {description}

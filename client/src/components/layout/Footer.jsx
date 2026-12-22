@@ -38,10 +38,22 @@ export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-[#EAE8E2] bg-[#FAF8F2]">
+    <footer className="relative border-t border-[#E5E1D8] bg-[#F7F5EF]">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-5 top-4 font-mono text-[0.75rem] text-[#C6A96B]"
+      >
+        +
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-5 top-4 font-mono text-[0.75rem] text-[#C6A96B]"
+      >
+        +
+      </span>
+
       <Container className="py-16 lg:py-20">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-12">
-          {/* Brand Column */}
           <div className="lg:col-span-5">
             <Link to="/" className="inline-flex" aria-label={`${BRAND.name} — Home`}>
               <img
@@ -53,28 +65,23 @@ export function Footer() {
               />
             </Link>
             <div className="mt-5 h-[1px] w-12 bg-[#C6A96B]" aria-hidden="true" />
-            <p className="mt-5 max-w-sm text-[0.9rem] leading-[1.72] text-[#666661]">
+            <p className="mt-5 max-w-sm text-[0.9rem] leading-[1.7] text-[#636762]">
               Structured training, placement coordination, and industry connect for students,
               educational institutions, and corporate HR teams.
             </p>
-            <p className="mt-4 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[#8A6F36]">
-              {BRAND.tagline}
-            </p>
+            <p className="font-mono-spec mt-4 text-[#8A6F36]">{BRAND.tagline}</p>
           </div>
 
-          {/* Navigation Columns */}
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-1 lg:col-span-7">
             {FOOTER_COLUMNS.map((col) => (
               <div key={col.heading}>
-                <h3 className="font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-[#263F35]">
-                  {col.heading}
-                </h3>
+                <h3 className="font-mono-spec text-[#183B35]">{col.heading}</h3>
                 <ul className="mt-5 space-y-3">
                   {col.links.map((link) => (
                     <li key={link.label}>
                       <Link
                         to={link.to}
-                        className="text-[0.875rem] text-[#666661] transition-colors hover:text-[#263F35]"
+                        className="text-[0.875rem] text-[#636762] transition-colors hover:text-[#183B35]"
                       >
                         {link.label}
                       </Link>
@@ -86,21 +93,20 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom Legal Bar */}
-        <div className="mt-14 flex flex-col gap-3 border-t border-[#EAE8E2] pt-7 text-[0.78rem] text-[#666661] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-3 border-t border-[#E5E1D8] pt-7 text-[0.78rem] text-[#636762] sm:flex-row sm:items-center sm:justify-between">
           <p>
             &copy; {year} {BRAND.name}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link
               to="/enquire"
-              className="font-medium text-[#263F35] underline-offset-4 hover:text-[#8A6F36] hover:underline"
+              className="font-medium text-[#183B35] underline-offset-4 hover:text-[#8A6F36] hover:underline"
             >
               Start an Enquiry
             </Link>
             <Link
               to="/admin/login"
-              className="font-medium text-[#666661] underline-offset-4 hover:text-[#263F35] hover:underline"
+              className="font-mono-spec text-[#636762] underline-offset-4 hover:text-[#183B35] hover:underline"
             >
               Founder Portal
             </Link>

@@ -29,7 +29,7 @@ export function DataTable({
         <span className="flex h-11 w-11 items-center justify-center rounded-[3px] border border-[#EAE8E2] bg-[#FAF8F2] text-[#8A6F36]">
           <Inbox className="h-5 w-5" aria-hidden="true" />
         </span>
-        <p className="mt-3.5 font-display text-[1.15rem] font-semibold text-[#263F35]">{emptyTitle}</p>
+        <p className="mt-3.5 font-display text-[1.08rem] font-semibold text-[#183B35]">{emptyTitle}</p>
         <p className="mt-1 max-w-sm text-[0.84rem] text-[#666661]">{emptyDescription}</p>
       </div>
     );
