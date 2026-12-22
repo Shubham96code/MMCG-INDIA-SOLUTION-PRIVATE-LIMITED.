@@ -210,30 +210,30 @@ export function AdminPaymentsPage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-[16px] border border-[#183B35] bg-[#183B35] p-5 text-white">
-          <p className="text-[0.74rem] font-semibold uppercase tracking-[0.06em] text-[#C6A96B]">Total Collected</p>
-          <p className="tabular-nums mt-2 font-display text-[1.75rem] font-bold">{formatInr(stats.collectedRevenue)}</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="min-w-0 rounded-[16px] border border-[#183B35] bg-[#183B35] p-4 text-white">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#C6A96B]">Total Collected</p>
+          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight break-words">{formatInr(stats.collectedRevenue)}</p>
           <p className="mt-1 text-[0.72rem] text-white/75">Net: {formatInr(stats.netCollectedRevenue)}</p>
         </div>
-        <div className="rounded-[16px] border border-[#C6E2DA] bg-[#E6F4F0]/65 p-5">
-          <p className="text-[0.74rem] font-semibold uppercase tracking-[0.06em] text-[#183B35]">Successful</p>
-          <p className="tabular-nums mt-2 font-display text-[1.75rem] font-bold text-[#183B35]">{stats.successfulCount ?? 0}</p>
+        <div className="min-w-0 rounded-[16px] border border-[#C6E2DA] bg-[#E6F4F0]/65 p-4">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#183B35]">Successful</p>
+          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight text-[#183B35]">{stats.successfulCount ?? 0}</p>
         </div>
-        <div className="rounded-[16px] border border-[#E4D3AA] bg-[#F6F0E2]/70 p-5">
-          <p className="text-[0.74rem] font-semibold uppercase tracking-[0.06em] text-[#7C6330]">Pending Invoices</p>
-          <p className="tabular-nums mt-2 font-display text-[1.75rem] font-bold text-[#183B35]">{formatInr(stats.pendingInvoicesAmount)}</p>
+        <div className="min-w-0 rounded-[16px] border border-[#E4D3AA] bg-[#F6F0E2]/70 p-4">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#7C6330]">Pending Invoices</p>
+          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight break-words text-[#183B35]">{formatInr(stats.pendingInvoicesAmount)}</p>
           <p className="mt-1 text-[0.72rem] text-[#5D645F]">{stats.pendingInvoicesCount ?? 0} unpaid/partial</p>
         </div>
-        <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-5">
-          <p className="text-[0.74rem] font-semibold uppercase tracking-[0.06em] text-[#5D645F]">Failed / Cancelled</p>
-          <p className="tabular-nums mt-2 font-display text-[1.75rem] font-bold text-[#183B35]">
+        <div className="min-w-0 rounded-[16px] border border-[#E5E1D8] bg-white p-4">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#5D645F]">Failed / Cancelled</p>
+          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight text-[#183B35]">
             {(stats.failedCount ?? 0) + (stats.cancelledCount ?? 0)}
           </p>
         </div>
-        <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-5">
-          <p className="text-[0.74rem] font-semibold uppercase tracking-[0.06em] text-[#8B2E4D]">Refunds</p>
-          <p className="tabular-nums mt-2 font-display text-[1.75rem] font-bold text-[#183B35]">{formatInr(stats.totalRefunded)}</p>
+        <div className="min-w-0 rounded-[16px] border border-[#E5E1D8] bg-white p-4">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-[#8B2E4D]">Refunds</p>
+          <p className="tabular-nums mt-2 font-display text-[1.4rem] font-bold leading-tight break-words text-[#183B35]">{formatInr(stats.totalRefunded)}</p>
           <p className="mt-1 text-[0.72rem] text-[#7C6330]">{stats.refundRequestsCount ?? 0} pending request(s)</p>
         </div>
       </div>

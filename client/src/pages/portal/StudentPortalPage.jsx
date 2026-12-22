@@ -1789,7 +1789,9 @@ export function StudentPortalPage() {
         }}
         onCancel={() => {
           setCheckoutOrder(null);
-          notify('Checkout cancelled. No charge was recorded and no enrollment occurred.');
+          setError('');
+          setToast('Checkout cancelled. No charge was recorded and no enrollment occurred.');
+          window.setTimeout(() => setToast(''), 5500);
         }}
       />
 
