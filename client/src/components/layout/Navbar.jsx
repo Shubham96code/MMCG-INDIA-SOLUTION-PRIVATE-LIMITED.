@@ -17,7 +17,7 @@ export function Navbar() {
   }, [location.pathname]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 14);
+    const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -38,18 +38,18 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+      className={`sticky top-0 z-40 w-full border-b transition-all duration-200 ${
         scrolled
-          ? 'border-b border-white/[0.08] bg-[#101321]/82 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.32)]'
-          : 'border-b border-white/[0.05] bg-[#101321]/55 backdrop-blur-md'
+          ? 'border-[#E8EDF2] bg-white/95 backdrop-blur-md shadow-[0_1px_12px_rgba(18,59,69,0.05)]'
+          : 'border-[#E8EDF2] bg-white'
       }`}
     >
       <Container>
-        <div className="flex h-[76px] items-center justify-between gap-4">
-          {/* Official unmodified MMCG horizontal logo lockup on crisp Warm White pill */}
+        <div className="flex h-[74px] items-center justify-between gap-4">
+          {/* Official unmodified MMCG horizontal logo lockup */}
           <Link
             to="/"
-            className="mmcg-logo-pill flex shrink-0 items-center rounded-full px-3 py-1.5 transition-transform duration-200 hover:scale-[1.01] focus-visible:outline-offset-4"
+            className="flex shrink-0 items-center rounded-md py-1 focus-visible:outline-offset-4"
             aria-label={`${BRAND.name} — Home`}
           >
             <img
@@ -57,42 +57,39 @@ export function Navbar() {
               alt="MMCG India Solution Private Limited — Placement • Training • Industry Connect"
               width="1497"
               height="331"
-              className="h-7 w-auto object-contain sm:h-[30px] aspect-[1497/331]"
+              className="h-8 w-auto object-contain sm:h-9 aspect-[1497/331]"
             />
           </Link>
 
-          {/* PeachWeb-inspired Floating Glass Navigation Pill */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center gap-0.5 rounded-full border border-white/10 bg-[#151B2E]/75 px-2 py-1.5 backdrop-blur-xl lg:flex"
-          >
+          {/* Desktop Navigation */}
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
             {NAV_LINKS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `relative rounded-full px-3 py-1.5 text-[0.83rem] font-medium transition-colors ${
-                    isActive ? 'text-[#091916]' : 'text-[#CBD5E1] hover:text-[#F5F4EF]'
+                  `relative rounded-lg px-3 py-2 text-[0.875rem] font-medium transition-colors ${
+                    isActive ? 'text-[#123B45]' : 'text-[#64748b] hover:text-[#123B45] hover:bg-[#F7FAFC]'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
+                    {item.label}
                     {isActive && (
                       <motion.span
                         layoutId="mmcg-nav-active"
                         transition={{ duration: 0.25, ease: EASE_PREMIUM }}
-                        className="absolute inset-0 rounded-full bg-[#9DE8C8]"
+                        className="absolute inset-x-3 bottom-0.5 h-[2px] rounded-full bg-[#19A987]"
                       />
                     )}
-                    <span className="relative z-10">{item.label}</span>
                   </>
                 )}
               </NavLink>
             ))}
           </nav>
 
-          {/* Desktop Action Pills */}
+          {/* Desktop CTA */}
           <div className="hidden shrink-0 items-center gap-2 lg:flex">
             <Button as={Link} to="/portal/login" variant="secondary" size="sm">
               Portal Login
@@ -109,14 +106,14 @@ export function Navbar() {
             aria-expanded={mobileOpen}
             aria-controls="mmcg-mobile-nav"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-[#151B2E]/85 text-[#F5F4EF] transition-colors hover:border-[#9DE8C8]/40 lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border border-[#E8EDF2] bg-white text-[#123B45] transition-colors hover:bg-[#F7FAFC] lg:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </Container>
 
-      {/* Mobile Dark Glass Drawer */}
+      {/* Mobile Navigation Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <div id="mmcg-mobile-nav" className="lg:hidden">
@@ -126,7 +123,7 @@ export function Navbar() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-x-0 bottom-0 top-[76px] z-30 bg-black/60 backdrop-blur-sm"
+              className="fixed inset-x-0 bottom-0 top-[74px] z-30 bg-[#123B45]/15 backdrop-blur-[1px]"
             />
             <motion.nav
               aria-label="Mobile navigation"
@@ -134,15 +131,15 @@ export function Navbar() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.24, ease: EASE_PREMIUM }}
-              className="fixed inset-x-0 top-[76px] z-40 max-h-[calc(100dvh-76px)] overflow-y-auto border-b border-white/10 bg-[#101321]/95 px-5 pb-7 pt-4 backdrop-blur-xl shadow-[0_18px_48px_rgba(0,0,0,0.5)]"
+              className="fixed inset-x-0 top-[74px] z-40 max-h-[calc(100dvh-74px)] overflow-y-auto border-b border-[#E8EDF2] bg-white px-5 pb-7 pt-4 shadow-[0_18px_40px_rgba(18,59,69,0.1)]"
             >
-              <div className="flex flex-col divide-y divide-white/[0.08]">
+              <div className="flex flex-col divide-y divide-[#F1F5F9]">
                 <NavLink
                   to="/"
                   end
                   className={({ isActive }) =>
                     `flex min-h-[48px] items-center justify-between text-[0.95rem] font-medium ${
-                      isActive ? 'text-[#9DE8C8]' : 'text-[#F5F4EF]'
+                      isActive ? 'text-[#19A987]' : 'text-[#293638]'
                     }`
                   }
                 >
@@ -155,7 +152,7 @@ export function Navbar() {
                     to={item.to}
                     className={({ isActive }) =>
                       `flex min-h-[48px] items-center justify-between text-[0.95rem] font-medium ${
-                        isActive ? 'text-[#9DE8C8]' : 'text-[#F5F4EF]'
+                        isActive ? 'text-[#19A987]' : 'text-[#293638]'
                       }`
                     }
                   >
@@ -175,7 +172,7 @@ export function Navbar() {
               </div>
               <Link
                 to="/admin/login"
-                className="mt-3 block text-center text-[0.8rem] font-medium text-[#98A6B8] hover:text-[#9DE8C8]"
+                className="mt-3 block text-center text-[0.8rem] font-medium text-[#718096] hover:text-[#123B45]"
               >
                 Founder Admin CRM
               </Link>

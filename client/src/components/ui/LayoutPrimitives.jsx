@@ -14,15 +14,13 @@ export function SectionHeader({
 }) {
   const isCentered = align === 'center';
   const dotColor =
-    accent === 'lavender' || accent === 'pink' || accent === 'blue'
-      ? 'bg-[#A99BFF] shadow-[0_0_10px_rgba(169,155,255,0.8)]'
-      : 'bg-[#19A987] shadow-[0_0_10px_rgba(25,169,135,0.85)]';
+    accent === 'blue' ? 'bg-[#3b82f6]' : accent === 'pink' ? 'bg-[#db2777]' : 'bg-[#19A987]';
 
   return (
     <div className={`${isCentered ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'} ${className}`}>
       {eyebrow && (
         <p
-          className={`mb-3 inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-[#9DE8C8] ${
+          className={`mb-3 inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#0f766e] ${
             isCentered ? 'justify-center' : ''
           }`}
         >
@@ -30,13 +28,9 @@ export function SectionHeader({
           {eyebrow}
         </p>
       )}
-      <h2 className="text-section font-semibold text-[#F5F4EF] text-balance">{title}</h2>
+      <h2 className="text-section font-semibold text-[#123B45] text-balance">{title}</h2>
       {description && (
-        <p
-          className={`mt-4 text-[1rem] leading-[1.68] text-[#98A6B8] text-pretty ${
-            isCentered ? 'mx-auto max-w-[60ch]' : 'max-w-[62ch]'
-          }`}
-        >
+        <p className={`mt-4 text-[1rem] leading-[1.65] text-[#718096] text-pretty ${isCentered ? 'mx-auto max-w-[60ch]' : 'max-w-[62ch]'}`}>
           {description}
         </p>
       )}

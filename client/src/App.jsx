@@ -36,7 +36,7 @@ const IndustryPortalPage = lazy(() => import('./pages/portal/IndustryPortalPage'
 
 function RouteLoader() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#101321] p-8">
+    <div className="flex min-h-dvh items-center justify-center bg-[#F7FAFC] p-8">
       <div className="w-full max-w-md space-y-3">
         <SkeletonBlock className="h-8 w-1/2" />
         <SkeletonBlock className="h-28 w-full rounded-2xl" />

@@ -97,23 +97,15 @@ export function PortalAuthPage({ mode = 'login' }) {
   };
 
   return (
-    <div className="mmcg-dark-scope relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#101321] px-5 py-12">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-[15%] h-[360px] w-[360px] rounded-full bg-[#19A987]/18 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[-60px] left-[12%] h-[320px] w-[320px] rounded-full bg-[#A99BFF]/14 blur-[120px]"
-      />
+    <div className="flex min-h-dvh items-center justify-center bg-[#F7FAFC] px-5 py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: EASE_PREMIUM }}
-        className="relative z-10 w-full max-w-[500px] rounded-[22px] border border-white/12 bg-[#151B2E]/90 p-7 backdrop-blur-xl shadow-[0_24px_64px_rgba(0,0,0,0.5)] sm:p-9"
+        className="w-full max-w-[500px] rounded-[18px] border border-[#E8EDF2] bg-white p-7 shadow-[0_1px_2px_rgba(18,59,69,0.04),0_16px_40px_rgba(18,59,69,0.06)] sm:p-9"
       >
         <div className="text-center">
-          <Link to="/" className="mmcg-logo-pill inline-flex justify-center rounded-full px-4 py-2" aria-label="Return to MMCG Home">
+          <Link to="/" className="inline-flex justify-center" aria-label="Return to MMCG Home">
             <img
               src={BRAND.logoHorizontal}
               alt="MMCG India Solution Private Limited"

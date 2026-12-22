@@ -34,7 +34,7 @@ const CAT_BADGE = {
   GENERAL: 'neutral',
 };
 
-const DONUT_COLORS = ['#19A987', '#9DE8C8', '#A99BFF', '#4CC3A4'];
+const DONUT_COLORS = ['#19A987', '#123B45', '#db2777', '#60a5fa'];
 
 export function AdminDashboardPage() {
   const [data, setData] = useState(null);
@@ -207,7 +207,7 @@ export function AdminDashboardPage() {
             </div>
             <div className="flex items-center gap-4 text-[0.76rem] font-medium text-[#718096]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#9DE8C8]" /> Total
+                <span className="h-2 w-2 rounded-full bg-[#123B45]" /> Total
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-[#19A987]" /> Converted
@@ -219,34 +219,34 @@ export function AdminDashboardPage() {
               <AreaChart data={trendData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
                 <defs>
                   <linearGradient id="mmcgTotalFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#9DE8C8" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#9DE8C8" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#EAF3FF" stopOpacity={0.9} />
+                    <stop offset="95%" stopColor="#EAF3FF" stopOpacity={0.1} />
                   </linearGradient>
                   <linearGradient id="mmcgConvFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#19A987" stopOpacity={0.38} />
-                    <stop offset="95%" stopColor="#19A987" stopOpacity={0.04} />
+                    <stop offset="5%" stopColor="#19A987" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#19A987" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(245,244,239,0.08)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: '#98A6B8', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: '#98A6B8', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8EDF2" vertical={false} />
+                <XAxis dataKey="label" tick={{ fill: '#718096', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fill: '#718096', fontSize: 12 }} axisLine={false} tickLine={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#151B2E',
-                    border: '1px solid rgba(245,244,239,0.14)',
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #E8EDF2',
                     borderRadius: '10px',
                     fontSize: '12px',
-                    color: '#F5F4EF',
+                    color: '#123B45',
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="total"
                   name="Enquiries"
-                  stroke="#9DE8C8"
+                  stroke="#123B45"
                   strokeWidth={2.2}
                   fill="url(#mmcgTotalFill)"
-                  dot={{ r: 3, strokeWidth: 2, fill: '#101321' }}
+                  dot={{ r: 3, strokeWidth: 2, fill: '#FFFFFF' }}
                   activeDot={{ r: 5 }}
                   animationDuration={420}
                 />
@@ -257,7 +257,7 @@ export function AdminDashboardPage() {
                   stroke="#19A987"
                   strokeWidth={2.2}
                   fill="url(#mmcgConvFill)"
-                  dot={{ r: 3, strokeWidth: 2, fill: '#101321' }}
+                  dot={{ r: 3, strokeWidth: 2, fill: '#FFFFFF' }}
                   activeDot={{ r: 5 }}
                   animationDuration={420}
                 />
@@ -296,15 +296,7 @@ export function AdminDashboardPage() {
                         <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#151B2E',
-                        border: '1px solid rgba(245,244,239,0.14)',
-                        borderRadius: '10px',
-                        fontSize: '12px',
-                        color: '#F5F4EF',
-                      }}
-                    />
+                    <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">

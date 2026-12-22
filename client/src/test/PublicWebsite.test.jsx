@@ -34,7 +34,7 @@ describe('MMCG Public Website', () => {
     ).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: /Explore Our Services/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Connect With Us/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /Connect With Us/i })).toBeInTheDocument();
 
     // Unmodified official logo images in navbar and footer
     const logoImgs = screen.getAllByRole('img', { name: /MMCG India Solution Private Limited/i });
