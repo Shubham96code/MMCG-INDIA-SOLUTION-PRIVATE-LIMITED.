@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Loader2, Search, ExternalLink } from 'lucide-react';
+import { Plus, Loader2, Search, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import {
   listAdminJobs,
   createAdminJob,
+  updateAdminJob,
+  deleteAdminJob,
   listAdminApplications,
   updateAdminApplicationStatus,
 } from '../../services/adminService';
@@ -20,6 +22,7 @@ export function AdminPlacementsPage() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingJobId, setEditingJobId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [candidateSearch, setCandidateSearch] = useState('');
@@ -58,15 +61,39 @@ export function AdminPlacementsPage() {
     setError('');
     setSaving(true);
     try {
-      await createAdminJob({ ...form });
+      if (editingJobId) {
+        await updateAdminJob(editingJobId, { ...form });
+      } else {
+        await createAdminJob({ ...form });
+      }
       setModalOpen(false);
+      setEditingJobId(null);
       setForm({ title: '', companyName: '', type: 'FULL_TIME', location: '', mode: 'On-site', stipendOrCtc: '', description: '' });
       await load();
     } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to post opportunity.');
+      setError(err?.response?.data?.message || 'Unable to save opportunity.');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleEditJob = (job) => {
+    setEditingJobId(job._id);
+    setForm({
+      title: job.title || '',
+      companyName: job.companyName || '',
+      type: job.type || 'FULL_TIME',
+      location: job.location || '',
+      mode: job.mode || 'On-site',
+      stipendOrCtc: job.stipendOrCtc || '',
+      description: job.description || '',
+    });
+    setModalOpen(true);
+  };
+
+  const handleDeleteJob = async (jobId) => {
+    await deleteAdminJob(jobId);
+    await load();
   };
 
   const handleStageChange = async (appId, status) => {
@@ -131,16 +158,36 @@ export function AdminPlacementsPage() {
             rows={jobs}
             rowKey={(j) => j._id}
             emptyTitle="No job or internship mandates yet"
-            columns={[{ label: 'Role / Company' }, { label: 'Type' }, { label: 'Location' }, { label: 'Status' }]}
+            columns={[{ label: 'Role / Company' }, { label: 'Type' }, { label: 'Location' }, { label: 'Status' }, { label: 'Actions', className: 'text-right' }]}
             renderRow={(j) => (
-              <tr key={j._id} className="hover:bg-[#F7FAFC]/70">
+              <tr key={j._id} className="hover:bg-[#F7F5EF]/70">
                 <td className="px-4 py-3.5">
-                  <p className="font-semibold text-[#123B45]">{j.title}</p>
-                  <p className="text-[0.78rem] text-[#718096]">{j.companyName}</p>
+                  <p className="font-semibold text-[#183B35]">{j.title}</p>
+                  <p className="text-[0.78rem] text-[#5D645F]">{j.companyName}</p>
                 </td>
-                <td className="px-4 py-3.5"><Badge tone={j.type === 'INTERNSHIP' ? 'blue' : 'pink'}>{j.type}</Badge></td>
-                <td className="px-4 py-3.5 text-[#293638]">{j.location || j.mode}</td>
+                <td className="px-4 py-3.5"><Badge tone={j.type === 'INTERNSHIP' ? 'ivory' : 'gold'}>{j.type}</Badge></td>
+                <td className="px-4 py-3.5 text-[#252925]">{j.location || j.mode}</td>
                 <td className="px-4 py-3.5"><Badge tone={j.status === 'OPEN' ? 'emerald' : 'neutral'}>{j.status}</Badge></td>
+                <td className="px-4 py-3.5 text-right">
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${j.title}`}
+                      onClick={() => handleEditJob(j)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E1D8] text-[#183B35] hover:bg-[#F7F5EF]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${j.title}`}
+                      onClick={() => handleDeleteJob(j._id)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E1D8] text-[#5D645F] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </td>
               </tr>
             )}
           />

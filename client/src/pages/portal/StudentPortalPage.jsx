@@ -20,7 +20,10 @@ import {
   X,
   ArrowRight,
   CheckCheck,
+  Award,
+  Printer,
 } from 'lucide-react';
+import { Modal } from '../../components/ui/Modal';
 import { usePortalAuth } from '../../context/PortalAuthContext';
 import {
   getStudentOverview,
@@ -109,14 +112,21 @@ export function StudentPortalPage() {
     message: '',
   });
 
-  // Profile & Resume + Skills editor
+  // Profile & Resume + Academic Info + Skills editor
   const [profileForm, setProfileForm] = useState({
     fullName: user?.fullName || '',
     phone: user?.phone || '',
     organizationName: user?.organizationName || '',
     qualification: user?.qualification || '',
     resumeUrl: user?.resumeUrl || '',
+    academicInfo: {
+      degree: user?.academicInfo?.degree || '',
+      branch: user?.academicInfo?.branch || '',
+      graduationYear: user?.academicInfo?.graduationYear || '',
+      cgpaOrPercentage: user?.academicInfo?.cgpaOrPercentage || '',
+    },
   });
+  const [selectedCert, setSelectedCert] = useState(null);
   const [skills, setSkills] = useState(() => (Array.isArray(user?.skills) ? user.skills : []));
   const [skillDraft, setSkillDraft] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -162,6 +172,12 @@ export function StudentPortalPage() {
         organizationName: user.organizationName || '',
         qualification: user.qualification || '',
         resumeUrl: user.resumeUrl || '',
+        academicInfo: {
+          degree: user.academicInfo?.degree || '',
+          branch: user.academicInfo?.branch || '',
+          graduationYear: user.academicInfo?.graduationYear || '',
+          cgpaOrPercentage: user.academicInfo?.cgpaOrPercentage || '',
+        },
       });
       if (Array.isArray(user.skills)) {
         setSkills(user.skills);
@@ -425,9 +441,33 @@ export function StudentPortalPage() {
     return matchesType && matchesSearch;
   });
 
+  // Earned certificates: admin-issued + courses completed at 100%
+  const earnedCertificates = useMemo(() => {
+    const issued = Array.isArray(user?.certificates) ? user.certificates : [];
+    const completed = registrations
+      .map((r) => {
+        const totalMods = (r.course?.modules || []).length || 1;
+        const done = (progressMap[r._id] || r.completedModules || []).length;
+        if (totalMods > 0 && done >= totalMods) {
+          return {
+            _id: `prog-${r._id}`,
+            title: r.course?.title || 'Training Program',
+            certificateCode: r.referenceId || `MMCG-COMP-${String(r._id).slice(-4).toUpperCase()}`,
+            issuedAt: r.updatedAt || r.createdAt || new Date().toISOString(),
+            issuedByName: 'MMCG Training Track (100% Modules Completed)',
+            kind: 'COMPLETED',
+          };
+        }
+        return null;
+      })
+      .filter(Boolean);
+    return [...issued.map((c) => ({ ...c, kind: 'ISSUED' })), ...completed];
+  }, [user, registrations, progressMap]);
+
   const tabs = [
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
     { key: 'courses', label: 'Training & Progress', icon: BookOpen },
+    { key: 'certificates', label: 'Certificates', icon: Award, badge: earnedCertificates.length },
     { key: 'jobs', label: 'Jobs & Applications', icon: Briefcase },
     { key: 'interviews', label: 'Interviews', icon: CalendarClock, badge: interviews.length },
     { key: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
@@ -1338,6 +1378,50 @@ export function StudentPortalPage() {
               />
             </div>
 
+            <div className="rounded-[12px] border border-[#E5E1D8] bg-[#F7F5EF]/60 p-4">
+              <p className="text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-[#7C6330]">
+                Academic Information
+              </p>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <InputField
+                  id="sp-degree"
+                  label="Degree"
+                  placeholder="e.g., B.Tech / BCA / MBA"
+                  value={profileForm.academicInfo.degree}
+                  onChange={(e) =>
+                    setProfileForm((p) => ({ ...p, academicInfo: { ...p.academicInfo, degree: e.target.value } }))
+                  }
+                />
+                <InputField
+                  id="sp-branch"
+                  label="Branch / Specialization"
+                  placeholder="e.g., Computer Science"
+                  value={profileForm.academicInfo.branch}
+                  onChange={(e) =>
+                    setProfileForm((p) => ({ ...p, academicInfo: { ...p.academicInfo, branch: e.target.value } }))
+                  }
+                />
+                <InputField
+                  id="sp-gradyear"
+                  label="Graduation Year"
+                  placeholder="e.g., 2026"
+                  value={profileForm.academicInfo.graduationYear}
+                  onChange={(e) =>
+                    setProfileForm((p) => ({ ...p, academicInfo: { ...p.academicInfo, graduationYear: e.target.value } }))
+                  }
+                />
+                <InputField
+                  id="sp-cgpa"
+                  label="CGPA / Percentage"
+                  placeholder="e.g., 8.2 CGPA or 78%"
+                  value={profileForm.academicInfo.cgpaOrPercentage}
+                  onChange={(e) =>
+                    setProfileForm((p) => ({ ...p, academicInfo: { ...p.academicInfo, cgpaOrPercentage: e.target.value } }))
+                  }
+                />
+              </div>
+            </div>
+
             {/* Skills Tag Editor */}
             <div>
               <label
@@ -1487,6 +1571,115 @@ export function StudentPortalPage() {
           </div>
         </div>
       )}
+
+      {/* CERTIFICATES TAB */}
+      {tab === 'certificates' && (
+        <div className="space-y-5">
+          <div className="rounded-[16px] border border-[#E5E1D8] bg-[#F7F5EF]/70 p-5">
+            <h2 className="text-[1.08rem] font-semibold text-[#183B35]">
+              Training &amp; Completion Certificates
+            </h2>
+            <p className="mt-1 text-[0.84rem] text-[#5D645F]">
+              Certificates issued by MMCG co-founders or unlocked upon completing 100% of modules
+              inside an enrolled training program appear here.
+            </p>
+          </div>
+
+          {earnedCertificates.length === 0 ? (
+            <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-10 text-center">
+              <Award className="mx-auto h-10 w-10 text-[#C6A96B]" aria-hidden="true" />
+              <p className="mt-3 text-[1rem] font-semibold text-[#183B35]">
+                No certificates earned yet
+              </p>
+              <p className="mx-auto mt-1 max-w-md text-[0.86rem] text-[#5D645F]">
+                Complete all modules in an enrolled course under Training &amp; Progress, or wait for
+                leadership issuance after batch assessment.
+              </p>
+              <Button className="mt-5" variant="secondary" onClick={() => setTab('courses')}>
+                Go to Training &amp; Progress
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {earnedCertificates.map((cert) => (
+                <div
+                  key={cert._id}
+                  className="flex flex-col justify-between rounded-[16px] border border-[#E4D3AA] bg-white p-6 shadow-[0_1px_2px_rgba(24,59,53,0.04)]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone={cert.kind === 'ISSUED' ? 'emerald' : 'gold'}>
+                        {cert.kind === 'ISSUED' ? 'Verified Issued' : 'Track Completed'}
+                      </Badge>
+                      <span className="tabular-nums text-[0.72rem] font-semibold text-[#7C6330]">
+                        {cert.certificateCode}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-[1.15rem] font-semibold text-[#183B35]">
+                      {cert.title}
+                    </h3>
+                    <p className="mt-1 text-[0.82rem] text-[#5D645F]">
+                      Awarded to <span className="font-semibold text-[#183B35]">{user?.fullName}</span>
+                    </p>
+                    <p className="mt-1 text-[0.78rem] text-[#5D645F]">
+                      Issued by {cert.issuedByName} &middot;{' '}
+                      {new Date(cert.issuedAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="mt-5">
+                    <Button variant="primary" size="sm" onClick={() => setSelectedCert(cert)}>
+                      <Award className="h-4 w-4" aria-hidden="true" />
+                      Preview / Print Certificate
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <Modal
+        open={Boolean(selectedCert)}
+        onClose={() => setSelectedCert(null)}
+        title="MMCG Completion Certificate"
+        maxWidth="max-w-2xl"
+      >
+        {selectedCert && (
+          <div className="space-y-4">
+            <div className="rounded-[14px] border-2 border-[#C6A96B] bg-[#F7F5EF] p-8 text-center">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-[#7C6330]">
+                MMCG India Solution Private Limited
+              </p>
+              <h3 className="mt-3 font-display text-[1.7rem] font-bold text-[#183B35]">
+                Certificate of Completion
+              </h3>
+              <p className="mt-4 text-[0.88rem] text-[#5D645F]">This certifies that</p>
+              <p className="mt-1 font-display text-[1.5rem] font-semibold text-[#183B35]">
+                {user?.fullName}
+              </p>
+              <p className="mt-3 text-[0.88rem] text-[#5D645F]">
+                has successfully completed the program
+              </p>
+              <p className="mt-1 text-[1.15rem] font-semibold text-[#183B35]">
+                {selectedCert.title}
+              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E1D8] pt-4 text-[0.78rem] text-[#5D645F]">
+                <span>Code: <strong className="text-[#183B35]">{selectedCert.certificateCode}</strong></span>
+                <span>Issued: <strong className="text-[#183B35]">{new Date(selectedCert.issuedAt).toLocaleDateString()}</strong></span>
+                <span>Issuer: <strong className="text-[#183B35]">{selectedCert.issuedByName}</strong></span>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setSelectedCert(null)}>Close</Button>
+              <Button onClick={() => window.print()}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                Print / Save PDF
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </PortalLayout>
   );
 }

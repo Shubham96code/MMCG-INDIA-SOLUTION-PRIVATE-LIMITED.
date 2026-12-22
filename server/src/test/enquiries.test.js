@@ -102,4 +102,26 @@ describe('Public Enquiries & Resilient 4-Founder Notifications', () => {
     expect(saved.emailDelivery.foundersError).toMatch(/SMTP connection refused/i);
     expect(saved.emailDelivery.confirmationError).toMatch(/SMTP connection refused/i);
   });
+
+  it('saves dedicated TRAINING requirement enquiry with batch metadata', async () => {
+    const res = await request(app).post('/api/v1/enquiries').send({
+      category: 'TRAINING',
+      organizationOrIndividual: 'Deccan Institute',
+      contactPerson: 'Prof. Verma',
+      email: 'trainingreq@deccan.edu',
+      mobile: '+919822334455',
+      audienceType: 'College Batch',
+      topicOrSkill: 'React & Full-Stack Readiness',
+      expectedBatchSize: '60',
+      preferredMode: 'Hybrid',
+      message: 'Need a 6-week placement readiness bootcamp for final-year students.',
+      privacyConsent: true,
+    });
+    expect(res.status).toBe(201);
+    const saved = await Enquiry.findOne({ referenceId: res.body.referenceId });
+    expect(saved).toBeTruthy();
+    expect(saved.category).toBe('TRAINING');
+    expect(saved.audienceType).toBe('College Batch');
+    expect(saved.topicOrSkill).toBe('React & Full-Stack Readiness');
+  });
 });

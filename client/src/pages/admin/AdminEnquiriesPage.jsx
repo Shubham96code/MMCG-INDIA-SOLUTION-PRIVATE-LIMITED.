@@ -9,6 +9,7 @@ import {
   updateEnquiryStatus,
   assignEnquiry,
   addEnquiryNote,
+  promoteEnquiryToDeal,
   exportEnquiriesCsv,
 } from '../../services/adminService';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -18,7 +19,7 @@ import { DataTable } from '../../components/ui/DataTable';
 import { EASE_PREMIUM } from '../../components/ui/MotionPrimitives';
 
 const STATUSES = ['NEW', 'ASSIGNED', 'CONTACTED', 'FOLLOW_UP', 'INTERESTED', 'CONVERTED', 'CLOSED'];
-const CATEGORIES = ['ALL', 'STUDENT', 'COLLEGE', 'CORPORATE', 'GENERAL'];
+const CATEGORIES = ['ALL', 'STUDENT', 'COLLEGE', 'CORPORATE', 'TRAINING', 'GENERAL'];
 
 const STATUS_BADGE = {
   NEW: 'blue',
@@ -31,16 +32,18 @@ const STATUS_BADGE = {
 };
 
 const CAT_BADGE = {
-  STUDENT: 'blue',
+  STUDENT: 'ivory',
   COLLEGE: 'emerald',
-  CORPORATE: 'pink',
+  CORPORATE: 'gold',
+  TRAINING: 'gold',
   GENERAL: 'neutral',
 };
 
 export function AdminEnquiriesPage() {
   const { admin } = useAdminAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const canAssign = ['SUPER_ADMIN', 'OPERATIONS_MANAGER'].includes(admin?.role);
+  // All 4 founders hold equal SUPER_ADMIN permissions
+  const canAssign = admin?.role === 'SUPER_ADMIN';
 
   const [category, setCategory] = useState('ALL');
   const [status, setStatus] = useState('ALL');
@@ -392,6 +395,23 @@ export function AdminEnquiriesPage() {
                     <p className="mt-1 leading-relaxed text-[#293638]">{selected.message}</p>
                   </div>
                 </div>
+
+                {/* Promote Enquiry into 9-Stage Business Workflow Deal */}
+                <Button
+                  variant="gold"
+                  size="sm"
+                  className="w-full"
+                  onClick={async () => {
+                    try {
+                      const deal = await promoteEnquiryToDeal(selected._id);
+                      showToast(`Promoted to workflow deal ${deal.referenceId}`);
+                    } catch {
+                      showToast('Unable to promote enquiry.');
+                    }
+                  }}
+                >
+                  Promote to 9-Stage Business Workflow Deal
+                </Button>
 
                 {/* Internal Founder Notes */}
                 <div>

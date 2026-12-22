@@ -5,37 +5,54 @@ import { Admin } from '../models/Admin.js';
 import { Course } from '../models/Course.js';
 import { TeamMember } from '../models/TeamMember.js';
 
+// All four founders hold identical SUPER_ADMIN permissions — zero hierarchy.
 const FOUNDER_SPECS = [
   {
     role: 'SUPER_ADMIN',
-    title: 'Founder & Super Admin',
-    nameEnv: 'SEED_SUPER_ADMIN_NAME',
-    emailEnv: 'SEED_SUPER_ADMIN_EMAIL',
-    passEnv: 'SEED_SUPER_ADMIN_PASSWORD',
+    title: 'Co-Founder & Super Admin',
+    defaultName: 'Founder 1',
+    nameEnv: 'SEED_FOUNDER_1_NAME',
+    legacyNameEnv: 'SEED_SUPER_ADMIN_NAME',
+    emailEnv: 'SEED_FOUNDER_1_EMAIL',
+    legacyEmailEnv: 'SEED_SUPER_ADMIN_EMAIL',
+    passEnv: 'SEED_FOUNDER_1_PASSWORD',
+    legacyPassEnv: 'SEED_SUPER_ADMIN_PASSWORD',
     fallbackEmail: 'founder@mmcg.local',
   },
   {
-    role: 'TRAINING_MANAGER',
-    title: 'Training Manager',
-    nameEnv: 'SEED_TRAINING_NAME',
-    emailEnv: 'SEED_TRAINING_EMAIL',
-    passEnv: 'SEED_TRAINING_PASSWORD',
+    role: 'SUPER_ADMIN',
+    title: 'Co-Founder & Super Admin',
+    defaultName: 'Founder 2',
+    nameEnv: 'SEED_FOUNDER_2_NAME',
+    legacyNameEnv: 'SEED_TRAINING_NAME',
+    emailEnv: 'SEED_FOUNDER_2_EMAIL',
+    legacyEmailEnv: 'SEED_TRAINING_EMAIL',
+    passEnv: 'SEED_FOUNDER_2_PASSWORD',
+    legacyPassEnv: 'SEED_TRAINING_PASSWORD',
     fallbackEmail: 'training@mmcg.local',
   },
   {
-    role: 'PLACEMENT_MANAGER',
-    title: 'Placement Manager',
-    nameEnv: 'SEED_PLACEMENT_NAME',
-    emailEnv: 'SEED_PLACEMENT_EMAIL',
-    passEnv: 'SEED_PLACEMENT_PASSWORD',
+    role: 'SUPER_ADMIN',
+    title: 'Co-Founder & Super Admin',
+    defaultName: 'Founder 3',
+    nameEnv: 'SEED_FOUNDER_3_NAME',
+    legacyNameEnv: 'SEED_PLACEMENT_NAME',
+    emailEnv: 'SEED_FOUNDER_3_EMAIL',
+    legacyEmailEnv: 'SEED_PLACEMENT_EMAIL',
+    passEnv: 'SEED_FOUNDER_3_PASSWORD',
+    legacyPassEnv: 'SEED_PLACEMENT_PASSWORD',
     fallbackEmail: 'placement@mmcg.local',
   },
   {
-    role: 'OPERATIONS_MANAGER',
-    title: 'Operations Manager',
-    nameEnv: 'SEED_OPERATIONS_NAME',
-    emailEnv: 'SEED_OPERATIONS_EMAIL',
-    passEnv: 'SEED_OPERATIONS_PASSWORD',
+    role: 'SUPER_ADMIN',
+    title: 'Co-Founder & Super Admin',
+    defaultName: 'Founder 4',
+    nameEnv: 'SEED_FOUNDER_4_NAME',
+    legacyNameEnv: 'SEED_OPERATIONS_NAME',
+    emailEnv: 'SEED_FOUNDER_4_EMAIL',
+    legacyEmailEnv: 'SEED_OPERATIONS_EMAIL',
+    passEnv: 'SEED_FOUNDER_4_PASSWORD',
+    legacyPassEnv: 'SEED_OPERATIONS_PASSWORD',
     fallbackEmail: 'operations@mmcg.local',
   },
 ];
@@ -109,63 +126,63 @@ const INITIAL_COURSES = [
 
 const INITIAL_TEAM = [
   {
-    name: 'Founder & Super Admin',
-    roleTitle: 'Founder & Super Admin',
-    initials: 'FA',
-    focus: 'Strategic Direction',
+    name: 'Founder 1',
+    roleTitle: 'Co-Founder & Super Admin',
+    initials: 'F1',
+    focus: 'Equal Governance & Platform Oversight',
     summary:
-      'Oversees institutional vision, corporate governance, strategic partnerships, and overall organizational accountability.',
+      'Full Super Admin access across business analytics, partnerships, training, placements, revenue, and platform operations.',
     responsibilities: [
-      'Company governance & long-term vision',
-      'Strategic institutional & enterprise alliances',
-      'Quality assurance across all tracks',
+      'Equal executive & Super Admin authority',
+      'Institutional & corporate partnership oversight',
+      'Financial ledger, reports & business strategy',
     ],
-    tone: 'blue',
+    tone: 'forest',
     displayOrder: 1,
   },
   {
-    name: 'Training Manager',
-    roleTitle: 'Training Manager',
-    initials: 'TM',
-    focus: 'Curriculum & Readiness',
+    name: 'Founder 2',
+    roleTitle: 'Co-Founder & Super Admin',
+    initials: 'F2',
+    focus: 'Equal Governance & Platform Oversight',
     summary:
-      'Leads technical and soft-skills curriculum architecture, trainer quality standards, and student assessment readiness.',
+      'Full Super Admin access across business analytics, partnerships, training, placements, revenue, and platform operations.',
     responsibilities: [
-      'Course design & industry alignment',
-      'Batch planning & trainer coordination',
-      'Student enquiry evaluation & guidance',
+      'Equal executive & Super Admin authority',
+      'Training curriculum & cohort delivery oversight',
+      'Enquiries, workflow pipeline & analytics',
     ],
-    tone: 'emerald',
+    tone: 'gold',
     displayOrder: 2,
   },
   {
-    name: 'Placement Manager',
-    roleTitle: 'Placement Manager',
-    initials: 'PM',
-    focus: 'Employer & Campus Drives',
+    name: 'Founder 3',
+    roleTitle: 'Co-Founder & Super Admin',
+    initials: 'F3',
+    focus: 'Equal Governance & Platform Oversight',
     summary:
-      'Directs corporate hiring mandates, internship pipelines, candidate screening, and structured campus placement drives.',
+      'Full Super Admin access across business analytics, partnerships, training, placements, revenue, and platform operations.',
     responsibilities: [
-      'Corporate HR mandate coordination',
-      'Internship & placement job listings',
-      'Application review & interview scheduling',
+      'Equal executive & Super Admin authority',
+      'Placement drives, jobs & candidate shortlisting',
+      'Invoices, payments & operational reporting',
     ],
-    tone: 'pink',
+    tone: 'forest',
     displayOrder: 3,
   },
   {
-    name: 'Operations Manager',
-    roleTitle: 'Operations Manager',
-    initials: 'OM',
-    focus: 'Execution & Coordination',
+    name: 'Founder 4',
+    roleTitle: 'Co-Founder & Super Admin',
+    initials: 'F4',
+    focus: 'Equal Governance & Platform Oversight',
     summary:
-      'Manages day-to-day scheduling, partner onboarding workflows, enquiry routing, and service delivery continuity.',
+      'Full Super Admin access across business analytics, partnerships, training, placements, revenue, and platform operations.',
     responsibilities: [
-      'Enquiry triage & internal routing',
-      'College & corporate onboarding records',
-      'Operational scheduling & follow-ups',
+      'Equal executive & Super Admin authority',
+      'Day-to-day operations & partner onboarding',
+      'Team records, user management & audit logs',
     ],
-    tone: 'neutral',
+    tone: 'gold',
     displayOrder: 4,
   },
 ];
@@ -173,7 +190,12 @@ const INITIAL_TEAM = [
 async function runSeed() {
   if (env.isProd) {
     for (const spec of FOUNDER_SPECS) {
-      if (!process.env[spec.emailEnv] || !process.env[spec.passEnv]) {
+      const emailVal = process.env[spec.emailEnv] || process.env[spec.legacyEmailEnv];
+      const passVal =
+        process.env[spec.passEnv] ||
+        process.env[spec.legacyPassEnv] ||
+        process.env.SEED_DEFAULT_PASSWORD;
+      if (!emailVal || !passVal) {
         throw new Error(`Production seeding requires ${spec.emailEnv} and ${spec.passEnv}.`);
       }
     }
@@ -181,10 +203,22 @@ async function runSeed() {
 
   await connectDatabase();
 
-  for (const spec of FOUNDER_SPECS) {
-    const email = (process.env[spec.emailEnv] || spec.fallbackEmail).trim().toLowerCase();
-    const rawPassword = process.env[spec.passEnv] || `ChangeMe@${spec.role.slice(0, 4)}2026!`;
-    const fullName = process.env[spec.nameEnv] || spec.title;
+  for (let i = 0; i < FOUNDER_SPECS.length; i += 1) {
+    const spec = FOUNDER_SPECS[i];
+    const email = (
+      process.env[spec.emailEnv] ||
+      process.env[spec.legacyEmailEnv] ||
+      spec.fallbackEmail
+    )
+      .trim()
+      .toLowerCase();
+    const rawPassword =
+      process.env[spec.passEnv] ||
+      process.env[spec.legacyPassEnv] ||
+      process.env.SEED_DEFAULT_PASSWORD ||
+      `ChangeMe@F${i + 1}2026!`;
+    const fullName =
+      process.env[spec.nameEnv] || process.env[spec.legacyNameEnv] || spec.defaultName;
 
     const existing = await Admin.findOne({ email });
     if (!existing) {
@@ -193,14 +227,20 @@ async function runSeed() {
         fullName,
         email,
         passwordHash,
-        role: spec.role,
+        role: 'SUPER_ADMIN',
         title: spec.title,
       });
       // eslint-disable-next-line no-console
-      console.log(`Seeded ${spec.role}: ${email}`);
+      console.log(`Seeded SUPER_ADMIN (${fullName}): ${email}`);
+    } else if (existing.role !== 'SUPER_ADMIN') {
+      existing.role = 'SUPER_ADMIN';
+      existing.title = spec.title;
+      await existing.save();
+      // eslint-disable-next-line no-console
+      console.log(`Upgraded ${email} to equal SUPER_ADMIN`);
     } else {
       // eslint-disable-next-line no-console
-      console.log(`Exists ${spec.role}: ${email} (skipped)`);
+      console.log(`Exists SUPER_ADMIN: ${email} (skipped)`);
     }
   }
 
@@ -214,7 +254,7 @@ async function runSeed() {
   }
 
   // eslint-disable-next-line no-console
-  console.log('Seed completed. Remember to rotate default passwords in non-local environments.');
+  console.log('Seed completed. All 4 founder accounts hold equal SUPER_ADMIN access.');
   await disconnectDatabase();
 }
 

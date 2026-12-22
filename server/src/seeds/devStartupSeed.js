@@ -3,11 +3,12 @@ import { Admin } from '../models/Admin.js';
 import { Course } from '../models/Course.js';
 import { TeamMember } from '../models/TeamMember.js';
 
+// Equal 4-Founder Governance: all four independent accounts share role SUPER_ADMIN
 const DEV_FOUNDERS = [
-  { role: 'SUPER_ADMIN', fullName: 'Founder & Super Admin', title: 'Founder & Super Admin', email: 'founder@mmcg.local' },
-  { role: 'TRAINING_MANAGER', fullName: 'Training Manager', title: 'Training Manager', email: 'training@mmcg.local' },
-  { role: 'PLACEMENT_MANAGER', fullName: 'Placement Manager', title: 'Placement Manager', email: 'placement@mmcg.local' },
-  { role: 'OPERATIONS_MANAGER', fullName: 'Operations Manager', title: 'Operations Manager', email: 'operations@mmcg.local' },
+  { role: 'SUPER_ADMIN', fullName: 'Founder 1', title: 'Co-Founder & Super Admin', email: 'founder@mmcg.local' },
+  { role: 'SUPER_ADMIN', fullName: 'Founder 2', title: 'Co-Founder & Super Admin', email: 'training@mmcg.local' },
+  { role: 'SUPER_ADMIN', fullName: 'Founder 3', title: 'Co-Founder & Super Admin', email: 'placement@mmcg.local' },
+  { role: 'SUPER_ADMIN', fullName: 'Founder 4', title: 'Co-Founder & Super Admin', email: 'operations@mmcg.local' },
 ];
 
 const DEV_COURSES = [
@@ -78,15 +79,12 @@ const DEV_COURSES = [
 ];
 
 const DEV_TEAM = [
-  { name: 'Founder & Super Admin', roleTitle: 'Founder & Super Admin', initials: 'FA', focus: 'Strategic Direction', tone: 'blue', displayOrder: 1 },
-  { name: 'Training Manager', roleTitle: 'Training Manager', initials: 'TM', focus: 'Curriculum & Readiness', tone: 'emerald', displayOrder: 2 },
-  { name: 'Placement Manager', roleTitle: 'Placement Manager', initials: 'PM', focus: 'Employer & Campus Drives', tone: 'pink', displayOrder: 3 },
-  { name: 'Operations Manager', roleTitle: 'Operations Manager', initials: 'OM', focus: 'Execution & Coordination', tone: 'neutral', displayOrder: 4 },
+  { name: 'Founder 1', roleTitle: 'Co-Founder & Super Admin', initials: 'F1', focus: 'Equal Governance', tone: 'forest', displayOrder: 1 },
+  { name: 'Founder 2', roleTitle: 'Co-Founder & Super Admin', initials: 'F2', focus: 'Equal Governance', tone: 'gold', displayOrder: 2 },
+  { name: 'Founder 3', roleTitle: 'Co-Founder & Super Admin', initials: 'F3', focus: 'Equal Governance', tone: 'forest', displayOrder: 3 },
+  { name: 'Founder 4', roleTitle: 'Co-Founder & Super Admin', initials: 'F4', focus: 'Equal Governance', tone: 'gold', displayOrder: 4 },
 ];
 
-/**
- * Seeds fresh local in-memory dev database ONLY when USE_MEMORY_DB=true and not production.
- */
 export async function seedDevMemoryIfEmpty() {
   const adminCount = await Admin.countDocuments();
   if (adminCount === 0) {
@@ -99,7 +97,7 @@ export async function seedDevMemoryIfEmpty() {
       }))
     );
     // eslint-disable-next-line no-console
-    console.log('[dev-memory] Seeded 4 founder accounts (@mmcg.local). Rotate passwords in production.');
+    console.log('[dev-memory] Seeded 4 equal SUPER_ADMIN founder accounts (@mmcg.local).');
   }
 
   const courseCount = await Course.countDocuments();

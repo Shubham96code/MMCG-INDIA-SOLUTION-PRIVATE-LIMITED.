@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const ENQUIRY_CATEGORIES = ['STUDENT', 'COLLEGE', 'CORPORATE', 'GENERAL'];
+export const ENQUIRY_CATEGORIES = ['STUDENT', 'COLLEGE', 'CORPORATE', 'TRAINING', 'GENERAL'];
 export const ENQUIRY_STATUSES = [
   'NEW',
   'ASSIGNED',
@@ -57,6 +57,10 @@ const enquirySchema = new mongoose.Schema(
     partnershipInterest: { type: String, trim: true, maxlength: 160, default: '' },
     industry: { type: String, trim: true, maxlength: 140, default: '' },
     serviceRequired: { type: String, trim: true, maxlength: 160, default: '' },
+    audienceType: { type: String, trim: true, maxlength: 80, default: '' },
+    topicOrSkill: { type: String, trim: true, maxlength: 180, default: '' },
+    expectedBatchSize: { type: String, trim: true, maxlength: 40, default: '' },
+    preferredMode: { type: String, trim: true, maxlength: 60, default: '' },
     source: { type: String, trim: true, maxlength: 80, default: 'PUBLIC_WEBSITE' },
 
     // Relationships & workflow

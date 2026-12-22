@@ -7,9 +7,9 @@ import { Badge } from '../ui/Badge';
 import { Container } from '../ui/LayoutPrimitives';
 
 const PORTAL_META = {
-  STUDENT: { label: 'Student Portal', tone: 'blue' },
+  STUDENT: { label: 'Student Portal', tone: 'ivory' },
   COLLEGE: { label: 'College Portal', tone: 'emerald' },
-  INDUSTRY: { label: 'Industry Portal', tone: 'pink' },
+  INDUSTRY: { label: 'Corporate Portal', tone: 'gold' },
 };
 
 export function PortalLayout({
@@ -31,9 +31,8 @@ export function PortalLayout({
   };
 
   return (
-    <div className="min-h-dvh bg-[#F7FAFC] text-[#293638]">
-      {/* Light Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-[#E8EDF2] bg-white">
+    <div className="min-h-dvh bg-[#F7F5EF] text-[#252925]">
+      <header className="sticky top-0 z-30 border-b border-[#E5E1D8] bg-white">
         <Container>
           <div className="flex h-[70px] items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
@@ -55,19 +54,19 @@ export function PortalLayout({
               {headerExtra}
               <Link
                 to="/"
-                className="hidden items-center gap-1.5 rounded-[9px] border border-[#E8EDF2] bg-white px-3 py-1.5 text-[0.8rem] font-medium text-[#718096] hover:text-[#123B45] sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-[9px] border border-[#E5E1D8] bg-white px-3 py-1.5 text-[0.8rem] font-medium text-[#5D645F] hover:text-[#183B35] sm:inline-flex"
               >
                 <Home className="h-3.5 w-3.5" aria-hidden="true" />
                 Website
               </Link>
               <div className="hidden text-right md:block">
-                <p className="text-[0.82rem] font-semibold text-[#123B45]">{user?.fullName}</p>
-                <p className="text-[0.7rem] text-[#718096]">{user?.organizationName || user?.email}</p>
+                <p className="text-[0.82rem] font-semibold text-[#183B35]">{user?.fullName}</p>
+                <p className="text-[0.7rem] text-[#5D645F]">{user?.organizationName || user?.email}</p>
               </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] border border-[#E8EDF2] bg-white px-3 py-1.5 text-[0.8rem] font-semibold text-[#293638] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] border border-[#E5E1D8] bg-white px-3 py-1.5 text-[0.8rem] font-semibold text-[#252925] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Sign Out</span>
@@ -83,17 +82,16 @@ export function PortalLayout({
             <div className="mb-2 inline-flex sm:hidden">
               <Badge tone={meta.tone}>{meta.label}</Badge>
             </div>
-            <h1 className="font-display text-[1.7rem] font-semibold text-[#123B45]">{title}</h1>
-            <p className="mt-1 text-[0.92rem] text-[#718096]">{subtitle}</p>
+            <h1 className="font-display text-[1.7rem] font-semibold text-[#183B35]">{title}</h1>
+            <p className="mt-1 text-[0.92rem] text-[#5D645F]">{subtitle}</p>
           </div>
         </div>
 
-        {/* Clean Horizontal Workspace Tabs */}
         {tabs && tabs.length > 0 && (
           <div
             role="tablist"
             aria-label={`${meta.label} sections`}
-            className="mt-6 flex flex-wrap gap-2 border-b border-[#E8EDF2] pb-3"
+            className="mt-6 flex flex-wrap gap-2 border-b border-[#E5E1D8] pb-3"
           >
             {tabs.map((t) => {
               const Icon = t.icon;
@@ -107,8 +105,8 @@ export function PortalLayout({
                   onClick={() => onTabChange(t.key)}
                   className={`inline-flex min-h-[42px] items-center gap-2 rounded-[10px] border px-4 py-2 text-[0.85rem] font-semibold transition-colors ${
                     active
-                      ? 'border-[#123B45] bg-[#123B45] text-white'
-                      : 'border-[#E8EDF2] bg-white text-[#718096] hover:text-[#123B45]'
+                      ? 'border-[#183B35] bg-[#183B35] text-white'
+                      : 'border-[#E5E1D8] bg-white text-[#5D645F] hover:border-[#C6A96B] hover:text-[#183B35]'
                   }`}
                 >
                   {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
@@ -116,7 +114,7 @@ export function PortalLayout({
                   {t.badge > 0 && (
                     <span
                       className={`tabular-nums rounded-full px-1.5 py-0.5 text-[0.68rem] font-bold leading-none ${
-                        active ? 'bg-white/20 text-white' : 'bg-[#EAF3FF] text-[#123B45]'
+                        active ? 'bg-[#C6A96B] text-[#183B35]' : 'bg-[#F6F0E2] text-[#7C6330]'
                       }`}
                     >
                       {t.badge}

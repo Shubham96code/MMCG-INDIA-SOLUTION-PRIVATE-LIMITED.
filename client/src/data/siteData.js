@@ -4,7 +4,6 @@ export const BRAND = {
   tagline: 'PLACEMENT • TRAINING • INDUSTRY CONNECT',
   logoHorizontal: '/brand/mmcg-logo-horizontal.png',
   logoMonogram: '/brand/mmcg-monogram.png',
-  // Strictly environment-configured so zero contact details are ever fabricated.
   contactEmail: import.meta.env.VITE_CONTACT_EMAIL || '',
   contactPhone: import.meta.env.VITE_CONTACT_PHONE || '',
   whatsappNumber: import.meta.env.VITE_WHATSAPP_NUMBER || '',
@@ -26,7 +25,7 @@ export const ECOSYSTEM_TRACKS = [
     id: 'training',
     title: 'Training Track',
     audience: 'Students',
-    tone: 'blue',
+    tone: 'gold',
     summary:
       'Technical curriculum, aptitude readiness, and workplace communication aligned with real hiring benchmarks.',
     deliverables: ['Domain Foundations', 'Analytical Reasoning', 'Mock Interviews'],
@@ -46,7 +45,7 @@ export const ECOSYSTEM_TRACKS = [
     id: 'industry',
     title: 'Industry Connect',
     audience: 'Corporates',
-    tone: 'pink',
+    tone: 'ivory',
     summary:
       'Direct corporate partnerships aligning enterprise hiring standards with prepared campus talent.',
     deliverables: ['Role Calibration', 'HR Coordination', 'Hiring Pipelines'],
@@ -59,12 +58,12 @@ export const AUDIENCE_GATEWAYS = [
     id: 'student',
     title: 'For Students',
     badge: 'Student Track',
-    tone: 'blue',
-    accentBorder: 'border-t-[#3b82f6]',
-    panelTint: 'bg-[#EAF3FF]/55',
+    tone: 'ivory',
+    accentBorder: 'border-t-[#C6A96B]',
+    panelTint: 'bg-[#F7F5EF]',
     description:
-      'Build job-ready technical and communication capabilities, access guided internship opportunities, and prepare for structured placement drives.',
-    tags: ['Student Training', 'Internships'],
+      'Build job-ready technical and communication capabilities, access guided internship opportunities, earn verified certificates, and prepare for structured placement drives.',
+    tags: ['Student Training', 'Internships', 'Certificates'],
     ctaLabel: 'Student Enquiry',
     to: '/enquire/student',
   },
@@ -73,26 +72,26 @@ export const AUDIENCE_GATEWAYS = [
     title: 'For Colleges',
     badge: 'Institutional Track',
     tone: 'emerald',
-    accentBorder: 'border-t-[#19A987]',
-    panelTint: 'bg-[#E6F7F2]/60',
+    accentBorder: 'border-t-[#183B35]',
+    panelTint: 'bg-[#E6F4F0]/55',
     description:
-      'Strengthen institutional placement readiness with semester-aligned training delivery, employer outreach, and dedicated campus coordination.',
+      'Strengthen institutional placement readiness with semester-aligned training batches, MoU documentation, student cohort tracking, and placement reporting.',
     tags: ['College Partnerships', 'Campus Drives'],
-    ctaLabel: 'College Partnership',
-    to: '/enquire/college',
+    ctaLabel: 'College Partnerships',
+    to: '/college-partnerships',
   },
   {
     id: 'corporate',
     title: 'For Corporates',
     badge: 'Enterprise Track',
-    tone: 'pink',
-    accentBorder: 'border-t-[#db2777]',
-    panelTint: 'bg-[#FCE7F3]/55',
+    tone: 'gold',
+    accentBorder: 'border-t-[#C6A96B]',
+    panelTint: 'bg-[#F6F0E2]/60',
     description:
-      'Hire pre-trained, role-assessed early-career talent and build structured internship-to-hire pipelines with single-point campus coordination.',
-    tags: ['Corporate Partnerships', 'Industry Connect'],
-    ctaLabel: 'Corporate Hiring',
-    to: '/enquire/corporate',
+      'Hire pre-trained, role-assessed early-career talent, manage job mandates, coordinate interviews, and commission custom corporate training.',
+    tags: ['Corporate Partnerships', 'Hiring Pipelines'],
+    ctaLabel: 'Corporate Partnerships',
+    to: '/corporate-partnerships',
   },
 ];
 
@@ -101,7 +100,7 @@ export const CORE_SERVICES = [
     num: '01',
     title: 'Student Training',
     tag: 'Students',
-    tone: 'blue',
+    tone: 'gold',
     description:
       'Role-specific technical modules, quantitative aptitude, and professional communication readiness.',
     to: '/training',
@@ -119,7 +118,7 @@ export const CORE_SERVICES = [
     num: '03',
     title: 'Internship Opportunities',
     tag: 'Students',
-    tone: 'blue',
+    tone: 'ivory',
     description:
       'Guided workplace exposure and project-based internships bridging academic learning with live workflows.',
     to: '/placement',
@@ -131,16 +130,16 @@ export const CORE_SERVICES = [
     tone: 'emerald',
     description:
       'Institutional collaboration for campus-wide readiness programs, placement cell support, and employer access.',
-    to: '/industry-connect',
+    to: '/college-partnerships',
   },
   {
     num: '05',
     title: 'Corporate Partnerships',
     tag: 'Corporates',
-    tone: 'pink',
+    tone: 'gold',
     description:
-      'Dedicated hiring pipelines and pre-screened candidate cohorts tailored to enterprise role specifications.',
-    to: '/industry-connect',
+      'Dedicated hiring pipelines, shortlisting workflows, and pre-screened candidate cohorts for enterprise roles.',
+    to: '/corporate-partnerships',
   },
   {
     num: '06',
@@ -176,92 +175,108 @@ export const INDUSTRY_WORKFLOW = [
   },
 ];
 
+export const BUSINESS_WORKFLOW_STAGES = [
+  { key: 'ENQUIRY', label: 'Enquiry' },
+  { key: 'LEAD', label: 'Lead' },
+  { key: 'DISCUSSION', label: 'Discussion' },
+  { key: 'PROPOSAL', label: 'Proposal' },
+  { key: 'AGREEMENT', label: 'Agreement' },
+  { key: 'SERVICE_DELIVERY', label: 'Service Delivery' },
+  { key: 'INVOICE', label: 'Invoice' },
+  { key: 'PAYMENT', label: 'Payment' },
+  { key: 'COMPLETION', label: 'Completion' },
+];
+
 export const WHY_CHOOSE_PILLARS = [
   {
     num: 'PILLAR 01',
     title: 'Curriculum-to-Role Alignment',
     description:
       'Training tracks are designed around real corporate hiring expectations rather than generic theoretical lectures.',
-    accent: 'border-t-[#123B45]',
+    accent: 'border-t-[#183B35]',
   },
   {
     num: 'PILLAR 02',
     title: 'Three-Way Accountability',
     description:
       'Structured coordination across students, college placement cells, and corporate HR teams.',
-    accent: 'border-t-[#19A987]',
+    accent: 'border-t-[#C6A96B]',
   },
   {
     num: 'PILLAR 03',
     title: 'Transparent Process',
     description:
-      'Clear communication, unique enquiry tracking references, and honest expectations for every stakeholder.',
-    accent: 'border-t-[#3b82f6]',
+      'Clear 9-stage workflow tracking, unique enquiry references, and honest financial reporting without inflated claims.',
+    accent: 'border-t-[#183B35]',
   },
   {
     num: 'PILLAR 04',
-    title: 'Dedicated Leadership',
+    title: 'Equal Founder Governance',
     description:
-      'Specialized functional leads overseeing training delivery, placement execution, partnerships, and operations.',
-    accent: 'border-t-[#db2777]',
+      'Four independent co-founders with equal Super Admin oversight ensuring accountable execution across every vertical.',
+    accent: 'border-t-[#C6A96B]',
   },
 ];
 
 export const LEADERSHIP_ROLES = [
   {
-    initials: 'FA',
-    role: 'Founder & Super Admin',
-    focus: 'Strategic Direction',
-    tone: 'blue',
-    summary:
-      'Oversees institutional vision, corporate governance, strategic partnerships, and overall organizational accountability.',
-    responsibilities: [
-      'Company governance & long-term vision',
-      'Strategic institutional & enterprise alliances',
-      'Quality assurance across all four tracks',
-      'Platform & team oversight',
-    ],
-  },
-  {
-    initials: 'TM',
-    role: 'Training Manager',
-    focus: 'Curriculum & Readiness',
+    initials: 'F1',
+    name: 'Founder 1',
+    role: 'Co-Founder & Super Admin',
+    focus: 'Equal Governance & Strategy',
     tone: 'emerald',
     summary:
-      'Leads technical and soft-skills curriculum architecture, trainer quality standards, and student assessment readiness.',
+      'Full equal Super Admin access across business analytics, candidate operations, college and corporate partnerships, training, placements, and financial governance.',
     responsibilities: [
-      'Course design & industry alignment',
-      'Batch planning & trainer coordination',
-      'Student enquiry evaluation & guidance',
-      'Readiness assessment benchmarks',
+      'Equal executive & Super Admin authority',
+      'Full CRM, workflow & revenue access',
+      'Partnership, training & placement oversight',
+      'Platform governance & audit accountability',
     ],
   },
   {
-    initials: 'PM',
-    role: 'Placement Manager',
-    focus: 'Employer & Campus Drives',
-    tone: 'pink',
+    initials: 'F2',
+    name: 'Founder 2',
+    role: 'Co-Founder & Super Admin',
+    focus: 'Equal Governance & Training',
+    tone: 'gold',
     summary:
-      'Directs corporate hiring mandates, internship pipelines, candidate screening, and structured campus placement drives.',
+      'Full equal Super Admin access across business analytics, candidate operations, college and corporate partnerships, training, placements, and financial governance.',
     responsibilities: [
-      'Corporate HR mandate coordination',
-      'Internship & placement job listings',
-      'Application review & interview scheduling',
-      'Campus drive execution',
+      'Equal executive & Super Admin authority',
+      'Full CRM, workflow & revenue access',
+      'Curriculum, batches & certificate governance',
+      'Platform governance & audit accountability',
     ],
   },
   {
-    initials: 'OM',
-    role: 'Operations Manager',
-    focus: 'Execution & Coordination',
-    tone: 'neutral',
+    initials: 'F3',
+    name: 'Founder 3',
+    role: 'Co-Founder & Super Admin',
+    focus: 'Equal Governance & Placements',
+    tone: 'emerald',
     summary:
-      'Manages day-to-day scheduling, partner onboarding workflows, enquiry routing, and service delivery continuity.',
+      'Full equal Super Admin access across business analytics, candidate operations, college and corporate partnerships, training, placements, and financial governance.',
     responsibilities: [
-      'Enquiry triage & internal routing',
-      'College & corporate onboarding records',
-      'Operational scheduling & follow-ups',
-      'Stakeholder communication tracking',
+      'Equal executive & Super Admin authority',
+      'Full CRM, workflow & revenue access',
+      'Job mandates, shortlisting & employer coordination',
+      'Platform governance & audit accountability',
+    ],
+  },
+  {
+    initials: 'F4',
+    name: 'Founder 4',
+    role: 'Co-Founder & Super Admin',
+    focus: 'Equal Governance & Operations',
+    tone: 'gold',
+    summary:
+      'Full equal Super Admin access across business analytics, candidate operations, college and corporate partnerships, training, placements, and financial governance.',
+    responsibilities: [
+      'Equal executive & Super Admin authority',
+      'Full CRM, workflow & revenue access',
+      'Enquiries, partner records & reporting',
+      'Platform governance & audit accountability',
     ],
   },
 ];
@@ -271,7 +286,7 @@ export const TRAINING_PROGRAMS = [
     id: 'fullstack-foundations',
     title: 'Full-Stack Web Development Readiness',
     category: 'Technical',
-    tone: 'blue',
+    tone: 'gold',
     eligibility: 'Pre-final & final-year engineering, CS, IT, or BCA/MCA students',
     format: 'Campus / Cohort-Based',
     summary:
@@ -288,7 +303,7 @@ export const TRAINING_PROGRAMS = [
     id: 'data-analytics-track',
     title: 'Data Analytics & SQL Foundations',
     category: 'Technical',
-    tone: 'blue',
+    tone: 'ivory',
     eligibility: 'Graduates & students from engineering, commerce, science, or management',
     format: 'Campus / Cohort-Based',
     summary:
@@ -322,7 +337,7 @@ export const TRAINING_PROGRAMS = [
     id: 'interview-communication',
     title: 'Workplace Communication & Interview Readiness',
     category: 'Communication',
-    tone: 'pink',
+    tone: 'gold',
     eligibility: 'All students preparing for internships, campus drives, or lateral entry',
     format: 'Interactive Workshop',
     summary:
@@ -343,6 +358,7 @@ export const COURSE_OPTIONS = [
   'Quantitative Aptitude & Logical Reasoning',
   'Workplace Communication & Interview Readiness',
   'Custom Campus Training Program',
+  'Corporate Team Upskilling',
   'Not Sure — Need Guidance',
 ];
 
@@ -365,8 +381,22 @@ export const CORPORATE_SERVICE_OPTIONS = [
   'Campus Hiring Pipeline',
   'Internship-to-Hire Program',
   'Pre-Trained Cohort Sourcing',
+  'Corporate Training & Upskilling',
   'Role Calibration & Industry Connect',
   'Custom Talent Partnership',
+];
+
+export const TRAINING_AUDIENCE_OPTIONS = [
+  'Individual Learner',
+  'College Batch',
+  'Corporate Team',
+  'Faculty / Institutional Group',
+];
+
+export const TRAINING_MODE_OPTIONS = [
+  'Hybrid',
+  'On-Campus / On-Site',
+  'Live Online',
 ];
 
 export const ABOUT_VALUES = [
@@ -378,7 +408,7 @@ export const ABOUT_VALUES = [
   {
     title: 'Accountable Execution',
     description:
-      'Every enquiry, training batch, and placement interaction is routed through dedicated functional owners with clear follow-through.',
+      'Every enquiry, deal stage, training batch, and placement interaction is tracked inside one unified operational platform.',
   },
   {
     title: 'Practical Relevance',
@@ -394,10 +424,10 @@ export const ABOUT_VALUES = [
 
 export const ABOUT_OBJECTIVES = [
   'Bridge the gap between academic curricula and real-world corporate role expectations.',
-  'Deliver structured, assessment-led training programs tailored to student readiness levels.',
+  'Deliver structured, assessment-led training programs tailored to student and team readiness levels.',
   'Coordinate transparent campus placement and internship opportunities across partner institutions.',
-  'Provide corporate HR teams with a reliable, single-point campus hiring partner.',
-  'Maintain disciplined internal operations powered by dedicated lead tracking and accountability.',
+  'Provide corporate HR teams with a reliable, single-point campus hiring and upskilling partner.',
+  'Maintain disciplined internal operations powered by equal founder governance and verified financial accounting.',
 ];
 
 export const PLACEMENT_PROCESS = [

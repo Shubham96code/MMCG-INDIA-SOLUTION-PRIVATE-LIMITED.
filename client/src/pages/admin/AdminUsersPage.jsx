@@ -57,23 +57,28 @@ export function AdminUsersPage() {
       </div>
 
       <div className="overflow-hidden rounded-[16px] border border-[#E8EDF2] bg-white shadow-[0_1px_2px_rgba(18,59,69,0.03)]">
-        <div className="border-b border-[#E8EDF2] px-5 py-4">
-          <h2 className="text-[1rem] font-semibold text-[#123B45]">Founder Admin Accounts</h2>
+        <div className="border-b border-[#E5E1D8] px-5 py-4">
+          <h2 className="text-[1rem] font-semibold text-[#183B35]">
+            Four Founder Accounts (Equal SUPER_ADMIN Permissions)
+          </h2>
+          <p className="text-[0.78rem] text-[#5D645F]">
+            Zero hierarchy — every founder holds identical full platform authority with independent login sessions and individual audit attribution.
+          </p>
         </div>
         <DataTable
           label="Founder admin accounts table"
           loading={loading}
           rows={data.admins}
           rowKey={(a) => a._id}
-          columns={[{ label: 'Name / Email' }, { label: 'Role' }, { label: 'Title' }, { label: 'Status' }]}
+          columns={[{ label: 'Name / Email' }, { label: 'Role' }, { label: 'Authority' }, { label: 'Status' }]}
           renderRow={(a) => (
             <tr key={a._id}>
               <td className="px-4 py-3.5">
-                <p className="font-semibold text-[#123B45]">{a.fullName}</p>
-                <p className="text-[0.76rem] text-[#718096]">{a.email}</p>
+                <p className="font-semibold text-[#183B35]">{a.fullName}</p>
+                <p className="text-[0.76rem] text-[#5D645F]">{a.email}</p>
               </td>
-              <td className="px-4 py-3.5"><Badge tone="blue">{a.role}</Badge></td>
-              <td className="px-4 py-3.5 text-[#293638]">{a.title}</td>
+              <td className="px-4 py-3.5"><Badge tone="gold">{a.role}</Badge></td>
+              <td className="px-4 py-3.5 text-[#252925]">{a.title || 'Co-Founder & Super Admin'} · Equal Full Access</td>
               <td className="px-4 py-3.5"><Badge tone={a.isActive ? 'emerald' : 'neutral'}>{a.isActive ? 'Active' : 'Inactive'}</Badge></td>
             </tr>
           )}

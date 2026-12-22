@@ -6,9 +6,29 @@
  * Never overrides real backend 400/401/403/409 validation or auth errors.
  */
 
-const STORE_KEY = 'mmcg_interactive_demo_store_v1';
+const STORE_KEY = 'mmcg_interactive_demo_store_v2';
 const DEMO_TOKEN_ADMIN_PREFIX = 'demo-admin:';
 const DEMO_TOKEN_PORTAL_PREFIX = 'demo-portal:';
+
+export const DEAL_STAGES = [
+  'ENQUIRY',
+  'LEAD',
+  'DISCUSSION',
+  'PROPOSAL',
+  'AGREEMENT',
+  'SERVICE_DELIVERY',
+  'INVOICE',
+  'PAYMENT',
+  'COMPLETION',
+];
+
+const REVENUE_CATEGORIES = [
+  'TRAINING_REVENUE',
+  'CORPORATE_CONTRACT',
+  'COLLEGE_CONTRACT',
+  'RECRUITMENT_REVENUE',
+  'INTERNSHIP_REVENUE',
+];
 
 export function isBackendUnavailableError(err) {
   if (!err) return true;
@@ -49,40 +69,41 @@ function createSeedStore() {
   const now = Date.now();
   const day = 24 * 60 * 60 * 1000;
 
+  // All 4 independent founder accounts share EQUAL SUPER_ADMIN permissions — zero hierarchy.
   const admins = [
     {
-      _id: 'adm-super',
-      fullName: 'Founder & Super Admin',
+      _id: 'adm-founder-1',
+      fullName: 'Founder 1',
       email: 'founder@mmcg.local',
       role: 'SUPER_ADMIN',
-      title: 'Founder & Super Admin',
+      title: 'Co-Founder & Super Admin',
       isActive: true,
       createdAt: new Date(now - 30 * day).toISOString(),
     },
     {
-      _id: 'adm-training',
-      fullName: 'Training Manager',
+      _id: 'adm-founder-2',
+      fullName: 'Founder 2',
       email: 'training@mmcg.local',
-      role: 'TRAINING_MANAGER',
-      title: 'Training Manager',
+      role: 'SUPER_ADMIN',
+      title: 'Co-Founder & Super Admin',
       isActive: true,
       createdAt: new Date(now - 30 * day).toISOString(),
     },
     {
-      _id: 'adm-placement',
-      fullName: 'Placement Manager',
+      _id: 'adm-founder-3',
+      fullName: 'Founder 3',
       email: 'placement@mmcg.local',
-      role: 'PLACEMENT_MANAGER',
-      title: 'Placement Manager',
+      role: 'SUPER_ADMIN',
+      title: 'Co-Founder & Super Admin',
       isActive: true,
       createdAt: new Date(now - 30 * day).toISOString(),
     },
     {
-      _id: 'adm-ops',
-      fullName: 'Operations Manager',
+      _id: 'adm-founder-4',
+      fullName: 'Founder 4',
       email: 'operations@mmcg.local',
-      role: 'OPERATIONS_MANAGER',
-      title: 'Operations Manager',
+      role: 'SUPER_ADMIN',
+      title: 'Co-Founder & Super Admin',
       isActive: true,
       createdAt: new Date(now - 30 * day).toISOString(),
     },
@@ -101,6 +122,13 @@ function createSeedStore() {
       industry: '',
       skills: ['JavaScript', 'React', 'SQL'],
       resumeUrl: '',
+      academicInfo: {
+        degree: 'B.Tech',
+        branch: 'Computer Science & Engineering',
+        graduationYear: '2026',
+        cgpaOrPercentage: '',
+      },
+      certificates: [],
       accountStatus: 'ACTIVE',
       createdAt: new Date(now - 10 * day).toISOString(),
     },
@@ -116,6 +144,12 @@ function createSeedStore() {
       industry: '',
       skills: [],
       resumeUrl: '',
+      collegeMetadata: {
+        accreditation: 'Demo Preview',
+        studentStrength: '',
+        tpoName: 'Demo TPO Coordinator',
+        website: '',
+      },
       accountStatus: 'ACTIVE',
       createdAt: new Date(now - 12 * day).toISOString(),
     },
@@ -131,6 +165,11 @@ function createSeedStore() {
       industry: 'Information Technology',
       skills: [],
       resumeUrl: '',
+      companyMetadata: {
+        companySize: '',
+        website: '',
+        hiringFocus: 'Graduate Trainees & Interns',
+      },
       accountStatus: 'ACTIVE',
       createdAt: new Date(now - 14 * day).toISOString(),
     },
@@ -296,14 +335,14 @@ function createSeedStore() {
       partnershipInterest: 'Campus Training Program',
       message: 'Sample preview college partnership enquiry assigned to Training Manager.',
       source: 'DEMO_PREVIEW',
-      assignedTo: 'adm-training',
+      assignedTo: 'adm-founder-2',
       submittedByPortalUser: 'pu-college-demo',
       notes: [
         {
           _id: 'nt-1',
           content: 'Demo note: coordinate semester schedule outline.',
-          addedBy: 'adm-super',
-          addedByName: 'Founder & Super Admin',
+          addedBy: 'adm-founder-1',
+          addedByName: 'Founder 1',
           addedByRole: 'SUPER_ADMIN',
           createdAt: new Date(now - 1 * day).toISOString(),
         },
@@ -320,8 +359,8 @@ function createSeedStore() {
         {
           _id: 'sh-3',
           status: 'ASSIGNED',
-          note: 'Assigned to Training Manager',
-          changedByName: 'Founder & Super Admin',
+          note: 'Assigned to Founder 2',
+          changedByName: 'Founder 1',
           changedByRole: 'SUPER_ADMIN',
           changedAt: new Date(now - 1 * day).toISOString(),
         },
@@ -333,25 +372,25 @@ function createSeedStore() {
       _id: 'enq-demo-3',
       referenceId: 'MMCG-ENQ-DEMO-0003',
       category: 'CORPORATE',
-      status: 'CONVERTED',
+      status: 'INTERESTED',
       contactName: 'Demo HR Lead',
       email: 'industry@demo.mmcg',
       phone: '+919800000003',
       organizationName: 'Sample Corp Technologies (Demo)',
       industry: 'Information Technology',
       serviceRequired: 'Campus Hiring Pipeline',
-      message: 'Sample preview corporate hiring enquiry marked converted for dashboard chart preview.',
+      message: 'Sample preview corporate hiring enquiry for testing workflow promotion.',
       source: 'DEMO_PREVIEW',
-      assignedTo: 'adm-placement',
+      assignedTo: 'adm-founder-3',
       submittedByPortalUser: 'pu-industry-demo',
       notes: [],
       statusHistory: [
         {
           _id: 'sh-4',
-          status: 'CONVERTED',
-          note: 'Demo mandate onboarded',
-          changedByName: 'Placement Manager',
-          changedByRole: 'PLACEMENT_MANAGER',
+          status: 'INTERESTED',
+          note: 'Demo mandate under discussion',
+          changedByName: 'Founder 3',
+          changedByRole: 'SUPER_ADMIN',
           changedAt: new Date(now - 10 * day).toISOString(),
         },
       ],
@@ -372,9 +411,61 @@ function createSeedStore() {
       partnershipScope: 'Sample semester-aligned training & placement cell partnership.',
       status: 'ACTIVE',
       portalUser: 'pu-college-demo',
+      studentRecords: [],
+      trainingBatches: [],
+      placementReports: [],
+      agreements: [],
       createdAt: new Date(now - 12 * day).toISOString(),
     },
+    {
+      _id: 'part-demo-2',
+      type: 'CORPORATE',
+      organizationName: 'Sample Corp Technologies (Demo)',
+      contactPerson: 'Demo HR Lead',
+      officialEmail: 'industry@demo.mmcg',
+      phone: '+919800000003',
+      location: 'Hybrid / India',
+      industry: 'Information Technology',
+      partnershipScope: 'Sample corporate hiring mandate & internship pipeline.',
+      status: 'PROSPECT',
+      portalUser: 'pu-industry-demo',
+      studentRecords: [],
+      trainingBatches: [],
+      placementReports: [],
+      agreements: [],
+      createdAt: new Date(now - 8 * day).toISOString(),
+    },
   ];
+
+  // 9-stage Business Workflow deals (proposedValue is NEVER counted as verified revenue)
+  const deals = [
+    {
+      _id: 'deal-demo-1',
+      referenceId: 'MMCG-DEAL-DEMO-0001',
+      title: 'Sample Institute — Campus Readiness Cohort (Demo)',
+      vertical: 'TRAINING',
+      clientType: 'COLLEGE',
+      organizationName: 'Sample Institute of Technology (Demo)',
+      contactName: 'Demo TPO Coordinator',
+      email: 'college@demo.mmcg',
+      phone: '+919800000002',
+      stage: 'DISCUSSION',
+      proposedValue: 0,
+      linkedEnquiry: 'enq-demo-2',
+      assignedFounder: 'adm-founder-2',
+      nextTask: 'Confirm semester batch schedule',
+      nextTaskDue: new Date(now + 4 * day).toISOString(),
+      stageHistory: [
+        { _id: 'dh-1', stage: 'ENQUIRY', note: 'Sample enquiry received', changedByName: 'Demo System', changedAt: new Date(now - 6 * day).toISOString() },
+        { _id: 'dh-2', stage: 'DISCUSSION', note: 'Initial scope discussion', changedByName: 'Founder 2', changedAt: new Date(now - 2 * day).toISOString() },
+      ],
+      createdAt: new Date(now - 6 * day).toISOString(),
+      updatedAt: new Date(now - 2 * day).toISOString(),
+    },
+  ];
+
+  // Honest zero-state ledger — founders explicitly record verified transactions only!
+  const transactions = [];
 
   const registrations = [
     {
@@ -440,6 +531,8 @@ function createSeedStore() {
     jobs,
     enquiries,
     partnerships,
+    deals,
+    transactions,
     registrations,
     applications,
     activities,
@@ -485,6 +578,8 @@ function readStore() {
         }
       }
 
+      if (!Array.isArray(parsed.deals)) { parsed.deals = []; mutated = true; }
+      if (!Array.isArray(parsed.transactions)) { parsed.transactions = []; mutated = true; }
       if (mutated) writeStore(parsed);
       return parsed;
     }
@@ -557,15 +652,25 @@ export const demoPublic = {
       contactName: payload.fullName || payload.contactPerson || 'Visitor',
       email: (payload.email || payload.officialEmail || '').trim().toLowerCase(),
       phone: payload.mobile || payload.phone || '',
-      organizationName: payload.collegeName || payload.institutionName || payload.companyName || '',
+      organizationName:
+        payload.collegeName ||
+        payload.institutionName ||
+        payload.companyName ||
+        payload.organizationOrIndividual ||
+        payload.organizationName ||
+        '',
       collegeName: payload.collegeName || '',
       qualification: payload.qualification || '',
-      interestedService: payload.interestedService || '',
-      interestedCourse: payload.interestedCourse || '',
+      interestedService: payload.interestedService || payload.topicOrSkill || '',
+      interestedCourse: payload.interestedCourse || payload.topicOrSkill || '',
       institutionLocation: payload.institutionLocation || '',
       partnershipInterest: payload.partnershipInterest || '',
       industry: payload.industry || '',
       serviceRequired: payload.serviceRequired || '',
+      audienceType: payload.audienceType || '',
+      topicOrSkill: payload.topicOrSkill || '',
+      expectedBatchSize: payload.expectedBatchSize || '',
+      preferredMode: payload.preferredMode || '',
       message: payload.message || '',
       source,
       assignedTo: null,
@@ -645,6 +750,79 @@ export const demoPublic = {
 /* ========================
    ADMIN CRM DEMO
    ======================== */
+function computeDemoFinancialSummary(transactions = []) {
+  let receivedRevenue = 0;
+  let pendingReceivables = 0;
+  let totalExpenses = 0;
+  let pendingExpenses = 0;
+  const revenueByCategory = {};
+  REVENUE_CATEGORIES.forEach((c) => { revenueByCategory[c] = 0; });
+  const monthlyMap = new Map();
+  transactions.forEach((tx) => {
+    const d = tx.transactionDate ? new Date(tx.transactionDate) : new Date(tx.createdAt);
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+    if (!monthlyMap.has(key)) monthlyMap.set(key, { monthKey: key, label, revenue: 0, expenses: 0, profit: 0 });
+    const b = monthlyMap.get(key);
+    const amount = Number(tx.amount) || 0;
+    const paid = tx.paymentStatus === 'RECEIVED' || tx.paymentStatus === 'PAID'
+      ? amount
+      : tx.paymentStatus === 'PARTIAL'
+      ? Math.min(amount, Math.max(0, Number(tx.paidAmount) || 0))
+      : 0;
+    const rem = Math.max(0, amount - paid);
+    if (tx.type === 'REVENUE') {
+      receivedRevenue += paid;
+      pendingReceivables += rem;
+      revenueByCategory[tx.category] = (revenueByCategory[tx.category] || 0) + paid;
+      b.revenue += paid;
+    } else {
+      totalExpenses += paid;
+      pendingExpenses += rem;
+      b.expenses += paid;
+    }
+    b.profit = b.revenue - b.expenses;
+  });
+  return {
+    transactionCount: transactions.length,
+    receivedRevenue,
+    pendingReceivables,
+    totalExpenses,
+    pendingExpenses,
+    netProfit: receivedRevenue - totalExpenses,
+    revenueByCategory,
+    monthlySeries: Array.from(monthlyMap.values()).sort((a, b) => a.monthKey.localeCompare(b.monthKey)),
+  };
+}
+
+function downloadCsvFile(filename, headers, rows) {
+  const csv = [
+    headers.map(escapeCsvCell).join(','),
+    ...rows.map((r) => r.map(escapeCsvCell).join(',')),
+  ].join('\r\n');
+  const url = window.URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+function applyOperationalRecord(p, body) {
+  if (!Array.isArray(p.studentRecords)) p.studentRecords = [];
+  if (!Array.isArray(p.trainingBatches)) p.trainingBatches = [];
+  if (!Array.isArray(p.placementReports)) p.placementReports = [];
+  if (!Array.isArray(p.agreements)) p.agreements = [];
+  const item = { _id: genId('rec'), ...body, addedAt: new Date().toISOString(), recordedAt: new Date().toISOString() };
+  delete item.recordType;
+  if (body.recordType === 'STUDENT_RECORD') p.studentRecords.unshift(item);
+  else if (body.recordType === 'TRAINING_BATCH') p.trainingBatches.unshift(item);
+  else if (body.recordType === 'PLACEMENT_REPORT') p.placementReports.unshift(item);
+  else if (body.recordType === 'AGREEMENT') p.agreements.unshift(item);
+}
+
 export const demoAdmin = {
   login(email, password) {
     const store = readStore();
@@ -666,7 +844,7 @@ export const demoAdmin = {
   getAnalytics() {
     const store = readStore();
     const statusMap = {};
-    const categoryMap = { STUDENT: 0, COLLEGE: 0, CORPORATE: 0, GENERAL: 0 };
+    const categoryMap = { STUDENT: 0, COLLEGE: 0, CORPORATE: 0, TRAINING: 0, GENERAL: 0 };
     store.enquiries.forEach((e) => {
       statusMap[e.status] = (statusMap[e.status] || 0) + 1;
       categoryMap[e.category] = (categoryMap[e.category] || 0) + 1;
@@ -679,6 +857,36 @@ export const demoAdmin = {
     store.enquiries.forEach((e) => {
       if (e.assignedTo) workloadMap[e.assignedTo] = (workloadMap[e.assignedTo] || 0) + 1;
     });
+    const dealStageCounts = Object.fromEntries(DEAL_STAGES.map((s) => [s, 0]));
+    (store.deals || []).forEach((d) => { dealStageCounts[d.stage] = (dealStageCounts[d.stage] || 0) + 1; });
+    const activeDealsCount = (store.deals || []).filter((d) => d.stage !== 'COMPLETION').length;
+    const financialSummary = computeDemoFinancialSummary(store.transactions || []);
+    const pendingTasks = [
+      ...store.enquiries.filter((e) => ['NEW', 'FOLLOW_UP'].includes(e.status)).slice(0, 4).map((e) => ({
+        id: `enq-${e._id}`,
+        kind: 'ENQUIRY',
+        title: `${e.referenceId} · ${e.contactName}`,
+        subtitle: `${e.category} · ${e.status}`,
+        dueDate: e.followUpDate || null,
+        link: '/admin/enquiries',
+      })),
+      ...(store.deals || []).filter((d) => d.stage !== 'COMPLETION' && d.nextTask).slice(0, 4).map((d) => ({
+        id: `deal-${d._id}`,
+        kind: 'DEAL',
+        title: `${d.referenceId} · ${d.nextTask}`,
+        subtitle: `${d.title} (${d.stage})`,
+        dueDate: d.nextTaskDue || null,
+        link: '/admin/workflow',
+      })),
+      ...(store.transactions || []).filter((t) => ['PENDING', 'PARTIAL', 'OVERDUE'].includes(t.paymentStatus)).slice(0, 4).map((t) => ({
+        id: `fin-${t._id}`,
+        kind: 'FINANCE',
+        title: `${t.invoiceNumber || t.transactionCode} · ${t.clientOrVendorName}`,
+        subtitle: `${t.type} · ${t.paymentStatus}`,
+        dueDate: t.dueDate || null,
+        link: '/admin/finance',
+      })),
+    ];
     const total = store.enquiries.length;
     return {
       kpis: {
@@ -689,9 +897,17 @@ export const demoAdmin = {
         interestedLeads: statusMap.INTERESTED || 0,
         convertedLeads: statusMap.CONVERTED || 0,
         closedEnquiries: statusMap.CLOSED || 0,
+        activeCoursesCount: store.courses.filter((c) => c.isActive).length,
+        openJobsCount: store.jobs.filter((j) => j.status === 'OPEN').length,
+        partnershipsCount: store.partnerships.length,
+        activeDealsCount,
       },
+      statusBreakdown: statusMap,
       categoryBreakdown: categoryMap,
       portalUsers,
+      dealStageCounts,
+      financialSummary,
+      pendingTasks,
       founderWorkload: store.admins.map((a) => ({
         id: a._id,
         fullName: a.fullName,
@@ -701,11 +917,11 @@ export const demoAdmin = {
       })),
       trend: [
         { label: 'W49', total: 1, converted: 0 },
-        { label: 'W50', total: 2, converted: 1 },
+        { label: 'W50', total: 2, converted: 0 },
         { label: 'Current', total, converted: statusMap.CONVERTED || 0 },
       ],
       recentEnquiries: store.enquiries.slice(0, 6).map((e) => hydrateEnquiry(store, e)),
-      recentActivities: store.activities.slice(0, 8),
+      recentActivities: store.activities.slice(0, 10),
       isDemo: true,
     };
   },
@@ -819,10 +1035,24 @@ export const demoAdmin = {
   },
   createCourse(payload) {
     const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
     const course = { _id: genId('crs'), slug: genId('slug'), isActive: true, ...payload, createdAt: new Date().toISOString() };
     store.courses.unshift(course);
+    logDemoActivity(store, 'COURSE_CREATED', admin.fullName, admin.role, `${admin.fullName} created course "${course.title}"`);
     writeStore(store);
     return course;
+  },
+  updateCourse(id, payload) {
+    const store = readStore();
+    const c = store.courses.find((x) => x._id === id);
+    if (c) { Object.assign(c, payload); writeStore(store); }
+    return c;
+  },
+  deleteCourse(id) {
+    const store = readStore();
+    store.courses = store.courses.filter((x) => x._id !== id);
+    writeStore(store);
+    return { ok: true };
   },
   listRegistrations() {
     const store = readStore();
@@ -833,10 +1063,32 @@ export const demoAdmin = {
   },
   createJob(payload) {
     const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
     const job = { _id: genId('job'), status: 'OPEN', companyName: payload.companyName || 'MMCG India Solution Private Limited', ...payload, createdAt: new Date().toISOString() };
     store.jobs.unshift(job);
+    logDemoActivity(store, 'JOB_CREATED', admin.fullName, admin.role, `${admin.fullName} posted job "${job.title}"`);
     writeStore(store);
     return job;
+  },
+  updateJob(id, payload) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const j = store.jobs.find((x) => x._id === id);
+    if (j) {
+      Object.assign(j, payload);
+      logDemoActivity(store, 'JOB_UPDATED', admin.fullName, admin.role, `${admin.fullName} updated job "${j.title}"`);
+      writeStore(store);
+    }
+    return j;
+  },
+  deleteJob(id) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const j = store.jobs.find((x) => x._id === id);
+    store.jobs = store.jobs.filter((x) => x._id !== id);
+    if (j) logDemoActivity(store, 'JOB_DELETED', admin.fullName, admin.role, `${admin.fullName} deleted job "${j.title}"`);
+    writeStore(store);
+    return { ok: true };
   },
   listApplications() {
     const store = readStore();
@@ -851,13 +1103,16 @@ export const demoAdmin = {
     }
     return app;
   },
-  listPartnerships() {
-    return readStore().partnerships;
+  listPartnerships(params = {}) {
+    const list = readStore().partnerships;
+    return params.type ? list.filter((p) => p.type === params.type) : list;
   },
   createPartnership(payload) {
     const store = readStore();
-    const p = { _id: genId('part'), status: 'PROSPECT', ...payload, createdAt: new Date().toISOString() };
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const p = { _id: genId('part'), status: 'PROSPECT', studentRecords: [], trainingBatches: [], placementReports: [], agreements: [], ...payload, createdAt: new Date().toISOString() };
     store.partnerships.unshift(p);
+    logDemoActivity(store, 'PARTNERSHIP_CREATED', admin.fullName, admin.role, `${admin.fullName} added ${p.type} partnership: ${p.organizationName}`);
     writeStore(store);
     return p;
   },
@@ -870,9 +1125,221 @@ export const demoAdmin = {
     }
     return p;
   },
+  addPartnershipRecord(id, body) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const p = store.partnerships.find((x) => x._id === id);
+    if (!p) throw new Error('Partnership not found');
+    applyOperationalRecord(p, body);
+    logDemoActivity(store, `PARTNERSHIP_${body.recordType}_ADDED`, admin.fullName, admin.role, `${admin.fullName} added ${body.recordType} on ${p.organizationName}`);
+    writeStore(store);
+    return p;
+  },
+  listDeals(params = {}) {
+    const store = readStore();
+    let list = [...(store.deals || [])];
+    if (params.stage && params.stage !== 'ALL') list = list.filter((d) => d.stage === params.stage);
+    if (params.vertical && params.vertical !== 'ALL') list = list.filter((d) => d.vertical === params.vertical);
+    return list.map((d) => ({
+      ...d,
+      assignedFounder: d.assignedFounder ? store.admins.find((a) => a._id === d.assignedFounder) || null : null,
+    }));
+  },
+  createDeal(payload) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const deal = {
+      _id: genId('deal'),
+      referenceId: genRef('DEAL'),
+      stage: payload.stage || 'ENQUIRY',
+      proposedValue: Number(payload.proposedValue) || 0,
+      assignedFounder: payload.assignedFounder || admin._id,
+      ...payload,
+      stageHistory: [{ _id: genId('dh'), stage: payload.stage || 'ENQUIRY', note: payload.note || `Created by ${admin.fullName}`, changedByName: admin.fullName, changedAt: new Date().toISOString() }],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    if (!Array.isArray(store.deals)) store.deals = [];
+    store.deals.unshift(deal);
+    logDemoActivity(store, 'DEAL_CREATED', admin.fullName, admin.role, `${admin.fullName} created deal "${deal.title}"`);
+    writeStore(store);
+    return { ...deal, assignedFounder: store.admins.find((a) => a._id === deal.assignedFounder) || null };
+  },
+  promoteEnquiryToDeal(enquiryId) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const enq = store.enquiries.find((e) => e._id === enquiryId);
+    if (!enq) throw new Error('Enquiry not found');
+    const existing = (store.deals || []).find((d) => d.linkedEnquiry === enq._id);
+    if (existing) return existing;
+    const vertical = enq.category === 'TRAINING' ? 'TRAINING' : enq.category === 'CORPORATE' ? 'PLACEMENT' : enq.category === 'COLLEGE' ? 'INDUSTRY_CONNECT' : 'TRAINING';
+    const clientType = enq.category === 'COLLEGE' ? 'COLLEGE' : enq.category === 'CORPORATE' ? 'CORPORATE' : 'STUDENT_COHORT';
+    const deal = {
+      _id: genId('deal'),
+      referenceId: genRef('DEAL'),
+      title: `${enq.organizationName || enq.contactName} — ${enq.category} Engagement`,
+      vertical,
+      clientType,
+      organizationName: enq.organizationName || '',
+      contactName: enq.contactName,
+      email: enq.email,
+      phone: enq.phone,
+      stage: 'LEAD',
+      proposedValue: 0,
+      linkedEnquiry: enq._id,
+      assignedFounder: enq.assignedTo || admin._id,
+      nextTask: 'Initial discovery discussion',
+      stageHistory: [
+        { _id: genId('dh'), stage: 'ENQUIRY', note: `Originated from ${enq.referenceId}`, changedByName: admin.fullName, changedAt: new Date().toISOString() },
+        { _id: genId('dh'), stage: 'LEAD', note: `Promoted by ${admin.fullName}`, changedByName: admin.fullName, changedAt: new Date().toISOString() },
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    if (!Array.isArray(store.deals)) store.deals = [];
+    store.deals.unshift(deal);
+    logDemoActivity(store, 'DEAL_PROMOTED_FROM_ENQUIRY', admin.fullName, admin.role, `${admin.fullName} promoted ${enq.referenceId} to ${deal.referenceId}`);
+    writeStore(store);
+    return deal;
+  },
+  updateDeal(id, payload) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const deal = (store.deals || []).find((d) => d._id === id);
+    if (!deal) throw new Error('Deal not found');
+    const changed = payload.stage && payload.stage !== deal.stage;
+    Object.assign(deal, payload, { updatedAt: new Date().toISOString() });
+    if (changed || payload.note) {
+      if (!Array.isArray(deal.stageHistory)) deal.stageHistory = [];
+      deal.stageHistory.push({ _id: genId('dh'), stage: deal.stage, note: payload.note || `Moved to ${deal.stage}`, changedByName: admin.fullName, changedAt: new Date().toISOString() });
+    }
+    logDemoActivity(store, 'DEAL_STAGE_UPDATED', admin.fullName, admin.role, `${admin.fullName} updated deal ${deal.referenceId} (${deal.stage})`);
+    writeStore(store);
+    return { ...deal, assignedFounder: store.admins.find((a) => a._id === deal.assignedFounder) || null };
+  },
+  getFinanceSummary() {
+    return computeDemoFinancialSummary(readStore().transactions || []);
+  },
+  listTransactions(params = {}) {
+    let list = [...(readStore().transactions || [])];
+    if (params.type && params.type !== 'ALL') list = list.filter((t) => t.type === params.type);
+    if (params.category && params.category !== 'ALL') list = list.filter((t) => t.category === params.category);
+    if (params.paymentStatus && params.paymentStatus !== 'ALL') list = list.filter((t) => t.paymentStatus === params.paymentStatus);
+    return list;
+  },
+  createTransaction(payload) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const amount = Number(payload.amount) || 0;
+    const isSettled = payload.paymentStatus === 'RECEIVED' || payload.paymentStatus === 'PAID';
+    const tx = {
+      _id: genId('fin'),
+      transactionCode: genRef('FIN'),
+      currency: 'INR',
+      ...payload,
+      amount,
+      paidAmount: isSettled ? amount : Math.min(amount, Math.max(0, Number(payload.paidAmount) || 0)),
+      transactionDate: payload.transactionDate || new Date().toISOString(),
+      recordedBy: admin._id,
+      recordedByName: admin.fullName,
+      createdAt: new Date().toISOString(),
+    };
+    if (!Array.isArray(store.transactions)) store.transactions = [];
+    store.transactions.unshift(tx);
+    logDemoActivity(store, 'TRANSACTION_RECORDED', admin.fullName, admin.role, `${admin.fullName} recorded ${tx.type} (${tx.category}) INR ${tx.amount}`);
+    writeStore(store);
+    return tx;
+  },
+  updateTransaction(id, payload) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const tx = (store.transactions || []).find((t) => t._id === id);
+    if (!tx) throw new Error('Transaction not found');
+    Object.assign(tx, payload);
+    if (tx.paymentStatus === 'RECEIVED' || tx.paymentStatus === 'PAID') tx.paidAmount = tx.amount;
+    else if ((tx.paymentStatus === 'PENDING' || tx.paymentStatus === 'OVERDUE') && payload.paidAmount === undefined) tx.paidAmount = 0;
+    logDemoActivity(store, 'TRANSACTION_UPDATED', admin.fullName, admin.role, `${admin.fullName} updated ${tx.transactionCode} to ${tx.paymentStatus}`);
+    writeStore(store);
+    return tx;
+  },
+  deleteTransaction(id) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const tx = (store.transactions || []).find((t) => t._id === id);
+    store.transactions = (store.transactions || []).filter((t) => t._id !== id);
+    if (tx) logDemoActivity(store, 'TRANSACTION_DELETED', admin.fullName, admin.role, `${admin.fullName} deleted ${tx.transactionCode}`);
+    writeStore(store);
+    return { ok: true };
+  },
+  listCandidates() {
+    const store = readStore();
+    return store.portalUsers.filter((u) => u.role === 'STUDENT').map((s) => ({
+      ...s,
+      registrations: store.registrations.filter((r) => r.portalUser === s._id).map((r) => ({ ...r, course: store.courses.find((c) => c._id === r.course) || null })),
+      applications: store.applications.filter((a) => a.portalUser === s._id).map((a) => ({ ...a, job: store.jobs.find((j) => j._id === a.job) || null })),
+    }));
+  },
+  issueCertificate(candidateId, { title, courseId }) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const student = store.portalUsers.find((u) => u._id === candidateId);
+    if (!student) throw new Error('Candidate not found');
+    if (!Array.isArray(student.certificates)) student.certificates = [];
+    student.certificates.push({
+      _id: genId('cert'),
+      title,
+      courseId: courseId || null,
+      certificateCode: genRef('CERT'),
+      issuedAt: new Date().toISOString(),
+      issuedByName: admin.fullName,
+    });
+    logDemoActivity(store, 'CERTIFICATE_ISSUED', admin.fullName, admin.role, `${admin.fullName} issued certificate "${title}" to ${student.fullName}`);
+    writeStore(store);
+    return student;
+  },
+  exportReport(type) {
+    const store = readStore();
+    const date = new Date().toISOString().slice(0, 10);
+    if (type === 'deals') {
+      downloadCsvFile(
+        `mmcg-deals-pipeline-${date}.csv`,
+        ['Reference ID', 'Title', 'Vertical', 'Client Type', 'Organization', 'Contact', 'Stage', 'Proposed Value (INR - Not Revenue)', 'Next Task'],
+        (store.deals || []).map((d) => [d.referenceId, d.title, d.vertical, d.clientType, d.organizationName, d.contactName, d.stage, d.proposedValue || 0, d.nextTask || ''])
+      );
+    } else if (type === 'finance') {
+      downloadCsvFile(
+        `mmcg-financial-ledger-${date}.csv`,
+        ['Code', 'Invoice No', 'Type', 'Category', 'Client / Vendor', 'Amount (INR)', 'Paid Amount (INR)', 'Status', 'Method', 'Date', 'Recorded By', 'Notes'],
+        (store.transactions || []).map((t) => [t.transactionCode, t.invoiceNumber || '', t.type, t.category, t.clientOrVendorName, t.amount, t.paidAmount, t.paymentStatus, t.paymentMethod || '', String(t.transactionDate).slice(0, 10), t.recordedByName || '', t.notes || ''])
+      );
+    } else if (type === 'candidates') {
+      downloadCsvFile(
+        `mmcg-candidates-${date}.csv`,
+        ['Full Name', 'Email', 'Phone', 'College', 'Degree', 'Branch', 'Grad Year', 'CGPA/%', 'Skills', 'Certificates', 'Status'],
+        store.portalUsers.filter((u) => u.role === 'STUDENT').map((s) => [s.fullName, s.email, s.phone, s.organizationName, s.academicInfo?.degree || '', s.academicInfo?.branch || '', s.academicInfo?.graduationYear || '', s.academicInfo?.cgpaOrPercentage || '', (s.skills || []).join('; '), (s.certificates || []).length, s.accountStatus])
+      );
+    }
+  },
   listUsers() {
     const store = readStore();
     return { admins: store.admins, portalUsers: store.portalUsers };
+  },
+  createAdminUser(payload) {
+    const store = readStore();
+    const admin = getDemoAdminFromToken(store) || store.admins[0];
+    const nextAdmin = {
+      _id: genId('adm'),
+      fullName: payload.fullName,
+      email: payload.email.trim().toLowerCase(),
+      role: 'SUPER_ADMIN',
+      title: payload.title || 'Co-Founder & Super Admin',
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+    store.admins.push(nextAdmin);
+    logDemoActivity(store, 'ADMIN_CREATED', admin.fullName, admin.role, `${admin.fullName} added Super Admin ${nextAdmin.fullName}`);
+    writeStore(store);
+    return nextAdmin;
   },
   updatePortalUserStatus(id, accountStatus) {
     const store = readStore();
@@ -1049,9 +1516,18 @@ export const demoPortal = {
   requestCollegePartnership(payload) {
     const store = readStore();
     const user = getDemoPortalUserFromToken(store);
-    const part = { _id: genId('part'), type: 'COLLEGE', status: 'PROSPECT', officialEmail: user?.email, portalUser: user?._id, ...payload, createdAt: new Date().toISOString() };
+    const part = { _id: genId('part'), type: 'COLLEGE', status: 'PROSPECT', officialEmail: user?.email, portalUser: user?._id, studentRecords: [], trainingBatches: [], placementReports: [], agreements: [], ...payload, createdAt: new Date().toISOString() };
     store.partnerships.unshift(part);
     logDemoActivity(store, 'COLLEGE_PARTNERSHIP_REQUESTED', user?.fullName || 'College', 'COLLEGE', `Requested partnership: ${part.organizationName}`);
+    writeStore(store);
+    return part;
+  },
+  addCollegePartnershipRecord(id, body) {
+    const store = readStore();
+    const user = getDemoPortalUserFromToken(store);
+    const part = store.partnerships.find((p) => p._id === id && p.portalUser === user?._id);
+    if (!part) throw new Error('Partnership not found');
+    applyOperationalRecord(part, body);
     writeStore(store);
     return part;
   },

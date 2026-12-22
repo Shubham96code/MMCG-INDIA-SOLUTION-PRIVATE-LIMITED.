@@ -143,6 +143,8 @@ export const getCollegePartnerships = async () =>
   (await withDemoFallback(() => portalApi.get('/portal/college/partnerships'), () => ({ partnerships: demoPortal.collegePartnerships() }))).partnerships;
 export const requestCollegePartnership = async (payload) =>
   (await withDemoFallback(() => portalApi.post('/portal/college/partnerships', payload), () => ({ partnership: demoPortal.requestCollegePartnership(payload) }))).partnership;
+export const addCollegePartnershipRecord = async (partnershipId, payload) =>
+  (await withDemoFallback(() => portalApi.post(`/portal/college/partnerships/${partnershipId}/records`, payload), () => ({ partnership: demoPortal.addCollegePartnershipRecord(partnershipId, payload) }))).partnership;
 export const getCollegeEnquiries = async () =>
   (await withDemoFallback(() => portalApi.get('/portal/college/enquiries'), () => ({ enquiries: demoPortal.userEnquiries() }))).enquiries;
 export const createCollegeEnquiry = async (payload) =>
@@ -170,8 +172,8 @@ export const getIndustryPartnerships = async () =>
   (await withDemoFallback(() => portalApi.get('/portal/industry/partnerships'), () => ({ partnerships: demoPortal.industryPartnerships() }))).partnerships;
 export const getIndustryEnquiries = async () =>
   (await withDemoFallback(() => portalApi.get('/portal/industry/enquiries'), () => ({ enquiries: demoPortal.userEnquiries() }))).enquiries;
-export const createIndustryEnquiry = async (payload) =>
+export const createIndustryEnquiry = async (payload, category = 'CORPORATE') =>
   withDemoFallback(
-    () => portalApi.post('/portal/industry/enquiries', { category: 'CORPORATE', ...payload }),
-    () => demoPublic.createEnquiry('CORPORATE', payload, 'INDUSTRY_PORTAL', demoPortal.getMe())
+    () => portalApi.post('/portal/industry/enquiries', { category, ...payload }),
+    () => demoPublic.createEnquiry(category, payload, 'INDUSTRY_PORTAL', demoPortal.getMe())
   );

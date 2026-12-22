@@ -1,11 +1,6 @@
 import mongoose from 'mongoose';
 
-export const ADMIN_ROLES = [
-  'SUPER_ADMIN',
-  'TRAINING_MANAGER',
-  'PLACEMENT_MANAGER',
-  'OPERATIONS_MANAGER',
-];
+export const ADMIN_ROLES = ['SUPER_ADMIN'];
 
 const adminSchema = new mongoose.Schema(
   {
@@ -19,8 +14,8 @@ const adminSchema = new mongoose.Schema(
       index: true,
     },
     passwordHash: { type: String, required: true, select: false },
-    role: { type: String, enum: ADMIN_ROLES, required: true, index: true },
-    title: { type: String, trim: true, maxlength: 120, default: '' },
+    role: { type: String, enum: ADMIN_ROLES, default: 'SUPER_ADMIN', required: true, index: true },
+    title: { type: String, trim: true, maxlength: 120, default: 'Co-Founder & Super Admin' },
     isActive: { type: Boolean, default: true, index: true },
     lastLoginAt: { type: Date, default: null },
   },

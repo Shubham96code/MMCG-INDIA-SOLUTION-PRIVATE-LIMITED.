@@ -40,7 +40,12 @@ export async function createEnquiryWithNotifications({
   const contactName = payload.fullName || payload.contactPerson || '';
   const phone = payload.mobile || payload.phone || '';
   const organizationName =
-    payload.collegeName || payload.institutionName || payload.companyName || '';
+    payload.collegeName ||
+    payload.institutionName ||
+    payload.companyName ||
+    payload.organizationOrIndividual ||
+    payload.organizationName ||
+    '';
 
   const enquiry = await Enquiry.create({
     referenceId: generateReferenceId('ENQ'),
@@ -53,13 +58,17 @@ export async function createEnquiryWithNotifications({
     message: payload.message,
     collegeName: payload.collegeName || '',
     qualification: payload.qualification || '',
-    interestedService: payload.interestedService || '',
-    interestedCourse: payload.interestedCourse || '',
+    interestedService: payload.interestedService || payload.topicOrSkill || '',
+    interestedCourse: payload.interestedCourse || payload.topicOrSkill || '',
     privacyConsent: Boolean(payload.privacyConsent),
     institutionLocation: payload.institutionLocation || '',
     partnershipInterest: payload.partnershipInterest || '',
     industry: payload.industry || '',
     serviceRequired: payload.serviceRequired || '',
+    audienceType: payload.audienceType || '',
+    topicOrSkill: payload.topicOrSkill || '',
+    expectedBatchSize: payload.expectedBatchSize || '',
+    preferredMode: payload.preferredMode || '',
     source,
     submittedByPortalUser: portalUser?._id || null,
     statusHistory: [

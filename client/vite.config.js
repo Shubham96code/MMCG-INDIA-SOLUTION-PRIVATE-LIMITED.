@@ -11,6 +11,8 @@ export default defineConfig({
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           'motion-vendor': ['motion'],
           'charts-vendor': ['recharts'],
+          'http-vendor': ['axios'],
+          'icons-vendor': ['lucide-react'],
         },
       },
     },

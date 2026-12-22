@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { ENQUIRY_STATUSES } from '../models/Enquiry.js';
 import { ADMIN_ROLES } from '../models/Admin.js';
 import { APPLICATION_STATUSES } from '../models/JobApplication.js';
+import { DEAL_STAGES, DEAL_VERTICALS, DEAL_CLIENT_TYPES } from '../models/BusinessDeal.js';
+import {
+  TRANSACTION_TYPES,
+  ALL_TRANSACTION_CATEGORIES,
+  PAYMENT_STATUSES,
+} from '../models/FinancialTransaction.js';
 
 const emailSchema = z.string().trim().email('Please provide a valid email address.').toLowerCase();
 const phoneSchema = z
@@ -52,6 +58,22 @@ export const corporateEnquirySchema = z.object({
   website: z.string().max(200).optional(),
 });
 
+export const trainingEnquirySchema = z.object({
+  category: z.literal('TRAINING'),
+  organizationOrIndividual: z.string().trim().min(2, 'Organization or learner name is required.').max(180),
+  contactPerson: z.string().trim().min(2, 'Contact person is required.').max(140),
+  email: emailSchema,
+  mobile: phoneSchema,
+  audienceType: z.string().trim().min(2, 'Audience type is required.').max(80),
+  topicOrSkill: z.string().trim().min(2, 'Training topic or skill is required.').max(180),
+  expectedBatchSize: z.string().trim().max(40).optional(),
+  preferredMode: z.string().trim().max(60).optional(),
+  message: z.string().trim().min(5, 'Please include a brief training requirement.').max(3000),
+  privacyConsent: z.boolean().optional(),
+  source: z.string().trim().max(80).optional(),
+  website: z.string().max(200).optional(),
+});
+
 export const generalEnquirySchema = z.object({
   category: z.literal('GENERAL'),
   fullName: z.string().trim().min(2).max(140),
@@ -67,6 +89,7 @@ export const publicEnquirySchema = z.discriminatedUnion('category', [
   studentEnquirySchema,
   collegeEnquirySchema,
   corporateEnquirySchema,
+  trainingEnquirySchema,
   generalEnquirySchema,
 ]);
 
@@ -100,6 +123,29 @@ export const portalProfileUpdateSchema = z.object({
   industry: z.string().trim().max(120).optional(),
   skills: z.array(z.string().trim().max(60)).max(25).optional(),
   resumeUrl: z.string().trim().url('Resume URL must be a valid link.').optional().or(z.literal('')),
+  academicInfo: z
+    .object({
+      degree: z.string().trim().max(120).optional(),
+      branch: z.string().trim().max(120).optional(),
+      graduationYear: z.string().trim().max(10).optional(),
+      cgpaOrPercentage: z.string().trim().max(30).optional(),
+    })
+    .optional(),
+  collegeMetadata: z
+    .object({
+      accreditation: z.string().trim().max(120).optional(),
+      studentStrength: z.string().trim().max(40).optional(),
+      tpoName: z.string().trim().max(120).optional(),
+      website: z.string().trim().max(200).optional(),
+    })
+    .optional(),
+  companyMetadata: z
+    .object({
+      companySize: z.string().trim().max(60).optional(),
+      website: z.string().trim().max(200).optional(),
+      hiringFocus: z.string().trim().max(200).optional(),
+    })
+    .optional(),
 });
 
 export const createCourseSchema = z.object({
@@ -155,6 +201,42 @@ export const partnershipSchema = z.object({
   notes: z.string().trim().max(1500).optional(),
 });
 
+export const operationalRecordSchema = z.discriminatedUnion('recordType', [
+  z.object({
+    recordType: z.literal('STUDENT_RECORD'),
+    studentName: z.string().trim().min(2).max(140),
+    email: z.string().trim().max(160).optional(),
+    branch: z.string().trim().max(120).optional(),
+    graduationYear: z.string().trim().max(10).optional(),
+    status: z.enum(['ENROLLED', 'TRAINING', 'READY', 'PLACED']).optional(),
+  }),
+  z.object({
+    recordType: z.literal('TRAINING_BATCH'),
+    batchName: z.string().trim().min(2).max(140),
+    courseTitle: z.string().trim().max(180).optional(),
+    startDate: z.string().trim().max(40).optional(),
+    endDate: z.string().trim().max(40).optional(),
+    studentCount: z.coerce.number().min(0).optional(),
+    status: z.enum(['PLANNED', 'ONGOING', 'COMPLETED']).optional(),
+  }),
+  z.object({
+    recordType: z.literal('PLACEMENT_REPORT'),
+    cycleName: z.string().trim().min(2).max(140),
+    eligibleCount: z.coerce.number().min(0).optional(),
+    shortlistedCount: z.coerce.number().min(0).optional(),
+    placedCount: z.coerce.number().min(0).optional(),
+    notes: z.string().trim().max(1000).optional(),
+  }),
+  z.object({
+    recordType: z.literal('AGREEMENT'),
+    title: z.string().trim().min(2).max(180),
+    documentType: z.string().trim().max(80).optional(),
+    status: z.enum(['DRAFT', 'SHARED', 'SIGNED', 'EXPIRED']).optional(),
+    signedDate: z.string().trim().max(40).optional(),
+    documentUrl: z.string().trim().max(300).optional(),
+  }),
+]);
+
 export const updateEnquiryStatusSchema = z.object({
   status: z.enum(ENQUIRY_STATUSES),
   note: z.string().trim().max(500).optional(),
@@ -179,6 +261,63 @@ export const adminCreateSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   email: emailSchema,
   password: z.string().min(8).max(128),
-  role: z.enum(ADMIN_ROLES),
+  role: z.enum(ADMIN_ROLES).default('SUPER_ADMIN'),
   title: z.string().trim().max(120).optional(),
+});
+
+export const createDealSchema = z.object({
+  title: z.string().trim().min(3).max(180),
+  vertical: z.enum(DEAL_VERTICALS),
+  clientType: z.enum(DEAL_CLIENT_TYPES),
+  organizationName: z.string().trim().max(180).optional(),
+  contactName: z.string().trim().min(2).max(140),
+  email: emailSchema.optional().or(z.literal('')),
+  phone: z.string().trim().max(30).optional(),
+  stage: z.enum(DEAL_STAGES).default('ENQUIRY'),
+  proposedValue: z.coerce.number().min(0).default(0),
+  assignedFounder: z.string().trim().optional().nullable(),
+  nextTask: z.string().trim().max(240).optional(),
+  nextTaskDue: z.string().nullable().optional(),
+  note: z.string().trim().max(600).optional(),
+});
+
+export const updateDealSchema = z.object({
+  title: z.string().trim().min(3).max(180).optional(),
+  stage: z.enum(DEAL_STAGES).optional(),
+  proposedValue: z.coerce.number().min(0).optional(),
+  assignedFounder: z.string().trim().optional().nullable(),
+  nextTask: z.string().trim().max(240).optional(),
+  nextTaskDue: z.string().nullable().optional(),
+  note: z.string().trim().max(600).optional(),
+});
+
+export const createTransactionSchema = z.object({
+  invoiceNumber: z.string().trim().max(80).optional(),
+  type: z.enum(TRANSACTION_TYPES),
+  category: z.enum(ALL_TRANSACTION_CATEGORIES),
+  amount: z.coerce.number().positive('Amount must be greater than zero.'),
+  paidAmount: z.coerce.number().min(0).optional(),
+  currency: z.string().trim().max(10).default('INR'),
+  paymentStatus: z.enum(PAYMENT_STATUSES).default('PENDING'),
+  transactionDate: z.string().optional(),
+  dueDate: z.string().nullable().optional(),
+  clientOrVendorName: z.string().trim().min(2).max(180),
+  linkedDeal: z.string().trim().optional().nullable(),
+  paymentMethod: z.string().trim().max(80).optional(),
+  notes: z.string().trim().max(1500).optional(),
+});
+
+export const updateTransactionSchema = z.object({
+  invoiceNumber: z.string().trim().max(80).optional(),
+  amount: z.coerce.number().positive().optional(),
+  paidAmount: z.coerce.number().min(0).optional(),
+  paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
+  dueDate: z.string().nullable().optional(),
+  paymentMethod: z.string().trim().max(80).optional(),
+  notes: z.string().trim().max(1500).optional(),
+});
+
+export const issueCertificateSchema = z.object({
+  title: z.string().trim().min(3).max(180),
+  courseId: z.string().trim().optional().nullable(),
 });

@@ -107,15 +107,53 @@ export function AdminDashboardPage() {
         ];
 
   const catList = [
-    { label: 'Student', count: categories.STUDENT || 0, bar: 'bg-[#60a5fa]' },
+    { label: 'Student', count: categories.STUDENT || 0, bar: 'bg-[#183B35]' },
     { label: 'College', count: categories.COLLEGE || 0, bar: 'bg-[#19A987]' },
-    { label: 'Corporate', count: categories.CORPORATE || 0, bar: 'bg-[#db2777]' },
+    { label: 'Corporate', count: categories.CORPORATE || 0, bar: 'bg-[#C6A96B]' },
+    { label: 'Training', count: categories.TRAINING || 0, bar: 'bg-[#7C6330]' },
   ];
 
+  const fin = data?.financialSummary || { receivedRevenue: 0, pendingReceivables: 0, totalExpenses: 0, netProfit: 0 };
+  const pendingTasks = data?.pendingTasks || [];
+  const dealStageCounts = data?.dealStageCounts || {};
   const maxWorkload = Math.max(1, ...(data?.founderWorkload || []).map((f) => f.assignedCount));
 
   return (
     <div className="space-y-6">
+      {/* Row 0: Verified Financial & Pipeline Snapshot */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Link to="/admin/finance" className="rounded-[16px] border border-[#183B35] bg-[#183B35] p-5 text-white transition-transform hover:-translate-y-0.5">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.07em] text-[#C6A96B]">Verified Received Revenue</p>
+          <p className="tabular-nums mt-2 font-display text-[1.9rem] font-bold text-white">
+            ₹{Number(fin.receivedRevenue || 0).toLocaleString('en-IN')}
+          </p>
+          <p className="mt-1 text-[0.72rem] text-white/75">
+            Net Profit: ₹{Number(fin.netProfit || 0).toLocaleString('en-IN')}
+          </p>
+        </Link>
+        <Link to="/admin/finance" className="rounded-[16px] border border-[#E4D3AA] bg-[#F6F0E2] p-5 transition-transform hover:-translate-y-0.5">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.07em] text-[#7C6330]">Pending Receivables</p>
+          <p className="tabular-nums mt-2 font-display text-[1.9rem] font-bold text-[#183B35]">
+            ₹{Number(fin.pendingReceivables || 0).toLocaleString('en-IN')}
+          </p>
+          <p className="mt-1 text-[0.72rem] text-[#5D645F]">Verified invoices awaiting payment</p>
+        </Link>
+        <Link to="/admin/workflow" className="rounded-[16px] border border-[#E5E1D8] bg-white p-5 transition-transform hover:-translate-y-0.5">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.07em] text-[#5D645F]">Active Workflow Deals</p>
+          <p className="tabular-nums mt-2 font-display text-[1.9rem] font-bold text-[#183B35]">
+            {kpis.activeDealsCount ?? 0}
+          </p>
+          <p className="mt-1 text-[0.72rem] text-[#5D645F]">Completed: {dealStageCounts.COMPLETION || 0}</p>
+        </Link>
+        <div className="rounded-[16px] border border-[#E5E1D8] bg-white p-5">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.07em] text-[#5D645F]">Pending Action Queue</p>
+          <p className="tabular-nums mt-2 font-display text-[1.9rem] font-bold text-[#183B35]">
+            {pendingTasks.length}
+          </p>
+          <p className="mt-1 text-[0.72rem] text-[#7C6330]">Equal 4-Founder Visibility</p>
+        </div>
+      </div>
+
       {/* Row 1: 4 Executive Bento KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-[16px] border border-[#d6e6ff] bg-[#EAF3FF] p-5 shadow-[0_1px_2px_rgba(18,59,69,0.03)]">
@@ -436,6 +474,23 @@ export function AdminDashboardPage() {
             </Link>
           </div>
           <div className="mt-3 space-y-3.5">
+            {pendingTasks.length > 0 && (
+              <div className="mb-4 space-y-2 border-b border-[#E5E1D8] pb-3.5">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.07em] text-[#7C6330]">
+                  Pending Tasks &amp; Follow-ups
+                </p>
+                {pendingTasks.slice(0, 4).map((t) => (
+                  <Link
+                    key={t.id}
+                    to={t.link}
+                    className="block rounded-lg border border-[#E5E1D8] bg-[#F7F5EF] px-2.5 py-2 transition-colors hover:border-[#C6A96B]"
+                  >
+                    <p className="truncate text-[0.78rem] font-semibold text-[#183B35]">{t.title}</p>
+                    <p className="text-[0.68rem] text-[#5D645F]">{t.subtitle}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
             {(data?.recentActivities || []).length === 0 ? (
               <p className="py-8 text-center text-sm text-[#718096]">No activity yet.</p>
             ) : (

@@ -17,6 +17,8 @@ import {
   studentEnquirySchema,
   collegeEnquirySchema,
   corporateEnquirySchema,
+  trainingEnquirySchema,
+  operationalRecordSchema,
 } from '../validation/schemas.js';
 
 const router = Router();
@@ -330,6 +332,63 @@ router.post(
   }
 );
 
+router.post(
+  '/college/partnerships/:id/records',
+  requirePortal('COLLEGE'),
+  validateBody(operationalRecordSchema),
+  async (req, res, next) => {
+    try {
+      const partnership = await Partnership.findOne({
+        _id: req.params.id,
+        portalUser: req.portalUser._id,
+        type: 'COLLEGE',
+      });
+      if (!partnership) {
+        return res.status(404).json({ message: 'Partnership record not found for this institution.' });
+      }
+      const b = req.validatedBody;
+      if (b.recordType === 'STUDENT_RECORD') {
+        partnership.studentRecords.push({
+          studentName: b.studentName,
+          email: b.email || '',
+          branch: b.branch || '',
+          graduationYear: b.graduationYear || '',
+          status: b.status || 'ENROLLED',
+        });
+      } else if (b.recordType === 'TRAINING_BATCH') {
+        partnership.trainingBatches.push({
+          batchName: b.batchName,
+          courseTitle: b.courseTitle || '',
+          startDate: b.startDate || '',
+          endDate: b.endDate || '',
+          studentCount: b.studentCount || 0,
+          status: b.status || 'PLANNED',
+        });
+      } else if (b.recordType === 'PLACEMENT_REPORT') {
+        partnership.placementReports.push({
+          cycleName: b.cycleName,
+          eligibleCount: b.eligibleCount || 0,
+          shortlistedCount: b.shortlistedCount || 0,
+          placedCount: b.placedCount || 0,
+          notes: b.notes || '',
+        });
+      } else if (b.recordType === 'AGREEMENT') {
+        partnership.agreements.push({
+          title: b.title,
+          documentType: b.documentType || 'MoU',
+          status: b.status || 'DRAFT',
+          signedDate: b.signedDate || '',
+          documentUrl: b.documentUrl || '',
+        });
+      }
+      await partnership.save();
+      res.status(201).json({ partnership });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 router.get('/college/enquiries', requirePortal('COLLEGE'), async (req, res, next) => {
   try {
     const enquiries = await Enquiry.find({ submittedByPortalUser: req.portalUser._id })
@@ -596,7 +655,7 @@ router.get('/industry/enquiries', requirePortal('INDUSTRY'), async (req, res, ne
 router.post(
   '/industry/enquiries',
   requirePortal('INDUSTRY'),
-  validateBody(corporateEnquirySchema),
+  validateBody(z.discriminatedUnion('category', [corporateEnquirySchema, trainingEnquirySchema])),
   async (req, res, next) => {
     try {
       const { enquiry, emailDelivery } = await createEnquiryWithNotifications({

@@ -20,10 +20,10 @@ export function PublicLayout() {
   }, [pathname, hash]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-white text-[#293638]">
+    <div className="flex min-h-dvh flex-col bg-white text-[#252925]">
       <a
         href="#main-content"
-        className="visually-hidden z-50 rounded-lg bg-[#123B45] px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="visually-hidden z-50 rounded-lg bg-[#183B35] px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Skip to main content
       </a>

@@ -37,35 +37,40 @@ export async function seedFourFounders() {
   const hash = await bcrypt.hash('FounderPass@123', 10);
   const docs = await Admin.insertMany([
     {
-      fullName: 'Super Admin Founder',
+      fullName: 'Founder 1',
       email: 'super@mmcg.test',
       passwordHash: hash,
       role: 'SUPER_ADMIN',
-      title: 'Founder & Super Admin',
+      title: 'Co-Founder & Super Admin',
     },
     {
-      fullName: 'Training Manager',
+      fullName: 'Founder 2',
       email: 'training@mmcg.test',
       passwordHash: hash,
-      role: 'TRAINING_MANAGER',
-      title: 'Training Manager',
+      role: 'SUPER_ADMIN',
+      title: 'Co-Founder & Super Admin',
     },
     {
-      fullName: 'Placement Manager',
+      fullName: 'Founder 3',
       email: 'placement@mmcg.test',
       passwordHash: hash,
-      role: 'PLACEMENT_MANAGER',
-      title: 'Placement Manager',
+      role: 'SUPER_ADMIN',
+      title: 'Co-Founder & Super Admin',
     },
     {
-      fullName: 'Operations Manager',
+      fullName: 'Founder 4',
       email: 'operations@mmcg.test',
       passwordHash: hash,
-      role: 'OPERATIONS_MANAGER',
-      title: 'Operations Manager',
+      role: 'SUPER_ADMIN',
+      title: 'Co-Founder & Super Admin',
     },
   ]);
   return {
+    founder1: docs[0],
+    founder2: docs[1],
+    founder3: docs[2],
+    founder4: docs[3],
+    // Backwards-compatible aliases
     superAdmin: docs[0],
     training: docs[1],
     placement: docs[2],

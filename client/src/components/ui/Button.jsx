@@ -3,15 +3,17 @@ import { motion } from 'motion/react';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-[#123B45] text-white hover:bg-[#0e2f38] border border-transparent shadow-[0_1px_2px_rgba(18,59,69,0.12)]',
+    'bg-[#183B35] text-white hover:bg-[#122e29] border border-transparent shadow-[0_1px_2px_rgba(24,59,53,0.14)]',
+  gold:
+    'bg-[#C6A96B] text-[#183B35] hover:bg-[#b89a5c] border border-transparent shadow-[0_1px_2px_rgba(198,169,107,0.22)] font-semibold',
   emerald:
-    'bg-[#19A987] text-white hover:bg-[#148e71] border border-transparent shadow-[0_1px_2px_rgba(25,169,135,0.18)]',
+    'bg-[#183B35] text-white hover:bg-[#122e29] border border-[#C6A96B]/40 shadow-[0_1px_2px_rgba(24,59,53,0.14)]',
   secondary:
-    'bg-white text-[#123B45] border border-[#E8EDF2] hover:border-[#cbd5e1] hover:bg-[#F7FAFC]',
+    'bg-white text-[#183B35] border border-[#E5E1D8] hover:border-[#C6A96B] hover:bg-[#F7F5EF]',
   softBlue:
-    'bg-[#EAF3FF] text-[#123B45] border border-[#d4e5ff] hover:bg-[#dcebff]',
+    'bg-[#F7F5EF] text-[#183B35] border border-[#E5E1D8] hover:bg-[#efeadd]',
   ghost:
-    'bg-transparent text-[#123B45] hover:bg-[#F7FAFC] border border-transparent',
+    'bg-transparent text-[#183B35] hover:bg-[#F7F5EF] border border-transparent',
 };
 
 const SIZE_CLASSES = {

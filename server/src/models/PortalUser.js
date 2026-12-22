@@ -22,6 +22,38 @@ const portalUserSchema = new mongoose.Schema(
     industry: { type: String, trim: true, maxlength: 120, default: '' },
     skills: { type: [String], default: [] },
     resumeUrl: { type: String, trim: true, maxlength: 300, default: '' },
+    academicInfo: {
+      degree: { type: String, trim: true, maxlength: 120, default: '' },
+      branch: { type: String, trim: true, maxlength: 120, default: '' },
+      graduationYear: { type: String, trim: true, maxlength: 10, default: '' },
+      cgpaOrPercentage: { type: String, trim: true, maxlength: 30, default: '' },
+    },
+    certificates: {
+      type: [
+        new mongoose.Schema(
+          {
+            title: { type: String, required: true, trim: true, maxlength: 180 },
+            courseId: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', default: null },
+            certificateCode: { type: String, required: true, trim: true, maxlength: 60 },
+            issuedAt: { type: Date, default: Date.now },
+            issuedByName: { type: String, trim: true, maxlength: 120, default: 'MMCG India Solution' },
+          },
+          { _id: true }
+        ),
+      ],
+      default: [],
+    },
+    collegeMetadata: {
+      accreditation: { type: String, trim: true, maxlength: 120, default: '' },
+      studentStrength: { type: String, trim: true, maxlength: 40, default: '' },
+      tpoName: { type: String, trim: true, maxlength: 120, default: '' },
+      website: { type: String, trim: true, maxlength: 200, default: '' },
+    },
+    companyMetadata: {
+      companySize: { type: String, trim: true, maxlength: 60, default: '' },
+      website: { type: String, trim: true, maxlength: 200, default: '' },
+      hiringFocus: { type: String, trim: true, maxlength: 200, default: '' },
+    },
     accountStatus: {
       type: String,
       enum: ['ACTIVE', 'SUSPENDED'],

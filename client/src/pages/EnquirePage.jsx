@@ -5,6 +5,7 @@ import {
   GraduationCap,
   Building2,
   Briefcase,
+  BookOpen,
   CheckCircle2,
   Loader2,
   ArrowRight,
@@ -16,6 +17,8 @@ import {
   STUDENT_SERVICE_OPTIONS,
   COLLEGE_PARTNERSHIP_OPTIONS,
   CORPORATE_SERVICE_OPTIONS,
+  TRAINING_AUDIENCE_OPTIONS,
+  TRAINING_MODE_OPTIONS,
 } from '../data/siteData';
 import { submitEnquiry } from '../services/enquiryService';
 import { Button } from '../components/ui/Button';
@@ -34,9 +37,8 @@ const JOURNEYS = [
     key: 'student',
     category: 'STUDENT',
     label: 'Student Enquiry',
-    shortLabel: 'Student',
     icon: GraduationCap,
-    tone: 'blue',
+    tone: 'ivory',
     heading: 'Student Training, Placement & Internship Enquiry',
     subtitle: 'Share your academic background and goals. Our team will follow up with relevant batches and opportunities.',
   },
@@ -44,21 +46,28 @@ const JOURNEYS = [
     key: 'college',
     category: 'COLLEGE',
     label: 'College Partnership',
-    shortLabel: 'College',
     icon: Building2,
     tone: 'emerald',
     heading: 'College & Institutional Partnership Enquiry',
-    subtitle: 'Partner with MMCG for campus training calendars, placement coordination, and industry connect.',
+    subtitle: 'Partner with MMCG for campus training calendars, placement coordination, and institutional MoUs.',
   },
   {
     key: 'corporate',
     category: 'CORPORATE',
     label: 'Corporate Enquiry',
-    shortLabel: 'Corporate',
     icon: Briefcase,
-    tone: 'pink',
+    tone: 'gold',
     heading: 'Corporate Hiring & Talent Partnership Enquiry',
-    subtitle: 'Connect with our Placement Manager for pre-trained cohorts, campus drives, and internship-to-hire pipelines.',
+    subtitle: 'Connect for pre-trained cohorts, campus drives, candidate shortlisting, and internship-to-hire pipelines.',
+  },
+  {
+    key: 'training',
+    category: 'TRAINING',
+    label: 'Training Requirement',
+    icon: BookOpen,
+    tone: 'gold',
+    heading: 'Custom Training & Upskilling Requirement',
+    subtitle: 'Submit a structured training requirement for an individual learner, college batch, or corporate team.',
   },
 ];
 
@@ -72,7 +81,7 @@ const INITIAL_STUDENT = {
   interestedCourse: '',
   message: '',
   privacyConsent: false,
-  website: '', // honeypot
+  website: '',
 };
 
 const INITIAL_COLLEGE = {
@@ -83,7 +92,7 @@ const INITIAL_COLLEGE = {
   institutionLocation: '',
   partnershipInterest: '',
   message: '',
-  website: '', // honeypot
+  website: '',
 };
 
 const INITIAL_CORPORATE = {
@@ -94,7 +103,21 @@ const INITIAL_CORPORATE = {
   industry: '',
   serviceRequired: '',
   message: '',
-  website: '', // honeypot
+  website: '',
+};
+
+const INITIAL_TRAINING = {
+  organizationOrIndividual: '',
+  contactPerson: '',
+  email: '',
+  mobile: '',
+  audienceType: '',
+  topicOrSkill: '',
+  expectedBatchSize: '',
+  preferredMode: 'Hybrid',
+  message: '',
+  privacyConsent: false,
+  website: '',
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -131,7 +154,7 @@ function validateFields(journeyKey, data) {
     if (!data.partnershipInterest)
       errors.partnershipInterest = 'Please select a partnership interest.';
     if (!data.message.trim()) errors.message = 'Please describe your partnership requirement.';
-  } else {
+  } else if (journeyKey === 'corporate') {
     if (!data.companyName.trim()) errors.companyName = 'Please enter the company name.';
     if (!data.contactPerson.trim()) errors.contactPerson = 'Please enter the contact person name.';
     if (!data.officialEmail.trim()) errors.officialEmail = 'Please enter an official email address.';
@@ -143,6 +166,19 @@ function validateFields(journeyKey, data) {
     if (!data.industry.trim()) errors.industry = 'Please enter your industry sector.';
     if (!data.serviceRequired) errors.serviceRequired = 'Please select the service required.';
     if (!data.message.trim()) errors.message = 'Please describe your hiring or partnership requirement.';
+  } else {
+    if (!data.organizationOrIndividual.trim())
+      errors.organizationOrIndividual = 'Please enter your organization or learner name.';
+    if (!data.contactPerson.trim()) errors.contactPerson = 'Please enter the contact person name.';
+    if (!data.email.trim()) errors.email = 'Please enter your email address.';
+    else if (!EMAIL_RE.test(data.email.trim()))
+      errors.email = 'Enter a valid email address.';
+    if (!data.mobile.trim()) errors.mobile = 'Please enter a mobile number.';
+    else if (!PHONE_RE.test(data.mobile.trim()))
+      errors.mobile = 'Enter a valid mobile number (8–15 digits).';
+    if (!data.audienceType) errors.audienceType = 'Please select who this training is for.';
+    if (!data.topicOrSkill.trim()) errors.topicOrSkill = 'Please specify the topic or skill domain.';
+    if (!data.message.trim()) errors.message = 'Please describe your training requirement.';
   }
   return errors;
 }
@@ -156,6 +192,7 @@ export function EnquirePage() {
   const [studentData, setStudentData] = useState(INITIAL_STUDENT);
   const [collegeData, setCollegeData] = useState(INITIAL_COLLEGE);
   const [corporateData, setCorporateData] = useState(INITIAL_CORPORATE);
+  const [trainingData, setTrainingData] = useState(INITIAL_TRAINING);
   const [touched, setTouched] = useState({});
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -178,12 +215,13 @@ export function EnquirePage() {
       ? studentData
       : activeKey === 'college'
       ? collegeData
-      : corporateData;
+      : activeKey === 'corporate'
+      ? corporateData
+      : trainingData;
 
   const setFieldValue = (field, value) => {
     const updater = (prev) => {
       const next = { ...prev, [field]: value };
-      // Modern Web Guidance: clear existing error immediately on input once valid
       if (touched[field] || errors[field]) {
         const nextErrors = validateFields(activeKey, next);
         setErrors((e) => {
@@ -199,7 +237,8 @@ export function EnquirePage() {
     };
     if (activeKey === 'student') setStudentData(updater);
     else if (activeKey === 'college') setCollegeData(updater);
-    else setCorporateData(updater);
+    else if (activeKey === 'corporate') setCorporateData(updater);
+    else setTrainingData(updater);
   };
 
   const handleBlur = (field) => {
@@ -221,7 +260,6 @@ export function EnquirePage() {
     e.preventDefault();
     setSubmitError('');
 
-    // Silent honeypot guard for bots
     if (currentData.website) {
       setSuccess({
         referenceId: 'MMCG-ENQ-RECEIVED',
@@ -241,9 +279,7 @@ export function EnquirePage() {
       setTouched((prev) => ({ ...prev, ...allTouched }));
       setErrors(validationErrors);
       setLiveMsg(`Please fix ${errorKeys.length} highlighted fields before submitting.`);
-      // Move focus to the first invalid control
-      const firstId = `${activeKey}-${errorKeys[0]}`;
-      const el = document.getElementById(firstId);
+      const el = document.getElementById(`${activeKey}-${errorKeys[0]}`);
       if (el) el.focus();
       return;
     }
@@ -265,7 +301,8 @@ export function EnquirePage() {
   const handleReset = () => {
     if (activeKey === 'student') setStudentData(INITIAL_STUDENT);
     else if (activeKey === 'college') setCollegeData(INITIAL_COLLEGE);
-    else setCorporateData(INITIAL_CORPORATE);
+    else if (activeKey === 'corporate') setCorporateData(INITIAL_CORPORATE);
+    else setTrainingData(INITIAL_TRAINING);
     setTouched({});
     setErrors({});
     setSubmitError('');
@@ -285,30 +322,29 @@ export function EnquirePage() {
   };
 
   return (
-    <div className="bg-[#F7FAFC]/65 py-12 sm:py-16 lg:py-20">
+    <div className="bg-[#F7F5EF]/60 py-12 sm:py-16 lg:py-20">
       <Container>
-        {/* Polite live region for dynamic error/success announcements */}
         <div role="status" aria-live="polite" className="visually-hidden">
           {liveMsg}
         </div>
 
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-4xl">
           <div className="text-center">
             <Badge tone={activeJourney.tone}>Enquiry Desk</Badge>
-            <h1 className="text-page-title mt-4 font-bold text-[#123B45]">
+            <h1 className="text-page-title mt-4 font-bold text-[#183B35]">
               Connect With MMCG India Solution
             </h1>
-            <p className="mx-auto mt-3 max-w-xl text-[0.96rem] leading-relaxed text-[#718096]">
-              Choose your enquiry track below. Every submission receives a unique reference number
-              and routes directly to our responsible team.
+            <p className="mx-auto mt-3 max-w-xl text-[0.96rem] leading-relaxed text-[#5D645F]">
+              Choose your enquiry track below. Every submission receives a unique reference ID and
+              notifies all four co-founders directly.
             </p>
           </div>
 
-          {/* Journey Selector Tabs */}
+          {/* 4 Separate Enquiry Journey Tabs */}
           <div
             role="tablist"
             aria-label="Enquiry type"
-            className="mt-8 grid grid-cols-1 gap-2 rounded-[14px] border border-[#E8EDF2] bg-white p-1.5 shadow-[0_1px_2px_rgba(18,59,69,0.03)] sm:grid-cols-3"
+            className="mt-8 grid grid-cols-2 gap-1.5 rounded-[14px] border border-[#E5E1D8] bg-white p-1.5 shadow-[0_1px_2px_rgba(24,59,53,0.03)] sm:grid-cols-4"
           >
             {JOURNEYS.map((journey) => {
               const Icon = journey.icon;
@@ -320,26 +356,25 @@ export function EnquirePage() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => navigate(`/enquire/${journey.key}`)}
-                  className={`relative flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-[0.875rem] font-semibold transition-colors ${
-                    isActive ? 'text-white' : 'text-[#718096] hover:bg-[#F7FAFC] hover:text-[#123B45]'
+                  className={`relative flex min-h-[48px] items-center justify-center gap-1.5 rounded-[10px] px-3 py-2.5 text-[0.82rem] font-semibold transition-colors ${
+                    isActive ? 'text-white' : 'text-[#5D645F] hover:bg-[#F7F5EF] hover:text-[#183B35]'
                   }`}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="mmcg-enquiry-tab"
                       transition={{ duration: 0.24, ease: EASE_PREMIUM }}
-                      className="absolute inset-0 rounded-[10px] bg-[#123B45]"
+                      className="absolute inset-0 rounded-[10px] bg-[#183B35]"
                     />
                   )}
-                  <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />
-                  <span className="relative z-10">{journey.label}</span>
+                  <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="relative z-10 truncate">{journey.label}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Form Card */}
-          <div className="mt-6 rounded-[18px] border border-[#E8EDF2] bg-white p-6 shadow-[0_1px_2px_rgba(18,59,69,0.04),0_12px_32px_rgba(18,59,69,0.04)] sm:p-9">
+          <div className="mt-6 rounded-[18px] border border-[#E5E1D8] bg-white p-6 shadow-[0_1px_2px_rgba(24,59,53,0.04),0_12px_32px_rgba(24,59,53,0.04)] sm:p-9">
             <AnimatePresence mode="wait">
               {success ? (
                 <motion.div
@@ -354,24 +389,24 @@ export function EnquirePage() {
                     initial={{ scale: 0.7, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ delay: 0.1, duration: 0.35, ease: EASE_PREMIUM }}
-                    className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E6F7F2] text-[#19A987]"
+                    className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E6F4F0] text-[#183B35]"
                   >
-                    <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+                    <CheckCircle2 className="h-8 w-8 text-[#183B35]" aria-hidden="true" />
                   </motion.div>
-                  <h2 className="mt-5 text-[1.5rem] font-semibold text-[#123B45]">
+                  <h2 className="mt-5 text-[1.5rem] font-semibold text-[#183B35]">
                     {success.category} Received
                   </h2>
-                  <p className="mx-auto mt-2 max-w-md text-[0.93rem] text-[#718096]">
+                  <p className="mx-auto mt-2 max-w-md text-[0.93rem] text-[#5D645F]">
                     Thank you for reaching out to MMCG India Solution Private Limited. Please save
                     your unique reference number for future follow-ups.
                   </p>
 
-                  <div className="mx-auto mt-6 inline-flex items-center gap-3 rounded-[12px] border border-[#E8EDF2] bg-[#F7FAFC] px-5 py-3">
+                  <div className="mx-auto mt-6 inline-flex items-center gap-3 rounded-[12px] border border-[#E5E1D8] bg-[#F7F5EF] px-5 py-3">
                     <div className="text-left">
-                      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#718096]">
+                      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#7C6330]">
                         Enquiry Reference ID
                       </p>
-                      <p className="tabular-nums text-[1.1rem] font-bold text-[#123B45]">
+                      <p className="tabular-nums text-[1.1rem] font-bold text-[#183B35]">
                         {success.referenceId}
                       </p>
                     </div>
@@ -379,14 +414,14 @@ export function EnquirePage() {
                       type="button"
                       onClick={copyReference}
                       aria-label="Copy reference number"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E8EDF2] bg-white text-[#123B45] transition-colors hover:bg-[#EAF3FF]"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white text-[#183B35] transition-colors hover:bg-[#F6F0E2]"
                     >
-                      {copied ? <Check className="h-4 w-4 text-[#19A987]" /> : <Copy className="h-4 w-4" />}
+                      {copied ? <Check className="h-4 w-4 text-[#183B35]" /> : <Copy className="h-4 w-4" />}
                     </button>
                   </div>
 
                   {success.isPreviewMode && (
-                    <p className="mx-auto mt-5 max-w-lg rounded-xl border border-[#d6e6ff] bg-[#EAF3FF]/70 px-4 py-3 text-[0.83rem] leading-relaxed text-[#123B45]">
+                    <p className="mx-auto mt-5 max-w-lg rounded-xl border border-[#E4D3AA] bg-[#F6F0E2]/70 px-4 py-3 text-[0.83rem] leading-relaxed text-[#183B35]">
                       {success.message}
                     </p>
                   )}
@@ -413,11 +448,11 @@ export function EnquirePage() {
                   aria-labelledby="enquiry-form-heading"
                   noValidate
                 >
-                  <div className="border-b border-[#E8EDF2] pb-5">
-                    <h2 id="enquiry-form-heading" className="text-[1.28rem] font-semibold text-[#123B45]">
+                  <div className="border-b border-[#E5E1D8] pb-5">
+                    <h2 id="enquiry-form-heading" className="text-[1.28rem] font-semibold text-[#183B35]">
                       {activeJourney.heading}
                     </h2>
-                    <p className="mt-1.5 text-[0.9rem] text-[#718096]">{activeJourney.subtitle}</p>
+                    <p className="mt-1.5 text-[0.9rem] text-[#5D645F]">{activeJourney.subtitle}</p>
                   </div>
 
                   {submitError && (
@@ -429,7 +464,6 @@ export function EnquirePage() {
                     </div>
                   )}
 
-                  {/* Accessible honeypot field */}
                   <div className="visually-hidden" aria-hidden="true">
                     <label htmlFor={`${activeKey}-website`}>Leave this field empty</label>
                     <input
@@ -450,7 +484,6 @@ export function EnquirePage() {
                         label="Full Name"
                         required
                         autoComplete="name"
-                        enterKeyHint="next"
                         value={studentData.fullName}
                         onChange={(e) => setFieldValue('fullName', e.target.value)}
                         onBlur={() => handleBlur('fullName')}
@@ -463,9 +496,6 @@ export function EnquirePage() {
                           type="email"
                           required
                           autoComplete="email"
-                          autoCorrect="off"
-                          autoCapitalize="none"
-                          spellCheck={false}
                           hint="Format: you@example.com"
                           value={studentData.email}
                           onChange={(e) => setFieldValue('email', e.target.value)}
@@ -476,10 +506,8 @@ export function EnquirePage() {
                           id="student-mobile"
                           label="Mobile Number"
                           type="tel"
-                          inputMode="tel"
                           required
                           autoComplete="tel"
-                          hint="Include country code if outside India"
                           value={studentData.mobile}
                           onChange={(e) => setFieldValue('mobile', e.target.value)}
                           onBlur={() => handleBlur('mobile')}
@@ -491,7 +519,6 @@ export function EnquirePage() {
                           id="student-collegeName"
                           label="College Name"
                           required
-                          autoComplete="organization"
                           value={studentData.collegeName}
                           onChange={(e) => setFieldValue('collegeName', e.target.value)}
                           onBlur={() => handleBlur('collegeName')}
@@ -558,7 +585,6 @@ export function EnquirePage() {
                         id="college-institutionName"
                         label="Institution Name"
                         required
-                        autoComplete="organization"
                         value={collegeData.institutionName}
                         onChange={(e) => setFieldValue('institutionName', e.target.value)}
                         onBlur={() => handleBlur('institutionName')}
@@ -569,7 +595,6 @@ export function EnquirePage() {
                           id="college-contactPerson"
                           label="Contact Person"
                           required
-                          autoComplete="name"
                           value={collegeData.contactPerson}
                           onChange={(e) => setFieldValue('contactPerson', e.target.value)}
                           onBlur={() => handleBlur('contactPerson')}
@@ -580,10 +605,6 @@ export function EnquirePage() {
                           label="Official Email"
                           type="email"
                           required
-                          autoComplete="email"
-                          autoCorrect="off"
-                          autoCapitalize="none"
-                          spellCheck={false}
                           value={collegeData.officialEmail}
                           onChange={(e) => setFieldValue('officialEmail', e.target.value)}
                           onBlur={() => handleBlur('officialEmail')}
@@ -595,9 +616,7 @@ export function EnquirePage() {
                           id="college-mobile"
                           label="Mobile Number"
                           type="tel"
-                          inputMode="tel"
                           required
-                          autoComplete="tel"
                           value={collegeData.mobile}
                           onChange={(e) => setFieldValue('mobile', e.target.value)}
                           onBlur={() => handleBlur('mobile')}
@@ -643,7 +662,6 @@ export function EnquirePage() {
                         id="corporate-companyName"
                         label="Company Name"
                         required
-                        autoComplete="organization"
                         value={corporateData.companyName}
                         onChange={(e) => setFieldValue('companyName', e.target.value)}
                         onBlur={() => handleBlur('companyName')}
@@ -654,7 +672,6 @@ export function EnquirePage() {
                           id="corporate-contactPerson"
                           label="Contact Person"
                           required
-                          autoComplete="name"
                           value={corporateData.contactPerson}
                           onChange={(e) => setFieldValue('contactPerson', e.target.value)}
                           onBlur={() => handleBlur('contactPerson')}
@@ -665,10 +682,6 @@ export function EnquirePage() {
                           label="Official Email"
                           type="email"
                           required
-                          autoComplete="email"
-                          autoCorrect="off"
-                          autoCapitalize="none"
-                          spellCheck={false}
                           value={corporateData.officialEmail}
                           onChange={(e) => setFieldValue('officialEmail', e.target.value)}
                           onBlur={() => handleBlur('officialEmail')}
@@ -680,9 +693,7 @@ export function EnquirePage() {
                           id="corporate-phone"
                           label="Phone"
                           type="tel"
-                          inputMode="tel"
                           required
-                          autoComplete="tel"
                           value={corporateData.phone}
                           onChange={(e) => setFieldValue('phone', e.target.value)}
                           onBlur={() => handleBlur('phone')}
@@ -722,8 +733,102 @@ export function EnquirePage() {
                     </div>
                   )}
 
-                  <div className="mt-8 flex flex-col gap-3 border-t border-[#E8EDF2] pt-6 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-[0.8rem] text-[#718096]">
+                  {activeKey === 'training' && (
+                    <div className="mt-6 space-y-5">
+                      <InputField
+                        id="training-organizationOrIndividual"
+                        label="Organization / College / Learner Name"
+                        required
+                        placeholder="e.g., ABC Engineering College or Individual Learner"
+                        value={trainingData.organizationOrIndividual}
+                        onChange={(e) => setFieldValue('organizationOrIndividual', e.target.value)}
+                        onBlur={() => handleBlur('organizationOrIndividual')}
+                        error={errors.organizationOrIndividual}
+                      />
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <InputField
+                          id="training-contactPerson"
+                          label="Contact Person"
+                          required
+                          value={trainingData.contactPerson}
+                          onChange={(e) => setFieldValue('contactPerson', e.target.value)}
+                          onBlur={() => handleBlur('contactPerson')}
+                          error={errors.contactPerson}
+                        />
+                        <InputField
+                          id="training-email"
+                          label="Email"
+                          type="email"
+                          required
+                          value={trainingData.email}
+                          onChange={(e) => setFieldValue('email', e.target.value)}
+                          onBlur={() => handleBlur('email')}
+                          error={errors.email}
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <InputField
+                          id="training-mobile"
+                          label="Mobile Number"
+                          type="tel"
+                          required
+                          value={trainingData.mobile}
+                          onChange={(e) => setFieldValue('mobile', e.target.value)}
+                          onBlur={() => handleBlur('mobile')}
+                          error={errors.mobile}
+                        />
+                        <SelectField
+                          id="training-audienceType"
+                          label="Audience Type"
+                          required
+                          options={TRAINING_AUDIENCE_OPTIONS}
+                          value={trainingData.audienceType}
+                          onChange={(e) => setFieldValue('audienceType', e.target.value)}
+                          onBlur={() => handleBlur('audienceType')}
+                          error={errors.audienceType}
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                        <InputField
+                          id="training-topicOrSkill"
+                          label="Topic / Skill Domain"
+                          required
+                          placeholder="e.g., React, SQL, Aptitude"
+                          value={trainingData.topicOrSkill}
+                          onChange={(e) => setFieldValue('topicOrSkill', e.target.value)}
+                          onBlur={() => handleBlur('topicOrSkill')}
+                          error={errors.topicOrSkill}
+                        />
+                        <InputField
+                          id="training-expectedBatchSize"
+                          label="Expected Batch Size"
+                          placeholder="e.g., 40"
+                          value={trainingData.expectedBatchSize}
+                          onChange={(e) => setFieldValue('expectedBatchSize', e.target.value)}
+                        />
+                        <SelectField
+                          id="training-preferredMode"
+                          label="Preferred Mode"
+                          options={TRAINING_MODE_OPTIONS}
+                          value={trainingData.preferredMode}
+                          onChange={(e) => setFieldValue('preferredMode', e.target.value)}
+                        />
+                      </div>
+                      <TextareaField
+                        id="training-message"
+                        label="Training Requirement Details"
+                        required
+                        placeholder="Describe learning objectives, preferred duration, target semester or team level..."
+                        value={trainingData.message}
+                        onChange={(e) => setFieldValue('message', e.target.value)}
+                        onBlur={() => handleBlur('message')}
+                        error={errors.message}
+                      />
+                    </div>
+                  )}
+
+                  <div className="mt-8 flex flex-col gap-3 border-t border-[#E5E1D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-[0.8rem] text-[#5D645F]">
                       Fields marked <span className="text-[#b91c1c]">*</span> are required.
                     </p>
                     <Button type="submit" variant="primary" size="lg" disabled={submitting}>

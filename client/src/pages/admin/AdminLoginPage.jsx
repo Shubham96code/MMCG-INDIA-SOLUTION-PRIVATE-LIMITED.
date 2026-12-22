@@ -37,8 +37,8 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#F7FAFC] px-5 py-12">
-      <div className="w-full max-w-[440px] rounded-[18px] border border-[#E8EDF2] bg-white p-8 shadow-[0_1px_2px_rgba(18,59,69,0.04),0_16px_40px_rgba(18,59,69,0.06)]">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#F7F5EF] px-5 py-12">
+      <div className="w-full max-w-[460px] rounded-[18px] border border-[#E5E1D8] bg-white p-8 shadow-[0_1px_2px_rgba(24,59,53,0.04),0_16px_40px_rgba(24,59,53,0.06)]">
         <div className="text-center">
           <Link to="/" className="inline-flex justify-center" aria-label="Return to MMCG Home">
             <img
@@ -50,16 +50,16 @@ export function AdminLoginPage() {
             />
           </Link>
           <div className="mt-5 flex justify-center">
-            <Badge tone="emerald">
+            <Badge tone="gold">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Founder CRM Portal
+              Four Founders · Equal Super Admin
             </Badge>
           </div>
-          <h1 className="mt-3 text-[1.45rem] font-semibold text-[#123B45]">
+          <h1 className="mt-3 text-[1.45rem] font-semibold text-[#183B35]">
             Administrator Sign In
           </h1>
-          <p className="mt-1.5 text-[0.86rem] text-[#718096]">
-            Role-based access for authorized MMCG founders. No public registration.
+          <p className="mt-1.5 text-[0.86rem] text-[#5D645F]">
+            Four independent founder accounts — identical Super Admin access. No public registration.
           </p>
         </div>
 
@@ -75,7 +75,7 @@ export function AdminLoginPage() {
 
           <InputField
             id="admin-email"
-            label="Official Email"
+            label="Official Founder Email"
             type="email"
             required
             autoComplete="username"
@@ -88,7 +88,7 @@ export function AdminLoginPage() {
           />
 
           <div className="flex flex-col">
-            <label htmlFor="admin-password" className="mb-1.5 text-[0.875rem] font-medium text-[#123B45]">
+            <label htmlFor="admin-password" className="mb-1.5 text-[0.875rem] font-medium text-[#183B35]">
               Password <span className="text-[#b91c1c]" aria-hidden="true">*</span>
             </label>
             <div className="relative">
@@ -100,14 +100,14 @@ export function AdminLoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="min-h-[48px] w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 pr-12 text-[#293638] transition-colors hover:border-[#94a3b8] focus:border-[#123B45] focus:outline-none focus:ring-2 focus:ring-[#123B45]/12"
+                className="min-h-[48px] w-full rounded-[10px] border border-[#d6d1c6] bg-white px-3.5 pr-12 text-[#252925] transition-colors hover:border-[#C6A96B] focus:border-[#183B35] focus:outline-none focus:ring-2 focus:ring-[#183B35]/12"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-pressed={showPassword}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-1 flex w-10 items-center justify-center rounded-lg text-[#718096] hover:text-[#123B45]"
+                className="absolute inset-y-0 right-1 flex w-10 items-center justify-center rounded-lg text-[#5D645F] hover:text-[#183B35]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -116,21 +116,21 @@ export function AdminLoginPage() {
 
           <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
             {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {submitting ? 'Signing In...' : 'Sign In to CRM'}
+            {submitting ? 'Signing In...' : 'Sign In to Platform CRM'}
           </Button>
         </form>
 
-        {/* Quick Demo Access (only works when backend is in offline demo preview mode) */}
-        <div className="mt-5 rounded-[12px] border border-[#d6e6ff] bg-[#EAF3FF]/60 p-3.5">
-          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.07em] text-[#123B45]">
-            Quick Demo Preview Access
+        {/* Equal 4-Founder Demo Preview Access */}
+        <div className="mt-5 rounded-[12px] border border-[#E4D3AA] bg-[#F6F0E2]/70 p-3.5">
+          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.07em] text-[#7C6330]">
+            Quick Demo Preview Access (All Equal SUPER_ADMIN)
           </p>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             {[
-              ['Super Admin', 'founder@mmcg.local'],
-              ['Training Lead', 'training@mmcg.local'],
-              ['Placement Lead', 'placement@mmcg.local'],
-              ['Operations Lead', 'operations@mmcg.local'],
+              ['Founder 1 (Super Admin)', 'founder@mmcg.local'],
+              ['Founder 2 (Super Admin)', 'training@mmcg.local'],
+              ['Founder 3 (Super Admin)', 'placement@mmcg.local'],
+              ['Founder 4 (Super Admin)', 'operations@mmcg.local'],
             ].map(([label, demoEmail]) => (
               <button
                 key={demoEmail}
@@ -149,7 +149,7 @@ export function AdminLoginPage() {
                     setSubmitting(false);
                   }
                 }}
-                className="rounded-lg border border-white bg-white/90 px-2.5 py-1.5 text-[0.74rem] font-semibold text-[#123B45] transition-colors hover:bg-white hover:text-[#19A987]"
+                className="rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-[0.73rem] font-semibold text-[#183B35] transition-colors hover:border-[#C6A96B] hover:bg-[#F7F5EF]"
               >
                 {label}
               </button>
@@ -157,16 +157,16 @@ export function AdminLoginPage() {
           </div>
         </div>
 
-        <div className="mt-6 flex items-center justify-between border-t border-[#E8EDF2] pt-4 text-[0.82rem]">
+        <div className="mt-6 flex items-center justify-between border-t border-[#E5E1D8] pt-4 text-[0.82rem]">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 font-medium text-[#718096] hover:text-[#123B45]"
+            className="inline-flex items-center gap-1.5 font-medium text-[#5D645F] hover:text-[#183B35]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Public Website
           </Link>
-          <Link to="/portal/login" className="font-medium text-[#0F766E] hover:text-[#123B45]">
-            Student / College / Industry Login
+          <Link to="/portal/login" className="font-medium text-[#7C6330] hover:text-[#183B35]">
+            Stakeholder Portals
           </Link>
         </div>
       </div>
